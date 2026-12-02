@@ -1,75 +1,64 @@
 # Current Project State
 
-Last verified against repository files: 2026-12-03
+Last reviewed against repository changes: 2026-12-03
 
 ## Overall status
-<status>Early development — Foundation phase</status>
+Early development — Core coordination implementation added; validation pending.
 
-The repository and initial solution skeleton exist. Core tab management is at a minimal first iteration. Shared multi-window coordination and the browser-style WPF tab UI are not implemented yet.
+## Verified implementation
+- [x] .NET solution and project boundaries.
+- [x] Core `WorkspaceTab` logical descriptor.
+- [x] Per-window `TabManager` with add, activate, remove, and reorder.
+- [x] Logical `WorkspaceWindow` with stable ID and one `TabManager`.
+- [x] `WorkspaceManager` window creation, activation, and removal.
+- [x] Cross-window `TransferTab` with pre-validation and tab instance/state preservation.
+- [x] Workspace-level `TabTransferred` event.
+- [x] Unit tests for window lifecycle and transfer success/failure/event behavior.
+- [x] Agent context and focused engineering skills.
+- [x] WPF UI and Demo scaffolds, architecture docs, product scope, ADR 0001, roadmap, and Windows CI workflow.
 
-## Verified repository baseline
-- [x] Public GitHub repository exists.
-- [x] .NET solution and project boundaries are present.
-- [x] Core `WorkspaceTab` model exists.
-- [x] Core `TabManager` exists with add, activate, remove, and move operations.
-- [x] Initial xUnit test file exists.
-- [x] WPF UI project scaffold exists.
-- [x] WPF demo project scaffold exists.
-- [x] Architecture overview, product scope, ADR 0001, and roadmap exist.
-- [x] Windows GitHub Actions workflow file exists.
-- [x] AI agent context and three focused skills are present in this directory.
+## Core API snapshot
+### WorkspaceWindow
+- `Id`: stable logical identity.
+- `TabManager`: tabs owned by this logical window.
+- It is not a WPF `Window` and holds no visual references.
 
-## Core implementation observed
-### WorkspaceTab
-File: `src/Tarboosh.TabbedWorkspace/Models/WorkspaceTab.cs`
-- Properties: `Id`, `Title`, `ContentKey`, `State`, `IsPinned`, `CanClose`, `HasUnsavedChanges`.
-- Methods: `Rename`, `SetPinned`.
-- It is a logical descriptor and does not hold a WPF visual.
+### WorkspaceManager
+- `Windows`, `ActiveWindow`.
+- `CreateWindow(string? id = null, bool activate = true)`.
+- `ActivateWindow(string windowId)`.
+- `RemoveWindow(string windowId)`: only succeeds for empty windows; the workspace may become empty.
+- `TransferTab(sourceWindowId, destinationWindowId, tabId, destinationIndex?, activate)`.
+- Events: `WindowAdded`, `WindowRemoved`, `ActiveWindowChanged`, `TabTransferred`.
 
-### TabManager
-File: `src/Tarboosh.TabbedWorkspace/TabManager.cs`
-- Ordered tab collection and `ActiveTab`.
-- Events: `TabAdded`, `TabRemoved`, `ActiveTabChanged`.
-- Operations: `Add`, `Activate`, `Remove`, `Move`.
-- Initial implementation has no cross-window coordination, close guard workflow, pin-order policy, reopen history, or explicit move/reorder event yet. Review event and mutation semantics before expanding the public API.
+### Transfer semantics
+- Same-window transfer returns false; use `TabManager.Move`.
+- Missing source/destination/tab and duplicate destination tab ID return false.
+- Invalid destination index throws before source mutation.
+- The same `WorkspaceTab` instance moves, preserving its state.
+- Both tab collections are updated before observer notifications. Observer exceptions propagate, but the completed transfer is not rolled back.
+- Tab IDs are currently unique within each `TabManager`; workspace-wide uniqueness is not enforced.
 
-### Tests
-File: `tests/Tarboosh.TabbedWorkspace.Tests/TabManagerTests.cs`
-- Five initial xUnit test cases were previously added for add/activation, duplicate IDs, activation, active-tab removal, and reorder identity.
-- Test execution has not been confirmed in this context.
+## Tests and validation
+- Added `WorkspaceManagerTests.cs` for lifecycle, transfer, validation, event, and observer-exception cases.
+- Existing `TabManagerTests.cs` remains.
+- **No build or test execution result has been verified.** CI status is also unverified.
 
-## Build and CI evidence
-- A Windows GitHub Actions workflow exists at `.github/workflows/dotnet.yml`.
-- **Do not assume the workflow has passed.** The earlier workflow-run lookup returned no run records for the referenced workflow commit at the time it was checked.
-- No verified local `dotnet restore`, `dotnet build`, or `dotnet test` result is recorded here.
-- Current state: build/test/CI status is **unverified**, not passed and not failed.
-
-## Not implemented yet
-- `WorkspaceManager` and `WorkspaceWindow`.
-- Shared workspace/window identity and lifecycle.
-- Safe cross-window tab transfer.
-- Workspace-level event contracts.
-- Browser-style `TabStrip` and `TabHeader` controls.
-- Theme resources and design tokens.
-- Overflow, context menus, keyboard and wheel interactions.
-- Close guards and asynchronous unsaved-change flow.
+## Not implemented
+- Workspace-wide tab ID registry.
+- Close guards and asynchronous unsaved-change workflow.
+- Pin-order policy and reopen history.
+- Browser-style WPF controls, themes, overflow, menus, keyboard/wheel behavior.
 - Drag-and-drop UI.
-- Floating windows, re-attach, cross-window merge.
+- Floating WPF windows, re-attach, and merge UI.
 - Workspace layout serialization/restoration.
 - RTL/accessibility/DPI/multi-monitor validation.
 
-## Immediate next milestone: Core Workspace Coordination
-Implement a minimal, well-tested logical coordination layer before any WPF floating-window work.
+## Next actions
+1. Run Core build and tests with .NET 10 and fix any issues.
+2. Review whether workspace-wide tab identity and event contracts need stronger guarantees before UI integration.
+3. Update docs based on validation evidence.
+4. Proceed to Browser-style UI foundations only after Core validation.
+5. Keep floating-window implementation deferred until later interaction phases.
 
-Suggested sequence:
-1. Inspect all current Core and test files, including project settings, before editing.
-2. Define the responsibilities and invariants of `WorkspaceWindow` and `WorkspaceManager`.
-3. Decide how windows are created, registered, removed, and identified.
-4. Ensure every logical window owns exactly one `TabManager`.
-5. Design cross-window transfer so duplicate IDs, invalid targets, and partial failures cannot silently lose or duplicate a tab.
-6. Define workspace-level events only where they provide useful observable contracts.
-7. Add focused unit tests for window lifecycle and transfer invariants.
-8. Run Core tests/build where available and record exact outcomes.
-9. Update this file, changelog, roadmap, and relevant architecture docs.
-
-Do not start implementing WPF floating windows in this milestone.
+Do not claim build, test, or CI success without directly observing a successful result.
