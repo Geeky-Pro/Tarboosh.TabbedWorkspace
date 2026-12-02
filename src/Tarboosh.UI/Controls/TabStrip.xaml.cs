@@ -9,6 +9,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
+using Tarboosh.UI;
 
 namespace Tarboosh.UI.Controls;
 
@@ -37,6 +38,36 @@ public partial class TabStrip : UserControl
     public static readonly DependencyProperty ManagerProperty =
         DependencyProperty.Register(nameof(Manager), typeof(TabManager), typeof(TabStrip),
             new PropertyMetadata(null, OnManagerChanged));
+
+    /// <summary>Logical workspace window represented by this tab strip.</summary>
+    public string? WorkspaceWindowId
+    {
+        get => (string?)GetValue(WorkspaceWindowIdProperty);
+        set => SetValue(WorkspaceWindowIdProperty, value);
+    }
+
+    public static readonly DependencyProperty WorkspaceWindowIdProperty =
+        DependencyProperty.Register(nameof(WorkspaceWindowId), typeof(string), typeof(TabStrip));
+
+    /// <summary>Optional floating-window coordinator used when a drag ends outside the host window.</summary>
+    public FloatingWindowManager? FloatingWindowManager
+    {
+        get => (FloatingWindowManager?)GetValue(FloatingWindowManagerProperty);
+        set => SetValue(FloatingWindowManagerProperty, value);
+    }
+
+    public static readonly DependencyProperty FloatingWindowManagerProperty =
+        DependencyProperty.Register(nameof(FloatingWindowManager), typeof(FloatingWindowManager), typeof(TabStrip));
+
+    public bool EnableTearOff
+    {
+        get => (bool)GetValue(EnableTearOffProperty);
+        set => SetValue(EnableTearOffProperty, value);
+    }
+
+    public static readonly DependencyProperty EnableTearOffProperty =
+        DependencyProperty.Register(nameof(EnableTearOff), typeof(bool), typeof(TabStrip),
+            new PropertyMetadata(true));
 
     /// <summary>Enables browser-style shortcuts while focus is anywhere inside the host Window.</summary>
     public bool EnableWindowShortcuts
@@ -268,7 +299,37 @@ public partial class TabStrip : UserControl
             return;
 
         var data = new DataObject(TabHeader.TabDragDataFormat, tab.Id);
-        DragDrop.DoDragDrop(header, data, DragDropEffects.Move);
+        var escapePressed = false;
+        QueryContinueDragEventHandler queryContinueDrag = (_, args) =>
+        {
+            if (args.EscapePressed)
+                escapePressed = true;
+        };
+
+        DragDrop.AddQueryContinueDragHandler(header, queryContinueDrag);
+        try
+        {
+            var effect = DragDrop.DoDragDrop(header, data, DragDropEffects.Move);
+            if (effect != DragDropEffects.None || escapePressed || !EnableTearOff ||
+                FloatingWindowManager is null || string.IsNullOrWhiteSpace(WorkspaceWindowId))
+                return;
+
+            var hostWindow = _hostWindow ?? Window.GetWindow(this);
+            if (hostWindow is null)
+                return;
+
+            var pointer = Mouse.GetPosition(hostWindow);
+            if (pointer.X >= 0 && pointer.Y >= 0 &&
+                pointer.X <= hostWindow.ActualWidth && pointer.Y <= hostWindow.ActualHeight)
+                return;
+
+            var screenPosition = hostWindow.PointToScreen(pointer);
+            FloatingWindowManager.TearOffTab(WorkspaceWindowId, tab.Id, screenPosition);
+        }
+        finally
+        {
+            DragDrop.RemoveQueryContinueDragHandler(header, queryContinueDrag);
+        }
     }
 
     private void ReopenLastClosed_Click(object sender, RoutedEventArgs e) => ReopenLastClosed();
