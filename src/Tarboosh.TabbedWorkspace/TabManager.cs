@@ -6,8 +6,30 @@ namespace Tarboosh.TabbedWorkspace;
 public sealed class TabManager
 {
     private readonly List<WorkspaceTab> _tabs = [];
+    private readonly List<ClosedTabEntry> _recentlyClosed = [];
+    private int _recentlyClosedLimit = 10;
 
     public IReadOnlyList<WorkspaceTab> Tabs => _tabs;
+    public IReadOnlyList<WorkspaceTab> RecentlyClosedTabs =>
+        _recentlyClosed.Select(entry => entry.Tab).ToArray();
+
+    /// <summary>Maximum number of recently closed tabs retained for reopening. Set to zero to disable history.</summary>
+    public int RecentlyClosedLimit
+    {
+        get => _recentlyClosedLimit;
+        set
+        {
+            if (value < 0)
+                throw new ArgumentOutOfRangeException(nameof(value));
+
+            _recentlyClosedLimit = value;
+            if (value == 0)
+                _recentlyClosed.Clear();
+            else if (_recentlyClosed.Count > value)
+                _recentlyClosed.RemoveRange(value, _recentlyClosed.Count - value);
+        }
+    }
+
     public WorkspaceTab? ActiveTab { get; private set; }
 
     public event EventHandler<WorkspaceTab>? TabAdded;
@@ -26,6 +48,7 @@ public sealed class TabManager
         ValidatePinnedInsertion(tab, insertionIndex, pinnedCount);
         var previousActive = ActiveTab;
 
+        _recentlyClosed.RemoveAll(entry => string.Equals(entry.Tab.Id, tab.Id, StringComparison.Ordinal));
         _tabs.Insert(insertionIndex, tab);
         if (activate || ActiveTab is null)
             ActiveTab = tab;
@@ -78,6 +101,9 @@ public sealed class TabManager
         if (!ReferenceEquals(tab, currentTab) || !tab.CanClose)
             return false;
 
+        if (tab.HasUnsavedChanges)
+            tab.HasUnsavedChanges = false;
+
         return RemoveCore(tabId);
     }
 
@@ -106,6 +132,7 @@ public sealed class TabManager
 
         var previousActive = ActiveTab;
         _tabs.RemoveAt(index);
+        RecordRecentlyClosed(removed, index);
         if (ReferenceEquals(ActiveTab, removed))
             ActiveTab = _tabs.Count == 0 ? null : _tabs[Math.Min(index, _tabs.Count - 1)];
 
@@ -116,6 +143,41 @@ public sealed class TabManager
             TabOrderChanged?.Invoke(this, EventArgs.Empty);
         return true;
     }
+
+
+    /// <summary>Reopens the most recently closed tab, restoring its logical state and approximate position.</summary>
+    public WorkspaceTab? ReopenLastClosed()
+    {
+        if (_recentlyClosed.Count == 0)
+            return null;
+
+        var entry = _recentlyClosed[0];
+        if (_tabs.Any(tab => string.Equals(tab.Id, entry.Tab.Id, StringComparison.Ordinal)))
+            return null;
+
+        var pinnedCount = _tabs.Count(tab => tab.IsPinned);
+        var desiredIndex = Math.Clamp(entry.Index, 0, _tabs.Count);
+        var insertionIndex = entry.Tab.IsPinned
+            ? Math.Min(desiredIndex, pinnedCount)
+            : Math.Max(desiredIndex, pinnedCount);
+
+        _recentlyClosed.RemoveAt(0);
+        Add(entry.Tab, insertionIndex, activate: true);
+        return entry.Tab;
+    }
+
+    private void RecordRecentlyClosed(WorkspaceTab tab, int index)
+    {
+        if (RecentlyClosedLimit == 0)
+            return;
+
+        _recentlyClosed.RemoveAll(entry => string.Equals(entry.Tab.Id, tab.Id, StringComparison.Ordinal));
+        _recentlyClosed.Insert(0, new ClosedTabEntry(tab, index));
+        if (_recentlyClosed.Count > RecentlyClosedLimit)
+            _recentlyClosed.RemoveRange(RecentlyClosedLimit, _recentlyClosed.Count - RecentlyClosedLimit);
+    }
+
+    private sealed record ClosedTabEntry(WorkspaceTab Tab, int Index);
 
     public bool Move(string tabId, int newIndex)
     {
