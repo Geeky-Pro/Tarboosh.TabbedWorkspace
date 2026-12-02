@@ -18,7 +18,7 @@
 - [x] Add overflow menu for tab selection.
 - [x] Add observable tab presentation properties and unit tests.
 - [x] Wire the demo host to the reusable tab strip.
-- [ ] Validate RTL, keyboard accessibility, and visual behavior on Windows.
+- [ ] Validate RTL, keyboard accessibility, drag/drop, and visual behavior on Windows.
 
 ## Phase 3 — Tab lifecycle and interaction
 - [x] Pinned-first ordering and insertion constraints.
@@ -30,9 +30,9 @@
 - [x] Reopen recently closed tabs with bounded Core history, Ctrl+Shift+T, and an Overflow menu action.
 
 ## Phase 4 — Drag and drop
-- [ ] Drag threshold and pointer feedback.
-- [ ] Reorder and insertion indicator.
-- [ ] Cancellation and failure recovery.
+- [x] Drag threshold and pointer feedback.
+- [x] Reorder and insertion indicator.
+- [x] Cancellation and invalid-drop recovery (no mutation until a valid drop).
 
 ## Phase 5 — Floating windows
 - [ ] Tear-off and floating host lifecycle.
