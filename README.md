@@ -2,18 +2,33 @@
 
 A custom, modern browser-style tabbed workspace engine for WPF applications.
 
-**Status: Early development — Foundation phase.** APIs may evolve until the first stable release.
+**Status: Early development — Core and initial browser-style UI are implemented.** APIs may evolve until the first stable release.
 
 ## Product direction
 - Horizontal browser-style tabs; vertical tabs are out of scope.
 - Custom Tarboosh design system with Light and Dark themes.
-- Tab activation, closing, pinning, reordering, overflow, and context menus.
-- Keyboard and mouse interactions.
+- Tab activation, closing, pinning, pinned-first ordering, overflow, and context menus.
+- Keyboard shortcuts and mouse-wheel tab navigation.
+- Host-provided asynchronous confirmation before closing tabs with unsaved changes.
 - Floating windows: tear-off, re-attach, and cross-window tab merging.
 - RTL-aware presentation and interaction.
 - Workspace layout persistence, excluding business-document data.
 
 IDE-style docking panels and split-pane layouts are intentionally out of scope.
+
+## Implemented so far
+- Framework-independent `WorkspaceTab`, `TabManager`, `WorkspaceWindow`, and `WorkspaceManager`.
+- Cross-window logical tab transfer that preserves tab instance and state.
+- Reusable WPF `TabStrip` and `TabHeader` controls.
+- Light and Dark themes with runtime switching.
+- Active/hover states, pinned and unsaved-change indicators.
+- Per-tab Activate, Pin/Unpin, and Close context menu.
+- Overflow menu for selecting tabs.
+- Pinned-first ordering enforced by Core.
+- Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+W, Ctrl+T, Ctrl+1…Ctrl+9 while focus is within the TabStrip.
+- Mouse-wheel tab navigation over the TabStrip.
+- Async Core close guard and a host-supplied unsaved-change confirmation callback.
+- Demo app wired to the reusable controls and sample unsaved tab.
 
 ## Solution structure
 - src/Tarboosh.TabbedWorkspace — framework-independent workspace state and behavior.
@@ -29,28 +44,38 @@ IDE-style docking panels and split-pane layouts are intentionally out of scope.
 - Visual Studio 2026 or a compatible .NET 10 development environment
 
 ## Build and test
-From the repository root run: dotnet restore, dotnet build, and dotnet test.
+From the repository root run:
+
+```powershell
+dotnet restore Tarboosh.TabbedWorkspace.sln
+dotnet build Tarboosh.TabbedWorkspace.sln --configuration Release
+dotnet test Tarboosh.TabbedWorkspace.sln --configuration Release
+```
 
 Run the demo on Windows:
+
+```powershell
 dotnet run --project src/Tarboosh.TabbedWorkspace.Demo
+```
 
 ## Architecture principles
 1. Keep workspace state and UI presentation separate.
 2. Transfer tab identity and state, not WPF visual instances.
 3. Coordinate windows through a shared workspace manager.
 4. Persist workspace layout, not business-document data.
-5. Protect tabs with unsaved changes through explicit close guards.
+5. Protect tabs with explicit close guards and host confirmation for unsaved changes.
 6. Implement floating-window workflows after core tab lifecycle stability.
 
 See docs/architecture/overview.md and docs/architecture/decisions/0001-project-scope-and-architecture.md.
 
 ## Roadmap
 - [x] Repository and solution foundation
-- [x] Initial core tab model and manager
-- [ ] Browser-style WPF tab UI
-- [ ] Pinning, overflow, shortcuts, and close guards
+- [x] Initial Core tab model, manager, and cross-window coordination
+- [x] Initial browser-style WPF tab UI and themes
+- [x] Pinning, overflow, shortcuts, and close guard foundation
+- [ ] Host-level global shortcut routing and recently closed tabs
 - [ ] Drag-and-drop interactions
-- [ ] Floating windows and cross-window transfers
+- [ ] Floating windows and cross-window visual hosting
 - [ ] Workspace persistence
 - [ ] Accessibility, RTL, DPI, and performance hardening
 
