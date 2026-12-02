@@ -57,7 +57,7 @@ Early development — Core and browser-style WPF UI are implemented. Initial flo
 - Windows CI run #114 passed 40 Core unit tests and 3 STA WPF integration tests: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46989877990
 - User manually validated the pre-floating tab interactions (reorder, shortcuts, and related UI) in the Windows demo.
 - Floating-window lifecycle passed CI run #130 (40 Core tests and 6 WPF integration tests): https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46993335898
-- The latest owner-window and analyzer-warning cleanups are awaiting CI runs #131–#132.
+- Windows CI runs #131 and #132 both passed after owner-window handling and xUnit analyzer cleanup; run #132 passed 40 Core tests and 6 WPF integration tests without analyzer warnings: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46993690810
 - Manual floating-window tear-off, cross-window drop, multi-monitor placement, and close/re-attach validation remain outstanding.
 
 ## Known limitations / not implemented
