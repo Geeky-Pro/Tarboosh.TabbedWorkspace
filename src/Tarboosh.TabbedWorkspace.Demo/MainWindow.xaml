@@ -12,7 +12,7 @@
             <StackPanel Margin="18,12"><TextBlock Text="TARBOOSH" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource Workspace.Accent}"/><TextBlock Text="Tabbed Workspace" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource Workspace.Foreground}"/></StackPanel>
         </DockPanel>
         <Grid Grid.Row="1"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-            <ui:TabStrip x:Name="WorkspaceTabs" Grid.Row="0" Manager="{Binding TabManager}"/>
+            <ui:TabStrip x:Name="WorkspaceTabs" Grid.Row="0" Manager="{Binding TabManager}" WorkspaceWindowId="{Binding MainWorkspaceWindow.Id}" FloatingWindowManager="{Binding FloatingWindowManager}"/>
             <Border Grid.Row="1" Margin="22" Padding="28" CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource Workspace.Border}" Background="{DynamicResource Workspace.TabActive}">
                 <ContentControl x:Name="ActiveContent"/>
             </Border>
