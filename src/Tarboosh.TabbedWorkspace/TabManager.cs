@@ -20,8 +20,10 @@ public sealed class TabManager
         ArgumentNullException.ThrowIfNull(tab);
         EnsureTabDoesNotExist(tab.Id);
 
-        var insertionIndex = index ?? _tabs.Count;
+        var pinnedCount = _tabs.Count(x => x.IsPinned);
+        var insertionIndex = index ?? (tab.IsPinned ? pinnedCount : _tabs.Count);
         ValidateInsertionIndex(insertionIndex);
+        ValidatePinnedInsertion(tab, insertionIndex, pinnedCount);
         var previousActive = ActiveTab;
 
         _tabs.Insert(insertionIndex, tab);
@@ -144,6 +146,7 @@ public sealed class TabManager
         ArgumentNullException.ThrowIfNull(tab);
         EnsureTabDoesNotExist(tab.Id);
         ValidateInsertionIndex(index);
+        ValidatePinnedInsertion(tab, index, _tabs.Count(x => x.IsPinned));
 
         previousActive = ActiveTab;
         _tabs.Insert(index, tab);
@@ -188,5 +191,11 @@ public sealed class TabManager
     {
         if (index < 0 || index > _tabs.Count)
             throw new ArgumentOutOfRangeException(nameof(index));
+    }
+
+    private static void ValidatePinnedInsertion(WorkspaceTab tab, int index, int pinnedCount)
+    {
+        if ((tab.IsPinned && index > pinnedCount) || (!tab.IsPinned && index < pinnedCount))
+            throw new InvalidOperationException("Pinned tabs must remain before unpinned tabs.");
     }
 }
