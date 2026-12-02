@@ -1,7 +1,12 @@
 <UserControl x:Class="Tarboosh.UI.Controls.TabHeader"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    MinWidth="110" MaxWidth="230" Background="Transparent">
+    MinWidth="110" MaxWidth="230" Background="Transparent" AllowDrop="True"
+    PreviewMouseLeftButtonDown="TabHeader_PreviewMouseLeftButtonDown"
+    PreviewMouseLeftButtonUp="TabHeader_PreviewMouseLeftButtonUp"
+    PreviewMouseMove="TabHeader_PreviewMouseMove"
+    DragEnter="TabHeader_DragEnter" DragOver="TabHeader_DragOver"
+    DragLeave="TabHeader_DragLeave" Drop="TabHeader_Drop">
     <UserControl.Resources><BooleanToVisibilityConverter x:Key="BoolToVisibility"/></UserControl.Resources>
     <Border x:Name="HeaderBorder" Margin="0,0,4,7" CornerRadius="8,8,0,0"
             BorderThickness="1,1,1,0">
@@ -19,25 +24,44 @@
                 </Style.Triggers>
             </Style>
         </Border.Style>
-        <StackPanel Orientation="Horizontal">
-            <Button Click="Activate_Click" Padding="12,8" MinWidth="80" MaxWidth="185"
-                    Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Left"
-                    ToolTip="{Binding Tab.Title, RelativeSource={RelativeSource AncestorType=UserControl}}">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="●" FontSize="8" Margin="0,0,8,0" VerticalAlignment="Center"
-                        Foreground="{DynamicResource Workspace.Accent}"
-                        Visibility="{Binding Tab.IsPinned, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}"/>
-                    <TextBlock Text="{Binding Tab.Title, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                        TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Workspace.Foreground}" VerticalAlignment="Center"/>
-                    <TextBlock Text=" •" Foreground="{DynamicResource Workspace.Accent}" Margin="3,0,0,0"
-                        Visibility="{Binding Tab.HasUnsavedChanges, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}"/>
-                </StackPanel>
-            </Button>
-            <Button Click="Close_Click" Width="25" Height="25" Margin="0,0,5,0" Padding="0"
-                    Content="×" FontSize="16" Foreground="{DynamicResource Workspace.Muted}"
-                    Background="Transparent" BorderThickness="0" ToolTip="Close tab"
-                    IsEnabled="{Binding Tab.CanClose, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                    AutomationProperties.Name="Close tab"/>
-        </StackPanel>
+        <Grid>
+            <StackPanel Orientation="Horizontal">
+                <Button Click="Activate_Click" Padding="12,8" MinWidth="80" MaxWidth="185"
+                        Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Left"
+                        ToolTip="{Binding Tab.Title, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="●" FontSize="8" Margin="0,0,8,0" VerticalAlignment="Center"
+                            Foreground="{DynamicResource Workspace.Accent}"
+                            Visibility="{Binding Tab.IsPinned, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}"/>
+                        <TextBlock Text="{Binding Tab.Title, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Workspace.Foreground}" VerticalAlignment="Center"/>
+                        <TextBlock Text=" •" Foreground="{DynamicResource Workspace.Accent}" Margin="3,0,0,0"
+                            Visibility="{Binding Tab.HasUnsavedChanges, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="CloseButton" Click="Close_Click" Width="25" Height="25" Margin="0,0,5,0" Padding="0"
+                        Content="×" FontSize="16" Foreground="{DynamicResource Workspace.Muted}"
+                        Background="Transparent" BorderThickness="0" ToolTip="Close tab"
+                        IsEnabled="{Binding Tab.CanClose, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        AutomationProperties.Name="Close tab"/>
+            </StackPanel>
+            <Border Width="3" Margin="0,0,0,7" Background="{DynamicResource Workspace.Accent}"
+                    VerticalAlignment="Stretch" IsHitTestVisible="False">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="HorizontalAlignment" Value="Left"/>
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsDropTarget, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsDropAfter, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                                <Setter Property="HorizontalAlignment" Value="Right"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+            </Border>
+        </Grid>
     </Border>
 </UserControl>
