@@ -186,7 +186,7 @@ public partial class TabHeader : UserControl
         if (insertionIndex < 0 || insertionIndex >= tabs.Count || insertionIndex == sourceIndex)
             return false;
 
-        if ((source.IsPinned && insertionIndex >= pinnedCountAfterRemoval) ||
+        if ((source.IsPinned && insertionIndex > pinnedCountAfterRemoval) ||
             (!source.IsPinned && insertionIndex < pinnedCountAfterRemoval))
             return false;
 
