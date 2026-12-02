@@ -1,11 +1,13 @@
 # Development Roadmap
 
-## Phase 1 — Foundation
+## Phase 1 — Foundation and Core coordination
 - [x] Create solution and project boundaries.
 - [x] Establish core tab model and manager.
 - [x] Add initial unit tests.
-- [ ] Add shared workspace/window coordination.
-- [ ] Add CI build and test workflow.
+- [x] Add logical WorkspaceWindow and WorkspaceManager.
+- [x] Add cross-window logical tab transfer and focused unit tests.
+- [ ] Verify build and tests in .NET 10 CI.
+- [ ] Review workspace-wide identity and event contracts.
 
 ## Phase 2 — Browser-style UI
 - [ ] Define design tokens and theme resources.
