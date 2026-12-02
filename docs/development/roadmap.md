@@ -25,9 +25,9 @@
 - [x] Core close protection using CanClose and unsaved-change state.
 - [x] Async close guard with host confirmation and cancellation.
 - [x] Ctrl+Tab / Ctrl+Shift+Tab, Ctrl+W, Ctrl+T, and Ctrl+1…Ctrl+9 within focused TabStrip.
+- [x] Global host-Window keyboard shortcut routing with opt-out support.
 - [x] Mouse-wheel tab navigation over TabStrip.
 - [ ] Reopen recently closed tabs.
-- [ ] Global keyboard shortcut routing.
 
 ## Phase 4 — Drag and drop
 - [ ] Drag threshold and pointer feedback.
