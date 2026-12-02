@@ -17,6 +17,7 @@ public partial class TabHeader : UserControl
     private Point _dragStartPoint;
     private bool _dragArmed;
     private MenuItem? _moveToPrimaryMenuItem;
+    private Separator? _moveToPrimarySeparator;
     private MenuItem? _closeMenuItem;
 
     public TabHeader()
@@ -324,9 +325,10 @@ public partial class TabHeader : UserControl
         };
         _closeMenuItem = new MenuItem { Header = "Close tab" };
         _closeMenuItem.Click += (_, _) => Close_Click(this, new RoutedEventArgs());
+        _moveToPrimarySeparator = new Separator();
         menu.Items.Add(activate);
         menu.Items.Add(pin);
-        menu.Items.Add(new Separator());
+        menu.Items.Add(_moveToPrimarySeparator);
         menu.Items.Add(_moveToPrimaryMenuItem);
         menu.Items.Add(_closeMenuItem);
         return menu;
@@ -344,6 +346,7 @@ public partial class TabHeader : UserControl
                 !string.Equals(WorkspaceWindowId, FloatingWindowManager.PrimaryWindowId, StringComparison.Ordinal);
             _moveToPrimaryMenuItem!.Visibility = canReattach ? Visibility.Visible : Visibility.Collapsed;
             _moveToPrimaryMenuItem.IsEnabled = canReattach;
+            _moveToPrimarySeparator!.Visibility = canReattach ? Visibility.Visible : Visibility.Collapsed;
         }
     }
 }
