@@ -1,5 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using Tarboosh.TabbedWorkspace;
@@ -15,12 +16,9 @@ public partial class TabStrip : UserControl
     public TabStrip()
     {
         InitializeComponent();
-        DataContext = this;
     }
 
     public ObservableCollection<WorkspaceTab> Tabs => _tabs;
-
-    public string? ActiveTabId => Manager?.ActiveTab?.Id;
 
     public TabManager? Manager
     {
@@ -42,7 +40,6 @@ public partial class TabStrip : UserControl
         {
             oldManager.TabAdded -= control.OnTabAdded;
             oldManager.TabRemoved -= control.OnTabRemoved;
-            oldManager.ActiveTabChanged -= control.OnActiveTabChanged;
         }
 
         control._tabs.Clear();
@@ -54,27 +51,56 @@ public partial class TabStrip : UserControl
 
         manager.TabAdded += control.OnTabAdded;
         manager.TabRemoved += control.OnTabRemoved;
-        manager.ActiveTabChanged += control.OnActiveTabChanged;
     }
 
     private void OnTabAdded(object? sender, WorkspaceTab tab) => Dispatcher.Invoke(() => _tabs.Add(tab));
     private void OnTabRemoved(object? sender, WorkspaceTab tab) => Dispatcher.Invoke(() => _tabs.Remove(tab));
-    private void OnActiveTabChanged(object? sender, WorkspaceTab? tab) => Dispatcher.Invoke(() => { InvalidateVisual(); });
 
-    private void Tab_Click(object sender, RoutedEventArgs e)
+    private void TabHeader_ActivateRequested(object? sender, WorkspaceTab tab)
     {
-        if (sender is Button { Tag: string id } && Manager?.Activate(id) == true)
+        if (Manager?.Activate(tab.Id) == true)
+            TabActivated?.Invoke(this, tab);
+    }
+
+    private void TabHeader_CloseRequested(object? sender, WorkspaceTab tab)
+    {
+        if (tab.CanClose)
+            Manager?.Remove(tab.Id);
+    }
+
+    private void Overflow_Click(object sender, RoutedEventArgs e)
+    {
+        if (Manager is null || Manager.Tabs.Count == 0)
+            return;
+
+        var menu = new ContextMenu();
+        foreach (var tab in Manager.Tabs)
+        {
+            var item = new MenuItem
+            {
+                Header = tab.Title,
+                Tag = tab.Id,
+                IsCheckable = true,
+                IsChecked = ReferenceEquals(tab, Manager.ActiveTab)
+            };
+            item.Click += OverflowTab_Click;
+            menu.Items.Add(item);
+        }
+
+        OverflowButton.ContextMenu = menu;
+        menu.PlacementTarget = OverflowButton;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        menu.IsOpen = true;
+    }
+
+    private void OverflowTab_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { Tag: string id } && Manager?.Activate(id) == true)
         {
             var tab = Manager.Tabs.FirstOrDefault(x => x.Id == id);
             if (tab is not null)
                 TabActivated?.Invoke(this, tab);
         }
-    }
-
-    private void CloseTab_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is Button { Tag: string id } && Manager?.Tabs.FirstOrDefault(x => x.Id == id) is { CanClose: true })
-            Manager.Remove(id);
     }
 
     private void NewTab_Click(object sender, RoutedEventArgs e) => NewTabRequested?.Invoke(this, EventArgs.Empty);
