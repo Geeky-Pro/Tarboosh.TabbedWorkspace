@@ -69,6 +69,7 @@ public partial class MainWindow : Window
         layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
+        var content = new ContentControl();
         var tabStrip = new TabStrip
         {
             Manager = workspaceWindow.TabManager,
@@ -83,8 +84,6 @@ public partial class MainWindow : Window
             if (tab is not null)
                 ShowTab(tab, content, window);
         };
-
-        var content = new ContentControl();
         var contentBorder = new Border
         {
             Margin = new Thickness(22),
