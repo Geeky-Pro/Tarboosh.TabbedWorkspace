@@ -1,18 +1,30 @@
 # Project Changelog
 
+## 2026-12-03 — Host-Window Keyboard Shortcuts
+### Implemented
+- Routed Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+W, Ctrl+T, and Ctrl+1…Ctrl+9 through the host Window preview-key event, so shortcuts work while focus is anywhere inside the host window rather than only within the TabStrip.
+- Added numpad digit support for tab selection.
+- Added `TabStrip.EnableWindowShortcuts` (enabled by default) so hosts can opt out.
+- Attached and detached the window-level handler with the control's Loaded/Unloaded lifecycle.
+- Marked Ctrl+W handled before awaiting the asynchronous close guard to prevent the key from leaking to other controls.
+
+### Validation
+- Windows GitHub Actions validation is pending for this change.
+- The previous close-guard baseline passed Windows CI run #82: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46985203594
+- Manual keyboard/focus validation in a Windows WPF runtime remains outstanding.
+
 ## 2026-12-03 — Asynchronous Close Guards
 ### Implemented
 - Added `TabManager.CloseAsync` with optional host-provided asynchronous confirmation for tabs with unsaved changes.
 - Added cancellation support and revalidation after awaiting the confirmation callback.
 - Prevented direct `TabManager.Remove` from bypassing CanClose and unsaved-change protection.
 - Routed TabHeader close requests and Ctrl+W through the asynchronous close workflow.
-- Added a host callback to TabStrip and a CloseFailed event for callback exceptions.
+- Added a host callback to TabStrip and a CloseFailed event for close callback exceptions.
 - Updated the Demo with a sample dirty tab and a Yes/No discard confirmation.
 - Added tests for clean close, missing guard, accepted/declined confirmation, revalidation, and direct-removal protection.
 
 ### Validation
-- Build and Test steps passed for the async close-guard implementation in GitHub Actions.
-- Final CI for the latest direct-removal guard and documentation update is pending.
+- GitHub Actions run #82 completed successfully (Windows Build and Test): https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46985203594
 
 ## 2026-12-03 — Tab Ordering and Navigation
 ### Implemented
