@@ -185,30 +185,48 @@ public partial class TabHeader : UserControl
     private bool TryGetDropIndex(DragEventArgs e, out int insertionIndex)
     {
         insertionIndex = -1;
-        if (Tab is null || Manager is null || WorkspaceManager is null ||
-            string.IsNullOrWhiteSpace(WorkspaceWindowId) ||
-            !e.Data.GetDataPresent(TabDragDataFormat) ||
-            e.Data.GetData(TabDragDataFormat) is not WorkspaceTabDragData payload ||
-            !ReferenceEquals(payload.Workspace, WorkspaceManager))
+        if (Tab is null || Manager is null || !e.Data.GetDataPresent(TabDragDataFormat))
             return false;
 
-        var sourceWindow = WorkspaceManager.Windows.FirstOrDefault(window =>
-            string.Equals(window.Id, payload.SourceWindowId, StringComparison.Ordinal));
-        if (sourceWindow is null)
-            return false;
+        var dragData = e.Data.GetData(TabDragDataFormat);
+        IReadOnlyList<WorkspaceTab> sourceTabs;
+        string sourceId;
+        var sameWindow = true;
 
-        var sourceTabs = sourceWindow.TabManager.Tabs;
+        if (dragData is WorkspaceTabDragData payload)
+        {
+            if (WorkspaceManager is null || string.IsNullOrWhiteSpace(WorkspaceWindowId) ||
+                !ReferenceEquals(payload.Workspace, WorkspaceManager))
+                return false;
+
+            var sourceWindow = WorkspaceManager.Windows.FirstOrDefault(window =>
+                string.Equals(window.Id, payload.SourceWindowId, StringComparison.Ordinal));
+            if (sourceWindow is null)
+                return false;
+
+            sourceTabs = sourceWindow.TabManager.Tabs;
+            sourceId = payload.TabId;
+            sameWindow = string.Equals(payload.SourceWindowId, WorkspaceWindowId, StringComparison.Ordinal);
+            if (sameWindow && !ReferenceEquals(sourceWindow.TabManager, Manager))
+                return false;
+        }
+        else if (dragData is string localTabId)
+        {
+            sourceTabs = Manager.Tabs;
+            sourceId = localTabId;
+        }
+        else
+        {
+            return false;
+        }
+
         var sourceIndex = sourceTabs.ToList().FindIndex(tab =>
-            string.Equals(tab.Id, payload.TabId, StringComparison.Ordinal));
+            string.Equals(tab.Id, sourceId, StringComparison.Ordinal));
         var targetIndex = Manager.Tabs.ToList().FindIndex(tab => ReferenceEquals(tab, Tab));
         if (sourceIndex < 0 || targetIndex < 0)
             return false;
 
         var source = sourceTabs[sourceIndex];
-        var sameWindow = string.Equals(payload.SourceWindowId, WorkspaceWindowId, StringComparison.Ordinal);
-        if (sameWindow && !ReferenceEquals(sourceWindow.TabManager, Manager))
-            return false;
-
         var dropAfter = e.GetPosition(this).X >= ActualWidth / 2;
         var requestedIndex = targetIndex + (dropAfter ? 1 : 0);
         insertionIndex = sameWindow && sourceIndex < requestedIndex
@@ -239,14 +257,20 @@ public partial class TabHeader : UserControl
     {
         try
         {
-            if (WorkspaceManager is not null && !string.IsNullOrWhiteSpace(WorkspaceWindowId) &&
-                TryGetDropIndex(e, out var insertionIndex) &&
-                e.Data.GetData(TabDragDataFormat) is WorkspaceTabDragData payload)
+            if (TryGetDropIndex(e, out var insertionIndex))
             {
-                var moved = string.Equals(payload.SourceWindowId, WorkspaceWindowId, StringComparison.Ordinal)
-                    ? Manager?.Move(payload.TabId, insertionIndex) == true
-                    : WorkspaceManager.TransferTab(payload.SourceWindowId, WorkspaceWindowId, payload.TabId, insertionIndex);
-
+                var dragData = e.Data.GetData(TabDragDataFormat);
+                var moved = dragData switch
+                {
+                    WorkspaceTabDragData payload when WorkspaceManager is not null &&
+                        !string.IsNullOrWhiteSpace(WorkspaceWindowId) &&
+                        ReferenceEquals(payload.Workspace, WorkspaceManager) =>
+                        string.Equals(payload.SourceWindowId, WorkspaceWindowId, StringComparison.Ordinal)
+                            ? Manager?.Move(payload.TabId, insertionIndex) == true
+                            : WorkspaceManager.TransferTab(payload.SourceWindowId, WorkspaceWindowId, payload.TabId, insertionIndex),
+                    string localTabId => Manager?.Move(localTabId, insertionIndex) == true,
+                    _ => false
+                };
                 e.Effects = moved ? DragDropEffects.Move : DragDropEffects.None;
             }
             else
