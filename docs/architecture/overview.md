@@ -10,17 +10,27 @@ Tarboosh.TabbedWorkspace is a reusable WPF workspace engine with a browser-like 
 - Tests: automated verification of core behavior and future WPF integration.
 
 ## Runtime model
-A logical workspace can contain one or more logical windows. Each window owns an ordered collection of tab descriptors and one active tab identifier. A shared workspace manager will coordinate tab movement between windows.
+A logical workspace is coordinated by `WorkspaceManager` and contains zero or more `WorkspaceWindow` instances. Each logical window owns one `TabManager`, an ordered collection of tab descriptors, and one active tab. A workspace may be empty; applications decide when to create a logical window.
 
-The core must not retain WPF Window, FrameworkElement, or other visual instances. The UI layer resolves a tab's content key and state into a view. When a tab moves between windows, the logical tab and its state move; the destination host creates a new view. This avoids violating WPF's single-visual-parent rule.
+`WorkspaceWindow` is a domain object, not a WPF `Window`. Core must not retain WPF Window, FrameworkElement, DispatcherObject, or other visual instances. The UI layer resolves a tab's content key and state into a view.
 
-## Planned components
-- WorkspaceManager: owns logical windows and cross-window operations.
-- TabManager: owns tab membership, ordering, activation, and lifecycle events per window.
+## Core coordination
+- `WorkspaceManager` creates, activates, and removes logical windows.
+- A window can be removed only when it has no tabs.
+- Removing the final empty window is allowed; the active window becomes null.
+- `TransferTab` moves the same logical `WorkspaceTab` instance between two distinct registered windows.
+- Transfer validates source, destination, tab, duplicate destination IDs, and insertion index before mutating the source.
+- Both tab collections are updated before transfer notifications are published. Observer exceptions propagate, but the completed transfer is not rolled back.
+- Tab IDs are currently unique within each `TabManager`; workspace-wide uniqueness is not enforced.
+- Same-window transfer is not supported; use `TabManager.Move` to reorder tabs.
+
+When a tab moves between windows, the destination WPF host must create/resolve its own view. Never move or reparent the same live WPF visual between windows.
+
+## Planned presentation components
 - WindowRegistry: maps logical window identities to presentation hosts.
 - WorkspaceHost: WPF host that composes the tab strip and active content.
 - TabStrip and TabHeader: browser-style horizontal tab presentation.
-- FloatingWindowManager: creates and manages floating WPF windows in a later phase.
+- FloatingWindowManager: creates and manages WPF floating windows in a later phase.
 - WorkspaceSerializer and WorkspaceRestorer: persist workspace layout metadata only.
 
 ## Design constraints
