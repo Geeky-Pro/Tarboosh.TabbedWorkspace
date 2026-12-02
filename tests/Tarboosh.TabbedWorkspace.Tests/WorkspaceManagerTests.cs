@@ -1,0 +1,171 @@
+using Tarboosh.TabbedWorkspace;
+using Tarboosh.TabbedWorkspace.Models;
+using Xunit;
+
+namespace Tarboosh.TabbedWorkspace.Tests;
+
+public sealed class WorkspaceManagerTests
+{
+    [Fact]
+    public void CreateWindow_RegistersAndActivatesFirstWindow()
+    {
+        var manager = new WorkspaceManager();
+        var window = manager.CreateWindow("main");
+        Assert.Single(manager.Windows);
+        Assert.Same(window, manager.ActiveWindow);
+        Assert.Equal("main", window.Id);
+        Assert.NotNull(window.TabManager);
+    }
+
+    [Fact]
+    public void CreateWindow_RejectsDuplicateIds()
+    {
+        var manager = new WorkspaceManager();
+        manager.CreateWindow("main");
+        Assert.Throws<InvalidOperationException>(() => manager.CreateWindow("main"));
+    }
+
+    [Fact]
+    public void CreateWindow_CanAvoidChangingActiveWindow()
+    {
+        var manager = new WorkspaceManager();
+        var first = manager.CreateWindow("first");
+        var second = manager.CreateWindow("second", activate: false);
+        Assert.Same(first, manager.ActiveWindow);
+        Assert.Contains(second, manager.Windows);
+    }
+
+    [Fact]
+    public void ActivateWindow_ReturnsFalseForUnknownWindow()
+    {
+        var manager = new WorkspaceManager();
+        manager.CreateWindow("main");
+        Assert.False(manager.ActivateWindow("missing"));
+    }
+
+    [Fact]
+    public void RemoveWindow_RejectsNonEmptyWindow()
+    {
+        var manager = new WorkspaceManager();
+        var window = manager.CreateWindow("main");
+        window.TabManager.Add(CreateTab("home"));
+        Assert.False(manager.RemoveWindow("main"));
+        Assert.Contains(window, manager.Windows);
+    }
+
+    [Fact]
+    public void RemoveActiveWindow_SelectsAdjacentWindow()
+    {
+        var manager = new WorkspaceManager();
+        manager.CreateWindow("first");
+        var second = manager.CreateWindow("second");
+        manager.CreateWindow("third", activate: false);
+        Assert.True(manager.RemoveWindow("second"));
+        Assert.Same(manager.Windows[1], manager.ActiveWindow);
+        Assert.NotSame(second, manager.ActiveWindow);
+    }
+
+    [Fact]
+    public void RemoveFinalWindow_AllowsEmptyWorkspace()
+    {
+        var manager = new WorkspaceManager();
+        manager.CreateWindow("only");
+        Assert.True(manager.RemoveWindow("only"));
+        Assert.Empty(manager.Windows);
+        Assert.Null(manager.ActiveWindow);
+    }
+
+    [Fact]
+    public void TransferTab_MovesSameTabInstanceAndPreservesState()
+    {
+        var manager = new WorkspaceManager();
+        var source = manager.CreateWindow("source");
+        var destination = manager.CreateWindow("destination", activate: false);
+        var tab = CreateTab("orders");
+        tab.State = new Dictionary<string, object> { ["page"] = 3 };
+        source.TabManager.Add(tab);
+
+        Assert.True(manager.TransferTab("source", "destination", "orders"));
+        Assert.Empty(source.TabManager.Tabs);
+        Assert.Same(tab, destination.TabManager.Tabs.Single());
+        Assert.Same(tab, destination.TabManager.ActiveTab);
+        Assert.Equal(3, ((Dictionary<string, object>)destination.TabManager.ActiveTab!.State!)["page"]);
+    }
+
+    [Fact]
+    public void TransferTab_ReturnsFalseWhenSourceOrDestinationIsMissing()
+    {
+        var manager = new WorkspaceManager();
+        var source = manager.CreateWindow("source");
+        source.TabManager.Add(CreateTab("home"));
+        Assert.False(manager.TransferTab("missing", "source", "home"));
+        Assert.False(manager.TransferTab("source", "missing", "home"));
+        Assert.Single(source.TabManager.Tabs);
+    }
+
+    [Fact]
+    public void TransferTab_ReturnsFalseForSameWindowOrMissingTab()
+    {
+        var manager = new WorkspaceManager();
+        var window = manager.CreateWindow("main");
+        window.TabManager.Add(CreateTab("home"));
+        Assert.False(manager.TransferTab("main", "main", "home"));
+        Assert.False(manager.TransferTab("main", "main", "missing"));
+        Assert.Single(window.TabManager.Tabs);
+    }
+
+    [Fact]
+    public void TransferTab_RejectsInvalidDestinationIndexWithoutMutatingSource()
+    {
+        var manager = new WorkspaceManager();
+        var source = manager.CreateWindow("source");
+        manager.CreateWindow("destination");
+        source.TabManager.Add(CreateTab("home"));
+
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => manager.TransferTab("source", "destination", "home", destinationIndex: 1));
+        Assert.Single(source.TabManager.Tabs);
+    }
+
+    [Fact]
+    public void TransferTab_PublishesWorkspaceEventAfterTransferIsCommitted()
+    {
+        var manager = new WorkspaceManager();
+        var source = manager.CreateWindow("source");
+        var destination = manager.CreateWindow("destination");
+        var tab = CreateTab("home");
+        source.TabManager.Add(tab);
+        var eventRaised = false;
+
+        manager.TabTransferred += (_, args) =>
+        {
+            eventRaised = true;
+            Assert.Same(tab, args.Tab);
+            Assert.Empty(source.TabManager.Tabs);
+            Assert.Same(tab, Assert.Single(destination.TabManager.Tabs));
+            Assert.Equal(0, args.SourceIndex);
+            Assert.Equal(0, args.DestinationIndex);
+        };
+
+        Assert.True(manager.TransferTab("source", "destination", "home"));
+        Assert.True(eventRaised);
+    }
+
+    [Fact]
+    public void TransferTab_LeavesCollectionsConsistentWhenObserverThrows()
+    {
+        var manager = new WorkspaceManager();
+        var source = manager.CreateWindow("source");
+        var destination = manager.CreateWindow("destination");
+        var tab = CreateTab("home");
+        source.TabManager.Add(tab);
+        destination.TabManager.TabAdded += (_, _) => throw new InvalidOperationException("Observer failure.");
+
+        Assert.Throws<InvalidOperationException>(
+            () => manager.TransferTab("source", "destination", "home"));
+        Assert.Empty(source.TabManager.Tabs);
+        Assert.Same(tab, Assert.Single(destination.TabManager.Tabs));
+    }
+
+    private static WorkspaceTab CreateTab(string id) => new(id, id, $"demo.{id}");
+}
