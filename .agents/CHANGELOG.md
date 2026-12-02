@@ -1,5 +1,19 @@
 # Project Changelog
 
+## 2026-12-03 — Tab Ordering and Navigation
+### Implemented
+- Added pinned-first ordering to TabManager.
+- Added TabOrderChanged notifications so WPF collections mirror logical tab ordering.
+- Added pinned insertion validation for Add and cross-window transfer.
+- Added transfer prevalidation before source detachment to prevent invalid pinned-index requests from losing a tab.
+- Added Core enforcement of CanClose during tab removal.
+- Added Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+W, Ctrl+T, Ctrl+1…Ctrl+9 shortcuts while focus is within TabStrip.
+- Added mouse-wheel tab switching over TabStrip.
+- Added tests for pinned ordering, pinned transfer placement, invalid transfer safety, and close protection.
+
+### Validation
+- GitHub Actions run #67 completed successfully (Windows Build and Test): https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46984326804
+
 ## 2026-12-03 — Reusable Browser Tab Headers and Interaction
 ### Implemented
 - Added reusable WPF `TabHeader` with active and hover states.
@@ -12,13 +26,9 @@
 - Kept all WPF visuals in Tarboosh.UI; the Core model remains free of WPF references.
 
 ### Behavior notes
-- Pin/Unpin currently toggles the tab's pinned state and visual indicator; pinned-first ordering remains future work.
-- Tabs with `CanClose == false` cannot be closed through the header close button or context menu.
-- Unsaved-change state is indicated visually; confirmation/close guards are not yet implemented.
-
-### Validation
-- Earlier browser UI foundation CI run #38 succeeded: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46982637927
-- CI for this latest interaction increment is pending verification.
+- Pinned tabs remain before unpinned tabs; explicit move and transfer insertion cannot cross the pinned boundary.
+- Tabs with `CanClose == false` cannot be removed through the Core TabManager.
+- Unsaved-change state is indicated visually; asynchronous confirmation is not yet implemented.
 
 ## 2026-12-03 — Browser-style UI Foundation
 ### Implemented
