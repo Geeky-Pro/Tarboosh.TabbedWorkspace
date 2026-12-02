@@ -261,6 +261,16 @@ public partial class TabStrip : UserControl
         return false;
     }
 
+    private void TabHeader_DragRequested(object? sender, WorkspaceTab tab)
+    {
+        if (sender is not TabHeader header || Manager is null ||
+            !Manager.Tabs.Any(current => ReferenceEquals(current, tab)))
+            return;
+
+        var data = new DataObject(TabHeader.TabDragDataFormat, tab.Id);
+        DragDrop.DoDragDrop(header, data, DragDropEffects.Move);
+    }
+
     private void ReopenLastClosed_Click(object sender, RoutedEventArgs e) => ReopenLastClosed();
 
     private void ReopenLastClosed()
