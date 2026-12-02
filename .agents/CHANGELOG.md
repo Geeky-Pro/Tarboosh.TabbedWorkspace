@@ -1,5 +1,32 @@
 # Project Changelog
 
+## 2026-12-03 — Recently Closed Tabs and Reopen
+### Implemented
+- Added bounded recently closed tab history to Core `TabManager` (default limit: 10; set `RecentlyClosedLimit` to zero to disable).
+- Added `RecentlyClosedTabs` and `ReopenLastClosed()`; reopening preserves the original logical tab instance/state and restores its prior index where possible.
+- Preserved pinned-first ordering when reopening tabs.
+- Invalidated stale history entries when a new tab reuses a closed tab ID.
+- A confirmed dirty-tab close now clears the unsaved-change flag before the tab enters recently closed history.
+- Added `Ctrl+Shift+T` and an Overflow menu action to reopen the most recently closed tab, including when the workspace currently has no open tabs.
+- Added Core tests for identity, ordering, dirty-close behavior, bounded history, disabling history, ID reuse, and pinned ordering.
+
+### Validation
+- Windows CI validation is pending for this milestone.
+
+## 2026-12-03 — Host-Window Keyboard Shortcuts
+### Implemented
+- Routed Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+W, Ctrl+T, and Ctrl+1…Ctrl+9 through the host Window preview-key event, so shortcuts work while focus is anywhere inside the host window rather than only within the TabStrip.
+- Added numpad digit support for tab selection.
+- Added `TabStrip.EnableWindowShortcuts` (enabled by default) so hosts can opt out.
+- Attached and detached the window-level handler with the control's Loaded/Unloaded lifecycle.
+- Marked Ctrl+W handled before awaiting the asynchronous close guard to prevent the key from leaking to other controls.
+
+### Validation
+- GitHub Actions run #90 completed successfully (Windows Restore, Build, and Test): https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46988141334
+- The IntegrationTests project was aligned to the existing xUnit v2/VSTest setup after CI exposed an incompatible xUnit v3 Microsoft.Testing.Platform reference.
+- Manual keyboard/focus validation in a Windows WPF runtime remains outstanding.
+
+
 ## 2026-12-03 — Host-Window Keyboard Shortcuts
 ### Implemented
 - Routed Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+W, Ctrl+T, and Ctrl+1…Ctrl+9 through the host Window preview-key event, so shortcuts work while focus is anywhere inside the host window rather than only within the TabStrip.
