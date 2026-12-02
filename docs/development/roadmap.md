@@ -22,10 +22,10 @@
 
 ## Phase 3 — Tab lifecycle and interaction
 - [x] Pinned-first ordering and insertion constraints.
-- [x] Core close protection using CanClose.
+- [x] Core close protection using CanClose and unsaved-change state.
+- [x] Async close guard with host confirmation and cancellation.
 - [x] Ctrl+Tab / Ctrl+Shift+Tab, Ctrl+W, Ctrl+T, and Ctrl+1…Ctrl+9 within focused TabStrip.
 - [x] Mouse-wheel tab navigation over TabStrip.
-- [ ] Host-level asynchronous close guards and unsaved-change confirmation.
 - [ ] Reopen recently closed tabs.
 - [ ] Global keyboard shortcut routing.
 
