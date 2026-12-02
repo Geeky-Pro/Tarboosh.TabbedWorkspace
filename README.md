@@ -10,6 +10,7 @@ A custom, modern browser-style tabbed workspace engine for WPF applications.
 - Tab activation, closing, pinning, pinned-first ordering, overflow, and context menus.
 - Keyboard shortcuts and mouse-wheel tab navigation.
 - Host-provided asynchronous confirmation before closing tabs with unsaved changes.
+- Recently closed tab history (10 entries by default) and reopen support.
 - Floating windows: tear-off, re-attach, and cross-window tab merging.
 - RTL-aware presentation and interaction.
 - Workspace layout persistence, excluding business-document data.
@@ -25,9 +26,11 @@ IDE-style docking panels and split-pane layouts are intentionally out of scope.
 - Per-tab Activate, Pin/Unpin, and Close context menu.
 - Overflow menu for selecting tabs.
 - Pinned-first ordering enforced by Core.
-- Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+W, Ctrl+T, and Ctrl+1…Ctrl+9 routed at the host Window level (enabled by default through `TabStrip.EnableWindowShortcuts`; works while focus is anywhere inside the host window).
+- Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+W, Ctrl+T, Ctrl+Shift+T, and Ctrl+1…Ctrl+9 routed at the host Window level (enabled by default through `TabStrip.EnableWindowShortcuts`; works while focus is anywhere inside the host window).
+- Reopen the most recently closed tab from the TabStrip overflow menu.
 - Mouse-wheel tab navigation over the TabStrip.
 - Async Core close guard and a host-supplied unsaved-change confirmation callback.
+- Bounded recently closed history with `TabManager.ReopenLastClosed()`; configure `RecentlyClosedLimit` or set it to `0` to disable history.
 - Demo app wired to the reusable controls and sample unsaved tab.
 
 ## Solution structure
@@ -74,7 +77,7 @@ See docs/architecture/overview.md and docs/architecture/decisions/0001-project-s
 - [x] Initial browser-style WPF tab UI and themes
 - [x] Pinning, overflow, shortcuts, and close guard foundation
 - [x] Host-level global shortcut routing
-- [ ] Recently closed tabs and reopen support
+- [x] Recently closed tabs and reopen support
 - [ ] Drag-and-drop interactions
 - [ ] Floating windows and cross-window visual hosting
 - [ ] Workspace persistence
