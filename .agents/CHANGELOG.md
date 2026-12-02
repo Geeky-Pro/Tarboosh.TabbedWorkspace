@@ -1,5 +1,29 @@
 # Project Changelog
 
+## 2026-12-03 — Initial Floating Window Lifecycle
+### Implemented
+- Added WPF-only `FloatingWindowManager` that maps logical workspace window IDs to WPF Window hosts; Core remains WPF-independent.
+- Added host registration and a host factory for creating a new WPF presentation for each logical workspace window.
+- Dragging a tab outside its source host window creates a new logical workspace window, transfers the tab through `WorkspaceManager.TransferTab`, positions the floating host at the pointer's screen location, and activates it.
+- Floating windows are owned by their source WPF host when that host is visible.
+- Added logical drag payloads (WorkspaceManager reference + source window ID + tab ID); no WPF visual is carried in the payload.
+- Dropping a tab on a tab header in another window transfers the same logical tab instance/state and respects pinned-first insertion rules.
+- Closing a floating window reattaches its tabs to the primary workspace; close is cancelled if a destination identity conflict prevents a safe transfer.
+- Main demo now uses one shared WorkspaceManager and creates a distinct WPF host/content view for each floating logical window.
+- Preserved standalone TabStrip local reorder when no floating manager is configured.
+
+### Validation
+- GitHub Actions run #130 passed: 40 Core unit tests and 6 WPF integration tests.
+- https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46993335898
+- Owner-window assignment and analyzer-warning cleanup are being revalidated in runs #131–#132.
+- Manual floating-window interaction and multi-monitor validation remain outstanding.
+
+### Current limitations
+- Cross-window merge currently targets an existing tab header; dropping onto empty strip space is not yet supported.
+- Closing a floating window reattaches all its tabs to the primary host; an explicit per-tab "Move to main window" command is not yet added.
+- Workspace-wide tab ID uniqueness is not yet enforced.
+
+
 ## 2026-12-03 — WPF UI Integration Tests
 ### Implemented
 - Enabled WPF references in the Windows-targeted IntegrationTests project.
