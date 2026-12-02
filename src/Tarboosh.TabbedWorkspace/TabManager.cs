@@ -136,6 +136,15 @@ public sealed class TabManager
         return tab;
     }
 
+    internal int GetInsertionIndexFor(WorkspaceTab tab) =>
+        tab.IsPinned ? _tabs.Count(x => x.IsPinned) : _tabs.Count;
+
+    internal void ValidateTransferInsertion(WorkspaceTab tab, int index)
+    {
+        ValidateInsertionIndex(index);
+        ValidatePinnedInsertion(tab, index, _tabs.Count(x => x.IsPinned));
+    }
+
     internal void AttachTransferred(
         WorkspaceTab tab,
         int index,
