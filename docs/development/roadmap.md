@@ -35,10 +35,12 @@
 - [x] Cancellation and invalid-drop recovery (no mutation until a valid drop).
 
 ## Phase 5 — Floating windows
-- [ ] Tear-off and floating host lifecycle.
-- [ ] Re-attach and cross-window merge.
-- [ ] Empty-window cleanup.
+- [x] Tear-off and floating host lifecycle (initial WPF host factory and registry).
+- [x] Re-attach all tabs to primary window when a floating window closes.
+- [x] Cross-window merge by dropping onto an existing tab header.
+- [x] Empty floating-window cleanup after successful re-attach.
 - [ ] Multi-monitor and DPI validation.
+- [ ] Add an explicit per-tab re-attach command and support dropping onto empty tab-strip space.
 
 ## Phase 6 — Persistence and hardening
 - [ ] Versioned workspace layout serialization.
