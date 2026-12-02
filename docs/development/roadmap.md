@@ -6,18 +6,22 @@
 - [x] Add initial unit tests.
 - [x] Add logical WorkspaceWindow and WorkspaceManager.
 - [x] Add cross-window logical tab transfer and focused unit tests.
-- [ ] Verify build and tests in .NET 10 CI.
-- [ ] Review workspace-wide identity and event contracts.
+- [x] Verify Core build and tests in .NET 10 CI (run #22).
 
 ## Phase 2 — Browser-style UI
-- [ ] Define design tokens and theme resources.
-- [ ] Implement TabStrip, TabHeader, and NewTabButton.
-- [ ] Implement active, inactive, hover, pinned, and modified states.
-- [ ] Add overflow and context menus.
+- [x] Define Light and Dark design-token resource dictionaries.
+- [x] Add runtime theme switching.
+- [x] Implement reusable TabStrip backed by TabManager.
+- [x] Add tab activation, close action, pinned/modified indicators, and New Tab event.
+- [x] Wire the demo host to the reusable tab strip.
+- [ ] Refine active, inactive, hover, and disabled visual states.
+- [ ] Implement TabHeader and NewTabButton as independently reusable controls where useful.
+- [ ] Add overflow menu and tab context menu.
+- [ ] Validate RTL and accessibility behavior.
 
 ## Phase 3 — Tab lifecycle and interaction
 - [ ] Close guards and unsaved-change workflow.
-- [ ] Pin/unpin constraints and ordering.
+- [ ] Pin/unpin commands and ordering constraints.
 - [ ] Reopen recently closed tabs.
 - [ ] Keyboard shortcuts and mouse-wheel navigation.
 
