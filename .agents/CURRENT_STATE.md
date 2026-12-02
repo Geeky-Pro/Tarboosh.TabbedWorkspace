@@ -52,7 +52,9 @@ Early development — Core coordination and the browser-style WPF UI are impleme
 - Async close-guard and direct-removal regression tests passed Windows CI run #82: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46985203594
 - Host-window shortcut routing and the aligned xUnit v2 integration-test project passed Windows CI run #90: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46988141334
 - Recently closed tab history and UI reopening passed Windows CI run #95 (Restore, Build, and Test; 40 Core tests): https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46988571777
-- No local Windows runtime visual validation has been performed.
+- Drag/drop UI implementation passed Windows CI run #106 (Restore, Build, Test; 40 Core tests): https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46989222062
+- The IntegrationTests project currently has no discovered test cases; the 40 passing tests are Core unit tests.
+- Manual drag/drop, keyboard/focus, and visual validation in a Windows WPF runtime remain outstanding.
 
 ## Known limitations / not implemented
 - Floating WPF windows, re-attach, and merge UI remain deferred.
@@ -61,7 +63,7 @@ Early development — Core coordination and the browser-style WPF UI are impleme
 - Workspace-wide tab ID uniqueness is not enforced.
 
 ## Next actions
-1. Verify Windows CI for recently closed tab history and Ctrl+Shift+T reopening.
-2. Validate RTL and accessibility behavior on Windows.
-3. Add drag reorder only after interaction behavior is stable.
-4. Keep floating-window implementation deferred until tab interactions are stable.
+1. Perform manual Windows runtime validation of drag reorder, keyboard focus routing, and visual feedback.
+2. Add WPF integration tests for the reusable controls.
+3. Validate RTL and accessibility behavior on Windows.
+4. Begin floating-window host lifecycle only after drag/reorder behavior is manually validated.
