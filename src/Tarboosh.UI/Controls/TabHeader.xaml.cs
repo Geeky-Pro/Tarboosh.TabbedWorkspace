@@ -23,7 +23,10 @@ public partial class TabHeader : UserControl
 
     public static readonly DependencyProperty TabProperty =
         DependencyProperty.Register(nameof(Tab), typeof(WorkspaceTab), typeof(TabHeader),
-            new PropertyMetadata(null));
+            new PropertyMetadata(null, OnTabChanged));
+
+    private static void OnTabChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
+        ((TabHeader)d).UpdateActiveState();
 
     public TabManager? Manager
     {
