@@ -11,8 +11,7 @@
 ## Phase 2 — Browser-style UI
 - [x] Define Light and Dark design-token resource dictionaries.
 - [x] Add runtime theme switching.
-- [x] Implement reusable TabStrip backed by TabManager.
-- [x] Extract reusable TabHeader control.
+- [x] Implement reusable TabStrip and TabHeader controls.
 - [x] Add active and hover visual states.
 - [x] Add tab activation and close actions.
 - [x] Add per-tab Activate, Pin/Unpin, and Close context menu.
@@ -22,10 +21,13 @@
 - [ ] Validate RTL, keyboard accessibility, and visual behavior on Windows.
 
 ## Phase 3 — Tab lifecycle and interaction
-- [ ] Close guards and unsaved-change confirmation workflow.
-- [ ] Pinned-first ordering and pin constraints.
+- [x] Pinned-first ordering and insertion constraints.
+- [x] Core close protection using CanClose.
+- [x] Ctrl+Tab / Ctrl+Shift+Tab, Ctrl+W, Ctrl+T, and Ctrl+1…Ctrl+9 within focused TabStrip.
+- [x] Mouse-wheel tab navigation over TabStrip.
+- [ ] Host-level asynchronous close guards and unsaved-change confirmation.
 - [ ] Reopen recently closed tabs.
-- [ ] Keyboard shortcuts and mouse-wheel navigation.
+- [ ] Global keyboard shortcut routing.
 
 ## Phase 4 — Drag and drop
 - [ ] Drag threshold and pointer feedback.
