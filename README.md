@@ -25,7 +25,7 @@ IDE-style docking panels and split-pane layouts are intentionally out of scope.
 - Per-tab Activate, Pin/Unpin, and Close context menu.
 - Overflow menu for selecting tabs.
 - Pinned-first ordering enforced by Core.
-- Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+W, Ctrl+T, Ctrl+1…Ctrl+9 while focus is within the TabStrip.
+- Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+W, Ctrl+T, and Ctrl+1…Ctrl+9 routed at the host Window level (enabled by default through `TabStrip.EnableWindowShortcuts`; works while focus is anywhere inside the host window).
 - Mouse-wheel tab navigation over the TabStrip.
 - Async Core close guard and a host-supplied unsaved-change confirmation callback.
 - Demo app wired to the reusable controls and sample unsaved tab.
@@ -73,7 +73,8 @@ See docs/architecture/overview.md and docs/architecture/decisions/0001-project-s
 - [x] Initial Core tab model, manager, and cross-window coordination
 - [x] Initial browser-style WPF tab UI and themes
 - [x] Pinning, overflow, shortcuts, and close guard foundation
-- [ ] Host-level global shortcut routing and recently closed tabs
+- [x] Host-level global shortcut routing
+- [ ] Recently closed tabs and reopen support
 - [ ] Drag-and-drop interactions
 - [ ] Floating windows and cross-window visual hosting
 - [ ] Workspace persistence
