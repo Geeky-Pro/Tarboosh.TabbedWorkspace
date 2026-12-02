@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Media.Media3D;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
+using Tarboosh.UI;
 
 namespace Tarboosh.UI.Controls;
 
@@ -45,6 +46,24 @@ public partial class TabHeader : UserControl
     public static readonly DependencyProperty ManagerProperty =
         DependencyProperty.Register(nameof(Manager), typeof(TabManager), typeof(TabHeader),
             new PropertyMetadata(null, OnManagerChanged));
+
+    public WorkspaceManager? WorkspaceManager
+    {
+        get => (WorkspaceManager?)GetValue(WorkspaceManagerProperty);
+        set => SetValue(WorkspaceManagerProperty, value);
+    }
+
+    public static readonly DependencyProperty WorkspaceManagerProperty =
+        DependencyProperty.Register(nameof(WorkspaceManager), typeof(WorkspaceManager), typeof(TabHeader));
+
+    public string? WorkspaceWindowId
+    {
+        get => (string?)GetValue(WorkspaceWindowIdProperty);
+        set => SetValue(WorkspaceWindowIdProperty, value);
+    }
+
+    public static readonly DependencyProperty WorkspaceWindowIdProperty =
+        DependencyProperty.Register(nameof(WorkspaceWindowId), typeof(string), typeof(TabHeader));
 
     public bool IsActive
     {
@@ -166,24 +185,41 @@ public partial class TabHeader : UserControl
     private bool TryGetDropIndex(DragEventArgs e, out int insertionIndex)
     {
         insertionIndex = -1;
-        if (Tab is null || Manager is null || !e.Data.GetDataPresent(TabDragDataFormat) ||
-            e.Data.GetData(TabDragDataFormat) is not string sourceId)
+        if (Tab is null || Manager is null || WorkspaceManager is null ||
+            string.IsNullOrWhiteSpace(WorkspaceWindowId) ||
+            !e.Data.GetDataPresent(TabDragDataFormat) ||
+            e.Data.GetData(TabDragDataFormat) is not WorkspaceTabDragData payload ||
+            !ReferenceEquals(payload.Workspace, WorkspaceManager))
             return false;
 
-        var tabs = Manager.Tabs;
-        var sourceIndex = tabs.ToList().FindIndex(tab => string.Equals(tab.Id, sourceId, StringComparison.Ordinal));
-        var targetIndex = tabs.ToList().FindIndex(tab => ReferenceEquals(tab, Tab));
+        var sourceWindow = WorkspaceManager.Windows.FirstOrDefault(window =>
+            string.Equals(window.Id, payload.SourceWindowId, StringComparison.Ordinal));
+        if (sourceWindow is null)
+            return false;
+
+        var sourceTabs = sourceWindow.TabManager.Tabs;
+        var sourceIndex = sourceTabs.ToList().FindIndex(tab =>
+            string.Equals(tab.Id, payload.TabId, StringComparison.Ordinal));
+        var targetIndex = Manager.Tabs.ToList().FindIndex(tab => ReferenceEquals(tab, Tab));
         if (sourceIndex < 0 || targetIndex < 0)
             return false;
 
-        var source = tabs[sourceIndex];
-        var pinnedCount = tabs.Count(tab => tab.IsPinned);
+        var source = sourceTabs[sourceIndex];
+        var sameWindow = string.Equals(payload.SourceWindowId, WorkspaceWindowId, StringComparison.Ordinal);
+        if (sameWindow && !ReferenceEquals(sourceWindow.TabManager, Manager))
+            return false;
+
         var dropAfter = e.GetPosition(this).X >= ActualWidth / 2;
         var requestedIndex = targetIndex + (dropAfter ? 1 : 0);
-        insertionIndex = sourceIndex < requestedIndex ? requestedIndex - 1 : requestedIndex;
+        insertionIndex = sameWindow && sourceIndex < requestedIndex
+            ? requestedIndex - 1
+            : requestedIndex;
 
-        var pinnedCountAfterRemoval = pinnedCount - (source.IsPinned ? 1 : 0);
-        if (insertionIndex < 0 || insertionIndex >= tabs.Count || insertionIndex == sourceIndex)
+        var pinnedCountAfterRemoval = Manager.Tabs.Count(tab => tab.IsPinned) -
+            (sameWindow && source.IsPinned ? 1 : 0);
+        var maximumIndex = Manager.Tabs.Count - (sameWindow ? 1 : 0);
+        if (insertionIndex < 0 || insertionIndex > maximumIndex ||
+            (sameWindow && insertionIndex == sourceIndex))
             return false;
 
         if ((source.IsPinned && insertionIndex > pinnedCountAfterRemoval) ||
@@ -203,12 +239,20 @@ public partial class TabHeader : UserControl
     {
         try
         {
-            if (Manager is not null && TryGetDropIndex(e, out var insertionIndex) &&
-                e.Data.GetData(TabDragDataFormat) is string sourceId &&
-                Manager.Move(sourceId, insertionIndex))
-                e.Effects = DragDropEffects.Move;
+            if (WorkspaceManager is not null && !string.IsNullOrWhiteSpace(WorkspaceWindowId) &&
+                TryGetDropIndex(e, out var insertionIndex) &&
+                e.Data.GetData(TabDragDataFormat) is WorkspaceTabDragData payload)
+            {
+                var moved = string.Equals(payload.SourceWindowId, WorkspaceWindowId, StringComparison.Ordinal)
+                    ? Manager?.Move(payload.TabId, insertionIndex) == true
+                    : WorkspaceManager.TransferTab(payload.SourceWindowId, WorkspaceWindowId, payload.TabId, insertionIndex);
+
+                e.Effects = moved ? DragDropEffects.Move : DragDropEffects.None;
+            }
             else
+            {
                 e.Effects = DragDropEffects.None;
+            }
         }
         catch (InvalidOperationException)
         {
