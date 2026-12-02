@@ -2,6 +2,8 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Threading;
+using System.Threading.Tasks;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
 using Tarboosh.UI;
@@ -21,9 +23,12 @@ public partial class MainWindow : Window
 
         _tabManager.Add(new WorkspaceTab("overview", "Overview", "overview"));
         _tabManager.Add(new WorkspaceTab("activity", "Activity", "activity"));
-        _tabManager.Add(new WorkspaceTab("reports", "Reports", "reports"));
+        var reportsTab = new WorkspaceTab("reports", "Reports", "reports");
+        reportsTab.HasUnsavedChanges = true;
+        _tabManager.Add(reportsTab);
         _tabManager.Add(new WorkspaceTab("settings", "Settings", "settings"));
 
+        WorkspaceTabs.ConfirmUnsavedChangesAsync = ConfirmUnsavedChangesAsync;
         WorkspaceTabs.NewTabRequested += (_, _) => AddSampleTab();
         WorkspaceTabs.TabActivated += (_, tab) => ShowTab(tab);
         _tabManager.ActiveTabChanged += (_, tab) =>
@@ -69,6 +74,16 @@ public partial class MainWindow : Window
 
         ActiveContent.Content = panel;
         StatusText.Text = $"{_tabManager.Tabs.Count} tabs  •  Active: {tab.Title}";
+    }
+
+    private ValueTask<bool> ConfirmUnsavedChangesAsync(WorkspaceTab tab, CancellationToken cancellationToken)
+    {
+        var result = MessageBox.Show(
+            $"Discard unsaved changes in '{tab.Title}'?",
+            "Unsaved changes",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning);
+        return ValueTask.FromResult(result == MessageBoxResult.Yes);
     }
 
     private void LightTheme_Click(object sender, RoutedEventArgs e) =>
