@@ -20,7 +20,7 @@
 
 ### Current limitations
 - Cross-window merge currently targets an existing tab header; dropping onto empty strip space is not yet supported.
-- Closing a floating window reattaches all its tabs to the primary host; an explicit per-tab "Move to main window" command is not yet added.
+- Dropping onto empty tab-strip space is not yet supported; cross-window drop currently targets an existing tab header.
 - Workspace-wide tab ID uniqueness is not yet enforced.
 
 
