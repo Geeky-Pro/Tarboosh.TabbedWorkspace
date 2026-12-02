@@ -219,8 +219,8 @@ public sealed class TabManagerTests
         var reopened = manager.ReopenLastClosed();
 
         Assert.Same(pinned, reopened);
-        Assert.True(manager.Tabs[0].IsPinned);
-        Assert.Same(pinned, manager.Tabs[1]);
+        Assert.Same(pinned, manager.Tabs[0]);
+        Assert.Same(anotherPinned, manager.Tabs[1]);
         Assert.Same(normal, manager.Tabs[2]);
     }
 
