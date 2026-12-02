@@ -3,7 +3,7 @@
 Last reviewed against repository changes: 2026-12-03
 
 ## Overall status
-Early development — Core coordination and the first browser-style WPF UI are implemented. Reusable tab headers, pinned ordering, overflow, host-window keyboard shortcuts, recently closed tab history, and asynchronous dirty-tab close confirmation are implemented. Windows CI run #90 passed for host-window shortcut routing and the corrected test-runner configuration; recently closed tab support is awaiting CI validation.
+Early development — Core coordination and the browser-style WPF UI are implemented, including pinned ordering, overflow, host-window keyboard shortcuts, recently closed tabs, async close guards, and drag-to-reorder with insertion feedback. Windows CI run #106 passed for the drag/drop implementation.
 
 ## Verified implementation
 - [x] .NET solution and project boundaries.
@@ -28,6 +28,9 @@ Early development — Core coordination and the first browser-style WPF UI are i
 - [x] Host-window shortcut routing can be disabled through TabStrip.EnableWindowShortcuts.
 - [x] Ctrl+Shift+T and overflow-menu action reopen the most recently closed tab.
 - [x] Recently closed history defaults to 10 entries and can be disabled or resized through TabManager.RecentlyClosedLimit.
+- [x] Drag-to-reorder starts after the system drag threshold and uses native WPF drag/drop.
+- [x] Drop targets show a directional insertion indicator and validate pinned/unpinned boundaries.
+- [x] Escape/cancel leaves tab order unchanged; invalid drop targets are rejected safely.
 - [x] Reopening preserves the WorkspaceTab instance/state, restores its approximate index, and enforces pinned-first ordering.
 - [x] Mouse-wheel tab navigation while pointer is over the TabStrip.
 - [x] Unit tests for property notifications, pinned ordering, transfer safety, close protection, and async close confirmation.
@@ -52,7 +55,6 @@ Early development — Core coordination and the first browser-style WPF UI are i
 - No local Windows runtime visual validation has been performed.
 
 ## Known limitations / not implemented
-- Drag reorder and tear-off are not implemented.
 - Floating WPF windows, re-attach, and merge UI remain deferred.
 - Workspace layout serialization/restoration is not implemented.
 - RTL, accessibility, DPI, and multi-monitor validation remain pending.
