@@ -16,6 +16,8 @@ public partial class TabHeader : UserControl
     internal const string TabDragDataFormat = "Tarboosh.TabbedWorkspace.TabId";
     private Point _dragStartPoint;
     private bool _dragArmed;
+    private MenuItem? _moveToPrimaryMenuItem;
+    private MenuItem? _closeMenuItem;
 
     public TabHeader()
     {
@@ -55,6 +57,15 @@ public partial class TabHeader : UserControl
 
     public static readonly DependencyProperty WorkspaceManagerProperty =
         DependencyProperty.Register(nameof(WorkspaceManager), typeof(WorkspaceManager), typeof(TabHeader));
+
+    public FloatingWindowManager? FloatingWindowManager
+    {
+        get => (FloatingWindowManager?)GetValue(FloatingWindowManagerProperty);
+        set => SetValue(FloatingWindowManagerProperty, value);
+    }
+
+    public static readonly DependencyProperty FloatingWindowManagerProperty =
+        DependencyProperty.Register(nameof(FloatingWindowManager), typeof(FloatingWindowManager), typeof(TabHeader));
 
     public string? WorkspaceWindowId
     {
@@ -305,21 +316,34 @@ public partial class TabHeader : UserControl
                 Manager?.SetPinned(tab.Id, !tab.IsPinned);
             RefreshContextMenu();
         };
-        var close = new MenuItem { Header = "Close tab" };
-        close.Click += (_, _) => Close_Click(this, new RoutedEventArgs());
+        _moveToPrimaryMenuItem = new MenuItem { Header = "Move to main window" };
+        _moveToPrimaryMenuItem.Click += (_, _) =>
+        {
+            if (Tab is { } tab && !string.IsNullOrWhiteSpace(WorkspaceWindowId))
+                FloatingWindowManager?.ReattachTab(WorkspaceWindowId, tab.Id);
+        };
+        _closeMenuItem = new MenuItem { Header = "Close tab" };
+        _closeMenuItem.Click += (_, _) => Close_Click(this, new RoutedEventArgs());
         menu.Items.Add(activate);
         menu.Items.Add(pin);
         menu.Items.Add(new Separator());
-        menu.Items.Add(close);
+        menu.Items.Add(_moveToPrimaryMenuItem);
+        menu.Items.Add(_closeMenuItem);
         return menu;
     }
 
     private void RefreshContextMenu()
     {
-        if (ContextMenu?.Items.Count >= 4 && ContextMenu.Items[1] is MenuItem pin && Tab is { } tab)
+        if (ContextMenu?.Items.Count >= 5 && ContextMenu.Items[1] is MenuItem pin && Tab is { } tab)
         {
             pin.Header = tab.IsPinned ? "Unpin tab" : "Pin tab";
-            ((MenuItem)ContextMenu.Items[3]).IsEnabled = tab.CanClose;
+            _closeMenuItem!.IsEnabled = tab.CanClose;
+
+            var canReattach = FloatingWindowManager is not null &&
+                !string.IsNullOrWhiteSpace(WorkspaceWindowId) &&
+                !string.Equals(WorkspaceWindowId, FloatingWindowManager.PrimaryWindowId, StringComparison.Ordinal);
+            _moveToPrimaryMenuItem!.Visibility = canReattach ? Visibility.Visible : Visibility.Collapsed;
+            _moveToPrimaryMenuItem.IsEnabled = canReattach;
         }
     }
 }
