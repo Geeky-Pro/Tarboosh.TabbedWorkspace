@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>Tarboosh.UI</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup><ProjectReference Include="../Tarboosh.TabbedWorkspace/Tarboosh.TabbedWorkspace.csproj" /></ItemGroup>
+</Project>
