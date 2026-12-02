@@ -168,4 +168,24 @@ public sealed class WorkspaceManagerTests
     }
 
     private static WorkspaceTab CreateTab(string id) => new(id, id, $"demo.{id}");
+    [Fact]
+    public void TransferTab_InvalidPinnedInsertion_DoesNotDetachSourceTab()
+    {
+        var workspace = new WorkspaceManager();
+        var source = workspace.CreateWindow("source");
+        var destination = workspace.CreateWindow("destination");
+        var normal = new WorkspaceTab("normal", "Normal", "normal");
+        var pinned = new WorkspaceTab("pinned", "Pinned", "pinned", isPinned: true);
+        source.TabManager.Add(pinned);
+        destination.TabManager.Add(normal);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            workspace.TransferTab("source", "destination", "pinned", destinationIndex: 1));
+
+        Assert.Single(source.TabManager.Tabs);
+        Assert.Same(pinned, source.TabManager.Tabs[0]);
+        Assert.Single(destination.TabManager.Tabs);
+        Assert.Same(normal, destination.TabManager.Tabs[0]);
+    }
+
 }
