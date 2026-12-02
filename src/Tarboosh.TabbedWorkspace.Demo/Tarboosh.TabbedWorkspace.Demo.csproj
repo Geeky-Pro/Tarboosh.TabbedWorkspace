@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>Tarboosh.TabbedWorkspace.Demo</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Tarboosh.TabbedWorkspace/Tarboosh.TabbedWorkspace.csproj" />
+    <ProjectReference Include="../Tarboosh.UI/Tarboosh.UI.csproj" />
+  </ItemGroup>
+</Project>
