@@ -1,5 +1,20 @@
 # Project Changelog
 
+## 2026-12-03 — Drag-to-Reorder Tabs
+### Implemented
+- Added system-threshold drag initiation to TabHeader; the close button is excluded as a drag origin.
+- Added native WPF drag/drop using the logical tab ID as the drag payload; Core remains independent of WPF.
+- Added before/after insertion feedback on tab headers.
+- Validated insertion targets against the current tab collection and pinned/unpinned boundary before allowing a drop.
+- Reordered tabs through the existing `TabManager.Move` API, preserving tab identity and active state.
+- A cancelled drag or invalid drop leaves the collection unchanged.
+- Added no new packages.
+
+### Validation
+- GitHub Actions run #106 completed successfully (Windows Restore, Build, and Test; 40 Core unit tests): https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46989222062
+- The WPF IntegrationTests project currently has no discovered test cases; manual drag/drop validation in a Windows desktop runtime remains required.
+
+
 ## 2026-12-03 — Recently Closed Tabs and Reopen
 ### Implemented
 - Added bounded recently closed tab history to Core `TabManager` (default limit: 10; set `RecentlyClosedLimit` to zero to disable).
