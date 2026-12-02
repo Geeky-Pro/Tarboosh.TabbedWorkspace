@@ -211,9 +211,9 @@ public partial class TabStrip : UserControl
         }
         else if (e.Key == Key.W)
         {
+            e.Handled = true;
             if (Manager.ActiveTab is { CanClose: true } active)
                 await TryCloseTabAsync(active);
-            e.Handled = true;
         }
         else if (e.Key == Key.T)
         {
