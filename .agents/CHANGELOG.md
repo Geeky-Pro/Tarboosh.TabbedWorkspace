@@ -15,7 +15,7 @@
 ### Validation
 - GitHub Actions run #130 passed: 40 Core unit tests and 6 WPF integration tests.
 - https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46993335898
-- Owner-window assignment and analyzer-warning cleanup are being revalidated in runs #131–#132.
+- Owner-window assignment and analyzer-warning cleanup also passed Windows CI run #132 (40 Core tests + 6 WPF integration tests; no analyzer warnings): https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46993690810
 - Manual floating-window interaction and multi-monitor validation remain outstanding.
 
 ### Current limitations
