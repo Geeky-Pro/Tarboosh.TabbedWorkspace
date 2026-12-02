@@ -20,6 +20,8 @@ public partial class TabStrip : UserControl
 
     public ObservableCollection<WorkspaceTab> Tabs => _tabs;
 
+    public string? ActiveTabId => Manager?.ActiveTab?.Id;
+
     public TabManager? Manager
     {
         get => (TabManager?)GetValue(ManagerProperty);
@@ -57,7 +59,7 @@ public partial class TabStrip : UserControl
 
     private void OnTabAdded(object? sender, WorkspaceTab tab) => Dispatcher.Invoke(() => _tabs.Add(tab));
     private void OnTabRemoved(object? sender, WorkspaceTab tab) => Dispatcher.Invoke(() => _tabs.Remove(tab));
-    private void OnActiveTabChanged(object? sender, WorkspaceTab? tab) => Dispatcher.Invoke(InvalidateVisual);
+    private void OnActiveTabChanged(object? sender, WorkspaceTab? tab) => Dispatcher.Invoke(() => { InvalidateVisual(); });
 
     private void Tab_Click(object sender, RoutedEventArgs e)
     {
