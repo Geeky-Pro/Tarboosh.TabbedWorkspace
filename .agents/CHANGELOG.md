@@ -43,18 +43,6 @@
 - Manual keyboard/focus validation in a Windows WPF runtime remains outstanding.
 
 
-## 2026-12-03 — Host-Window Keyboard Shortcuts
-### Implemented
-- Routed Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+W, Ctrl+T, and Ctrl+1…Ctrl+9 through the host Window preview-key event, so shortcuts work while focus is anywhere inside the host window rather than only within the TabStrip.
-- Added numpad digit support for tab selection.
-- Added `TabStrip.EnableWindowShortcuts` (enabled by default) so hosts can opt out.
-- Attached and detached the window-level handler with the control's Loaded/Unloaded lifecycle.
-- Marked Ctrl+W handled before awaiting the asynchronous close guard to prevent the key from leaking to other controls.
-
-### Validation
-- Windows GitHub Actions validation is pending for this change.
-- The previous close-guard baseline passed Windows CI run #82: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46985203594
-- Manual keyboard/focus validation in a Windows WPF runtime remains outstanding.
 
 ## 2026-12-03 — Asynchronous Close Guards
 ### Implemented
