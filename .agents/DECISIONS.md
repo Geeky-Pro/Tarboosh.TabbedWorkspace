@@ -1,0 +1,23 @@
+# Decision Register
+
+This file indexes durable project decisions. Full rationale belongs in numbered ADR files under `docs/architecture/decisions/`.
+
+## Accepted
+| ID | Decision | Status | Source |
+|---|---|---|---|
+| ADR-0001 | Custom .NET 10 WPF tabbed workspace; horizontal browser-style tabs; Core/UI separation; floating windows later; no docking/split layouts; layout-only persistence | Accepted | [ADR 0001](../docs/architecture/decisions/0001-project-scope-and-architecture.md) |
+
+## Explicit constraints
+- Do not introduce vertical tabs, docking panels, or split layouts.
+- Do not transfer live WPF visual instances between windows.
+- Do not implement floating windows before Core lifecycle stability.
+- Do not serialize business-document data.
+- Do not add a license file until the owner selects a license.
+
+## How to record a decision
+1. Identify whether the choice has long-term architectural or product impact.
+2. Discuss alternatives and trade-offs.
+3. Obtain project-owner approval for changes to product scope or accepted constraints.
+4. Add the next sequential ADR under `docs/architecture/decisions/`.
+5. Update this register and the project context if the decision changes scope or architecture.
+6. Do not silently rewrite an accepted ADR; supersede it with a new ADR and link both.
