@@ -56,15 +56,15 @@ public partial class TabStrip : UserControl
     private void OnTabAdded(object? sender, WorkspaceTab tab) => Dispatcher.Invoke(() => _tabs.Add(tab));
     private void OnTabRemoved(object? sender, WorkspaceTab tab) => Dispatcher.Invoke(() => _tabs.Remove(tab));
 
-    private void TabHeader_ActivateRequested(object? sender, WorkspaceTab tab)
+    private void TabHeader_ActivateRequested(object sender, RoutedEventArgs e)
     {
-        if (Manager?.Activate(tab.Id) == true)
+        if (sender is TabHeader { Tab: { } tab } && Manager?.Activate(tab.Id) == true)
             TabActivated?.Invoke(this, tab);
     }
 
-    private void TabHeader_CloseRequested(object? sender, WorkspaceTab tab)
+    private void TabHeader_CloseRequested(object sender, RoutedEventArgs e)
     {
-        if (tab.CanClose)
+        if (sender is TabHeader { Tab: { CanClose: true } tab })
             Manager?.Remove(tab.Id);
     }
 
