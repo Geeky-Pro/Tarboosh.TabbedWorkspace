@@ -298,7 +298,12 @@ public partial class TabStrip : UserControl
             !Manager.Tabs.Any(current => ReferenceEquals(current, tab)))
             return;
 
-        var data = new DataObject(TabHeader.TabDragDataFormat, tab.Id);
+        if (FloatingWindowManager is null || string.IsNullOrWhiteSpace(WorkspaceWindowId))
+            return;
+
+        var data = new DataObject(
+            TabHeader.TabDragDataFormat,
+            new WorkspaceTabDragData(FloatingWindowManager.Workspace, WorkspaceWindowId, tab.Id));
         var escapePressed = false;
         QueryContinueDragEventHandler queryContinueDrag = (_, args) =>
         {
