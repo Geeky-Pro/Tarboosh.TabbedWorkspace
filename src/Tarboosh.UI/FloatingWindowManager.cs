@@ -85,6 +85,10 @@ public sealed class FloatingWindowManager
                 throw new InvalidOperationException("The tab could not be transferred to the floating workspace.");
 
             RegisterFloatingWindow(logicalWindow, floatingWindow);
+            if (_windows.TryGetValue(sourceWindowId, out var owner) &&
+                !ReferenceEquals(owner, floatingWindow) && owner.IsVisible)
+                floatingWindow.Owner = owner;
+
             if (screenPosition is { } position)
             {
                 floatingWindow.WindowStartupLocation = WindowStartupLocation.Manual;
