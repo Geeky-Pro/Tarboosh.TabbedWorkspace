@@ -1,5 +1,18 @@
 # Project Changelog
 
+## 2026-12-03 — WPF UI Integration Tests
+### Implemented
+- Enabled WPF references in the Windows-targeted IntegrationTests project.
+- Added an STA test-thread helper so WPF controls can be instantiated safely in tests.
+- Added integration coverage for TabHeader active-state tracking and drop-target initialization.
+- Added integration coverage for TabStrip collection synchronization, close, and reopen behavior.
+- The IntegrationTests project now runs real tests instead of an empty placeholder.
+
+### Validation
+- GitHub Actions run #114 completed successfully: 40 Core unit tests and 3 WPF integration tests passed on Windows.
+- https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46989877990
+
+
 ## 2026-12-03 — Drag-to-Reorder Tabs
 ### Implemented
 - Added system-threshold drag initiation to TabHeader; the close button is excluded as a drag origin.
