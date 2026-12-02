@@ -172,6 +172,7 @@ public sealed class TabManager
         TabRemoved?.Invoke(this, tab);
         if (!ReferenceEquals(previousActive, currentActive))
             ActiveTabChanged?.Invoke(this, currentActive);
+        TabOrderChanged?.Invoke(this, EventArgs.Empty);
     }
 
     internal void PublishTransferIn(
@@ -182,6 +183,7 @@ public sealed class TabManager
         TabAdded?.Invoke(this, tab);
         if (!ReferenceEquals(previousActive, currentActive))
             ActiveTabChanged?.Invoke(this, currentActive);
+        TabOrderChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private WorkspaceTab? Find(string tabId) =>
