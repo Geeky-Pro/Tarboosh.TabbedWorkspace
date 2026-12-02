@@ -75,10 +75,13 @@ public sealed class FloatingWindowManagerTests
             // This test exercises the manager's preflight guard by inserting a conflicting
             // identity into the primary manager after the tear-off source has been moved away.
             primary.TabManager.Add(new WorkspaceTab("conflict", "Conflict", "conflict"));
+            var floatingWorkspace = workspace.Windows.Single(item =>
+                item.Id != primary.Id && item.Id != source.Id);
             floatingHost.Close();
 
-            Assert.Contains(workspace.Windows, item => item.Id == source.Id);
-            Assert.Single(source.TabManager.Tabs);
+            Assert.Contains(workspace.Windows, item => item.Id == floatingWorkspace.Id);
+            Assert.Single(floatingWorkspace.TabManager.Tabs);
+            Assert.True(floatingHost.IsVisible);
         });
     }
 
