@@ -111,9 +111,8 @@ public sealed class WorkspaceManager
                 string.Equals(existing.Id, tab.Id, StringComparison.Ordinal)))
             return false;
 
-        var insertionIndex = destinationIndex ?? destinationTabs.Tabs.Count;
-        if (insertionIndex < 0 || insertionIndex > destinationTabs.Tabs.Count)
-            throw new ArgumentOutOfRangeException(nameof(destinationIndex));
+        var insertionIndex = destinationIndex ?? destinationTabs.GetInsertionIndexFor(tab);
+        destinationTabs.ValidateTransferInsertion(tab, insertionIndex);
 
         // Mutate both owners before notifying observers. All expected failure conditions
         // have been validated above; the same tab instance and its state are preserved.
