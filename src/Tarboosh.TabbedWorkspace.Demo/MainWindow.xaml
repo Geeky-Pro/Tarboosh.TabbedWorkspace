@@ -1,0 +1,19 @@
+<Window x:Class="Tarboosh.TabbedWorkspace.Demo.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Tarboosh Tabbed Workspace — Demo" Width="1100" Height="720" MinWidth="760" MinHeight="480" WindowStartupLocation="CenterScreen" Background="#F4F5F8">
+    <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+        <Border Grid.Row="0" Padding="24,18" Background="White" BorderBrush="#E6E8EF" BorderThickness="0,0,0,1">
+            <StackPanel>
+                <TextBlock Text="TARBOOSH" FontSize="12" FontWeight="Bold" Foreground="#6B09EA" />
+                <TextBlock Margin="0,8,0,0" Text="Tabbed Workspace" FontSize="24" FontWeight="SemiBold" Foreground="#171923" />
+                <TextBlock Margin="0,5,0,0" Text="Foundation build — the browser-style tab experience is coming next." FontSize="13" Foreground="#707586" />
+            </StackPanel>
+        </Border>
+        <Border Grid.Row="1" Margin="24" Padding="28" Background="White" BorderBrush="#E6E8EF" BorderThickness="1" CornerRadius="12">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                <TextBlock Text="Workspace foundation" FontSize="20" FontWeight="SemiBold" Foreground="#171923" HorizontalAlignment="Center" />
+                <TextBlock Margin="0,10,0,0" Text="Core project and standalone WPF demo are initialized." FontSize="14" Foreground="#707586" HorizontalAlignment="Center" />
+                <TextBlock Margin="0,6,0,0" Text=".NET 10 • WPF • Custom browser-style tabs" FontSize="12" Foreground="#9297A5" HorizontalAlignment="Center" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>
