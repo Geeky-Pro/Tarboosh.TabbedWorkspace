@@ -116,4 +116,93 @@ public sealed class TabManagerTests
     }
 
     private static WorkspaceTab CreateTab(string id) => new(id, id, $"demo.{id}");
+    [Fact]
+    public async Task CloseAsync_ClosesCleanTabWithoutConfirmation()
+    {
+        var manager = new TabManager();
+        manager.Add(CreateTab("clean"));
+
+        var closed = await manager.CloseAsync("clean");
+
+        Assert.True(closed);
+        Assert.Empty(manager.Tabs);
+    }
+
+    [Fact]
+    public async Task CloseAsync_RefusesDirtyTabWhenNoConfirmationHandlerExists()
+    {
+        var manager = new TabManager();
+        var dirty = CreateTab("dirty");
+        dirty.HasUnsavedChanges = true;
+        manager.Add(dirty);
+
+        var closed = await manager.CloseAsync("dirty");
+
+        Assert.False(closed);
+        Assert.Same(dirty, Assert.Single(manager.Tabs));
+    }
+
+    [Fact]
+    public async Task CloseAsync_RespectsConfirmationResult()
+    {
+        var manager = new TabManager();
+        var dirty = CreateTab("dirty");
+        dirty.HasUnsavedChanges = true;
+        manager.Add(dirty);
+        var confirmationCalled = false;
+
+        var declined = await manager.CloseAsync("dirty", (tab, _) =>
+        {
+            confirmationCalled = true;
+            Assert.Same(dirty, tab);
+            return ValueTask.FromResult(false);
+        });
+
+        Assert.True(confirmationCalled);
+        Assert.False(declined);
+        Assert.Same(dirty, Assert.Single(manager.Tabs));
+
+        var accepted = await manager.CloseAsync("dirty", (_, _) => ValueTask.FromResult(true));
+
+        Assert.True(accepted);
+        Assert.Empty(manager.Tabs);
+    }
+
+    [Fact]
+    public async Task CloseAsync_RevalidatesTabAfterAwaitingConfirmation()
+    {
+        var manager = new TabManager();
+        var dirty = CreateTab("dirty");
+        dirty.HasUnsavedChanges = true;
+        manager.Add(dirty);
+
+        var closed = await manager.CloseAsync("dirty", (tab, _) =>
+        {
+            Assert.True(manager.Remove(tab.Id));
+            return ValueTask.FromResult(true);
+        });
+
+        Assert.False(closed);
+        Assert.Empty(manager.Tabs);
+    }
+
+    [Fact]
+    public async Task CloseAsync_RejectsNonCloseableTabWithoutCallingGuard()
+    {
+        var manager = new TabManager();
+        var protectedTab = new WorkspaceTab("protected", "Protected", "protected", canClose: false);
+        manager.Add(protectedTab);
+        var guardCalled = false;
+
+        var closed = await manager.CloseAsync("protected", (_, _) =>
+        {
+            guardCalled = true;
+            return ValueTask.FromResult(true);
+        });
+
+        Assert.False(closed);
+        Assert.False(guardCalled);
+        Assert.Same(protectedTab, Assert.Single(manager.Tabs));
+    }
+
 }
