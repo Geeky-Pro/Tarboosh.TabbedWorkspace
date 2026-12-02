@@ -40,7 +40,8 @@
 - [x] Cross-window merge by dropping onto an existing tab header.
 - [x] Empty floating-window cleanup after successful re-attach.
 - [ ] Multi-monitor and DPI validation.
-- [ ] Add an explicit per-tab re-attach command and support dropping onto empty tab-strip space.
+- [x] Add an explicit per-tab re-attach command.
+- [ ] Support dropping onto empty tab-strip space.
 
 ## Phase 6 — Persistence and hardening
 - [ ] Versioned workspace layout serialization.
