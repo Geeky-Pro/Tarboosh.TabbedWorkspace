@@ -78,12 +78,24 @@ public sealed class TabManager
         if (!ReferenceEquals(tab, currentTab) || !tab.CanClose)
             return false;
 
-        return Remove(tabId);
+        return RemoveCore(tabId);
     }
 
+    /// <summary>
+    /// Removes a clean, closable tab immediately. Use CloseAsync for tabs with unsaved changes.
+    /// </summary>
     public bool Remove(string tabId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(tabId);
+        var tab = Find(tabId);
+        if (tab is null || !tab.CanClose || tab.HasUnsavedChanges)
+            return false;
+
+        return RemoveCore(tabId);
+    }
+
+    private bool RemoveCore(string tabId)
+    {
         var index = IndexOf(tabId);
         if (index < 0)
             return false;
