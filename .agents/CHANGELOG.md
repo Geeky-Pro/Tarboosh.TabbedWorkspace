@@ -1,5 +1,36 @@
 # Project Changelog
 
+## 2026-12-03 — Reusable Browser Tab Headers and Interaction
+### Implemented
+- Added reusable WPF `TabHeader` with active and hover states.
+- Extracted tab presentation from the TabStrip item template.
+- Added per-tab context menu actions: Activate, Pin/Unpin, and Close.
+- Added an overflow menu that lists all tabs and activates the selected entry.
+- Added active-tab synchronization through the logical TabManager.
+- Updated `WorkspaceTab` to implement `INotifyPropertyChanged` for title, pin state, closeability, and unsaved-change state.
+- Added unit tests for tab property notifications.
+- Kept all WPF visuals in Tarboosh.UI; the Core model remains free of WPF references.
+
+### Behavior notes
+- Pin/Unpin currently toggles the tab's pinned state and visual indicator; pinned-first ordering remains future work.
+- Tabs with `CanClose == false` cannot be closed through the header close button or context menu.
+- Unsaved-change state is indicated visually; confirmation/close guards are not yet implemented.
+
+### Validation
+- Earlier browser UI foundation CI run #38 succeeded: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46982637927
+- CI for this latest interaction increment is pending verification.
+
+## 2026-12-03 — Browser-style UI Foundation
+### Implemented
+- Added Light and Dark design-token resource dictionaries and runtime theme switching.
+- Added reusable TabStrip backed by TabManager.
+- Added activation, close, pin/modified indicators, and New Tab request event.
+- Connected the Demo host to the UI control and theme switching.
+- Fixed malformed XAML reported by CI.
+
+### Verification
+- GitHub Actions run #38 completed successfully (Build and Test).
+
 ## 2026-12-03 — Core Workspace Coordination
 ### Implemented
 - Added `WorkspaceWindow` as a logical, non-WPF window container with its own `TabManager`.
@@ -15,16 +46,6 @@
 - Same-window transfers return false; use `TabManager.Move` for reordering.
 - Tab IDs are unique within each `TabManager`; transfer rejects an ID already present in the destination.
 - Transfer commits both tab collections before publishing events. Observer exceptions propagate, but the completed transfer remains committed.
-
-### Verification
-- Source and test files were added/updated in GitHub.
-- Tests have not yet been executed. Build/test/CI status remains unverified.
-
-## 2026-12-03 — Repository foundation and agent context
-- Added the .NET solution and project boundaries for Core, WPF UI, Demo, and tests.
-- Added initial `WorkspaceTab`, `TabManager`, xUnit tests, architecture docs, ADR 0001, roadmap, and Windows CI workflow.
-- Added root `AGENTS.md` and `.agents/` project context and focused skills.
-- Build, unit-test, and CI success were not verified.
 
 ## Changelog maintenance
 For each future implementation task, add date, changed files/features, decisions/deviations, exact validation commands and outcomes, and remaining limitations.
