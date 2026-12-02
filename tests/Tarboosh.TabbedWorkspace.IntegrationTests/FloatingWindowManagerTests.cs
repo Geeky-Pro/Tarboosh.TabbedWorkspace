@@ -29,7 +29,7 @@ public sealed class FloatingWindowManagerTests
 
             var floatingHost = floatingManager.TearOffTab(primary.Id, tab.Id);
 
-            var floatingWorkspace = Assert.Single(workspace.Windows.Where(item => item.Id != primary.Id));
+            var floatingWorkspace = Assert.Single(workspace.Windows, item => item.Id != primary.Id);
             Assert.Empty(primary.TabManager.Tabs);
             Assert.Same(tab, Assert.Single(floatingWorkspace.TabManager.Tabs));
             Assert.Same(floatingHost, floatingManager.GetWindow(floatingWorkspace.Id));
