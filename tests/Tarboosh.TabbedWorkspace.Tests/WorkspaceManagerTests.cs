@@ -188,4 +188,24 @@ public sealed class WorkspaceManagerTests
         Assert.Same(normal, destination.TabManager.Tabs[0]);
     }
 
+    [Fact]
+    public void TransferTab_PinnedTabUsesPinnedSectionByDefault()
+    {
+        var workspace = new WorkspaceManager();
+        var source = workspace.CreateWindow("source");
+        var destination = workspace.CreateWindow("destination");
+        var existingPinned = new WorkspaceTab("pinned-existing", "Pinned Existing", "pinned", isPinned: true);
+        var normal = CreateTab("normal");
+        var incomingPinned = new WorkspaceTab("pinned-incoming", "Pinned Incoming", "pinned", isPinned: true);
+        destination.TabManager.Add(existingPinned);
+        destination.TabManager.Add(normal, activate: false);
+        source.TabManager.Add(incomingPinned);
+
+        Assert.True(workspace.TransferTab("source", "destination", incomingPinned.Id));
+
+        Assert.Same(existingPinned, destination.TabManager.Tabs[0]);
+        Assert.Same(incomingPinned, destination.TabManager.Tabs[1]);
+        Assert.Same(normal, destination.TabManager.Tabs[2]);
+    }
+
 }
