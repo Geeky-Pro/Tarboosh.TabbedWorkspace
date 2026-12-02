@@ -53,3 +53,13 @@ See docs/architecture/overview.md and docs/architecture/decisions/0001-project-s
 - [ ] Floating windows and cross-window transfers
 - [ ] Workspace persistence
 - [ ] Accessibility, RTL, DPI, and performance hardening
+
+## AI agent context
+This repository includes a portable context pack for AI coding assistants:
+- [AGENTS.md](AGENTS.md) — repository-wide agent instructions.
+- [Project context](.agents/PROJECT_CONTEXT.md) — product goals, scope, and architecture.
+- [Current state](.agents/CURRENT_STATE.md) — verified implementation status and next milestone.
+- [Changelog](.agents/CHANGELOG.md) and [decision register](.agents/DECISIONS.md).
+- [.agents/skills/](.agents/skills/) — focused engineering skills for Core, WPF UI, and .NET quality.
+
+Start with `AGENTS.md` when using a new AI assistant. Keep the context files updated as implementation progresses.
