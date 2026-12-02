@@ -15,15 +15,6 @@
                         <DataTemplate>
                             <Border Margin="0,0,4,7" CornerRadius="8,8,0,0" Background="{DynamicResource Workspace.TabSurface}"
                                     BorderBrush="{DynamicResource Workspace.Border}" BorderThickness="1,1,1,0">
-                                <Border.Style>
-                                    <Style TargetType="Border">
-                                        <Setter Property="Background" Value="{DynamicResource Workspace.TabSurface}"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Id, RelativeSource={RelativeSource AncestorType=ContentPresenter}}" Value="{Binding ActiveTabId, RelativeSource={RelativeSource AncestorType=UserControl}}">
-                                                <Setter Property="Background" Value="{DynamicResource Workspace.TabActive}"/>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Border.Style>
                                 <StackPanel Orientation="Horizontal">
                                     <Button Tag="{Binding Id}" Click="Tab_Click" Padding="13,8" MinWidth="94" MaxWidth="210"
                                             Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Left"
