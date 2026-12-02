@@ -36,7 +36,7 @@ The product requires browser-like tab tear-off, multiple independent WPF windows
 - The Core project remains framework-independent.
 - The demo uses one shared `WorkspaceManager` and a host factory for floating windows.
 - Applications using `FloatingWindowManager` must register one primary WPF host and provide a factory that builds a host for each logical `WorkspaceWindow`.
-- Current cross-window merge targets an existing tab header. Dropping onto empty tab-strip space and an explicit per-tab re-attach command are follow-up work.
+- Current cross-window merge targets an existing tab header. Dropping onto empty tab-strip space remains follow-up work. A per-tab **Move to main window** context action is implemented.
 - Workspace-wide tab-ID uniqueness is not yet enforced; close-to-primary re-attachment safely refuses conflicting IDs.
 - Multi-monitor bounds, DPI-aware positioning, RTL, and accessibility still require validation.
 
