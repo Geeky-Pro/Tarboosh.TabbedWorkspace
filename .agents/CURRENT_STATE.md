@@ -3,62 +3,48 @@
 Last reviewed against repository changes: 2026-12-03
 
 ## Overall status
-Early development — Core coordination implementation added; validation pending.
+Early development — Core coordination is CI-verified; first browser-style WPF UI foundation is now implemented.
 
 ## Verified implementation
 - [x] .NET solution and project boundaries.
-- [x] Core `WorkspaceTab` logical descriptor.
-- [x] Per-window `TabManager` with add, activate, remove, and reorder.
-- [x] Logical `WorkspaceWindow` with stable ID and one `TabManager`.
-- [x] `WorkspaceManager` window creation, activation, and removal.
-- [x] Cross-window `TransferTab` with pre-validation and tab instance/state preservation.
-- [x] Workspace-level `TabTransferred` event.
-- [x] Unit tests for window lifecycle and transfer success/failure/event behavior.
-- [x] Agent context and focused engineering skills.
-- [x] WPF UI and Demo scaffolds, architecture docs, product scope, ADR 0001, roadmap, and Windows CI workflow.
+- [x] Core logical tab model and per-window TabManager.
+- [x] WorkspaceWindow and WorkspaceManager lifecycle coordination.
+- [x] Cross-window logical tab transfer with tab instance/state preservation.
+- [x] Unit tests for core lifecycle and transfer behavior.
+- [x] GitHub Actions Build and Test run #22 completed successfully.
+- [x] WPF UI theme tokens for Light and Dark.
+- [x] Runtime ThemeManager for switching built-in themes.
+- [x] Reusable WPF TabStrip backed by the Core TabManager.
+- [x] Tab activation, close action, pinned/modified indicators, and New Tab request event.
+- [x] Demo host wired to the reusable TabStrip and theme switching.
 
-## Core API snapshot
-### WorkspaceWindow
-- `Id`: stable logical identity.
-- `TabManager`: tabs owned by this logical window.
-- It is not a WPF `Window` and holds no visual references.
-
-### WorkspaceManager
-- `Windows`, `ActiveWindow`.
-- `CreateWindow(string? id = null, bool activate = true)`.
-- `ActivateWindow(string windowId)`.
-- `RemoveWindow(string windowId)`: only succeeds for empty windows; the workspace may become empty.
-- `TransferTab(sourceWindowId, destinationWindowId, tabId, destinationIndex?, activate)`.
-- Events: `WindowAdded`, `WindowRemoved`, `ActiveWindowChanged`, `TabTransferred`.
-
-### Transfer semantics
-- Same-window transfer returns false; use `TabManager.Move`.
-- Missing source/destination/tab and duplicate destination tab ID return false.
-- Invalid destination index throws before source mutation.
-- The same `WorkspaceTab` instance moves, preserving its state.
-- Both tab collections are updated before observer notifications. Observer exceptions propagate, but the completed transfer is not rolled back.
-- Tab IDs are currently unique within each `TabManager`; workspace-wide uniqueness is not enforced.
+## UI API snapshot
+- `WorkspaceTheme`: Light and Dark.
+- `ThemeManager.ApplyTheme(ResourceDictionary, WorkspaceTheme)`.
+- `Tarboosh.UI.Controls.TabStrip`: `Manager` dependency property, `NewTabRequested`, and `TabActivated`.
+- The control mirrors TabManager membership changes into a UI-owned ObservableCollection.
+- The demo resolves logical tab content in the host; Core remains free of WPF references.
 
 ## Tests and validation
-- Added `WorkspaceManagerTests.cs` for lifecycle, transfer, validation, event, and observer-exception cases.
-- Existing `TabManagerTests.cs` remains.
-- **No build or test execution result has been verified.** CI status is also unverified.
+- Core Build and Test CI run #22 succeeded: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46980765875
+- The new WPF UI changes have been pushed and are awaiting their own CI result.
+- No local Windows runtime visual validation has been performed in this environment.
 
-## Not implemented
-- Workspace-wide tab ID registry.
-- Close guards and asynchronous unsaved-change workflow.
-- Pin-order policy and reopen history.
-- Browser-style WPF controls, themes, overflow, menus, keyboard/wheel behavior.
-- Drag-and-drop UI.
-- Floating WPF windows, re-attach, and merge UI.
-- Workspace layout serialization/restoration.
-- RTL/accessibility/DPI/multi-monitor validation.
+## Known limitations / not implemented
+- Active-tab visual selection styling in the TabStrip still needs refinement.
+- TabStrip overflow menu and context menu are not implemented.
+- Drag reorder and tear-off are not implemented.
+- Pin/unpin interaction and pinned-tab ordering policy are not implemented; current UI only indicates pinned state.
+- Close guards and asynchronous unsaved-change workflow are not implemented.
+- Keyboard shortcuts and mouse-wheel navigation are not implemented.
+- Floating WPF windows, re-attach, and merge UI remain deferred.
+- Workspace layout serialization/restoration is not implemented.
+- RTL, accessibility, DPI, and multi-monitor validation remain pending.
+- Workspace-wide tab ID uniqueness is not enforced.
 
 ## Next actions
-1. Run Core build and tests with .NET 10 and fix any issues.
-2. Review whether workspace-wide tab identity and event contracts need stronger guarantees before UI integration.
-3. Update docs based on validation evidence.
-4. Proceed to Browser-style UI foundations only after Core validation.
-5. Keep floating-window implementation deferred until later interaction phases.
-
-Do not claim build, test, or CI success without directly observing a successful result.
+1. Verify the latest WPF CI run and fix any build/XAML issues.
+2. Refine selected/hover/disabled tab states and active content synchronization.
+3. Add tab context menu, overflow access, and close behavior safeguards.
+4. Add interaction tests and a Windows visual QA checklist before drag/drop.
+5. Keep floating-window implementation deferred until tab interactions are stable.
