@@ -115,6 +115,30 @@ public sealed class FloatingWindowManager
         }
     }
 
+    /// <summary>Moves one tab from a floating workspace window back to the primary workspace.</summary>
+    public bool ReattachTab(string sourceWindowId, string tabId, bool activate = true)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourceWindowId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(tabId);
+        if (PrimaryWindowId is null ||
+            string.Equals(sourceWindowId, PrimaryWindowId, StringComparison.Ordinal))
+            return false;
+
+        var source = _workspace.Windows.FirstOrDefault(item =>
+            string.Equals(item.Id, sourceWindowId, StringComparison.Ordinal));
+        if (source is null || source.TabManager.Tabs.All(tab =>
+                !string.Equals(tab.Id, tabId, StringComparison.Ordinal)))
+            return false;
+
+        if (!_workspace.TransferTab(sourceWindowId, PrimaryWindowId, tabId, activate: activate))
+            return false;
+
+        if (source.TabManager.Tabs.Count == 0 && _windows.TryGetValue(sourceWindowId, out var host))
+            host.Close();
+
+        return true;
+    }
+
     /// <summary>Closes all floating hosts after returning their tabs to the primary workspace.</summary>
     public void Shutdown()
     {
