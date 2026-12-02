@@ -19,6 +19,8 @@
                         <DataTemplate>
                             <ui:TabHeader Tab="{Binding}"
                                 Manager="{Binding Manager, RelativeSource={RelativeSource AncestorType={x:Type ui:TabStrip}}}"
+                                WorkspaceManager="{Binding FloatingWindowManager.Workspace, RelativeSource={RelativeSource AncestorType={x:Type ui:TabStrip}}}"
+                                WorkspaceWindowId="{Binding WorkspaceWindowId, RelativeSource={RelativeSource AncestorType={x:Type ui:TabStrip}}}"
                                 ActivateRequested="TabHeader_ActivateRequested"
                                 CloseRequested="TabHeader_CloseRequested"
                                 DragRequested="TabHeader_DragRequested"/>
