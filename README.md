@@ -2,7 +2,7 @@
 
 A custom, modern browser-style tabbed workspace engine for WPF applications.
 
-**Status: Early development — Core and initial browser-style UI are implemented.** APIs may evolve until the first stable release.
+**Status: Early development — Core, browser-style UI, and initial floating-window lifecycle are implemented.** APIs may evolve until the first stable release.
 
 ## Product direction
 - Horizontal browser-style tabs; vertical tabs are out of scope.
@@ -12,6 +12,9 @@ A custom, modern browser-style tabbed workspace engine for WPF applications.
 - Host-provided asynchronous confirmation before closing tabs with unsaved changes.
 - Recently closed tab history (10 entries by default) and reopen support.
 - Drag-to-reorder with insertion feedback and pinned/unpinned boundary enforcement.
+- Tear-off by dragging a tab outside its host window.
+- Drop a tab onto another window's tab header to merge while preserving logical tab state.
+- Closing a floating window reattaches its tabs to the primary workspace.
 - Floating windows: tear-off, re-attach, and cross-window tab merging.
 - RTL-aware presentation and interaction.
 - Workspace layout persistence, excluding business-document data.
@@ -34,6 +37,7 @@ IDE-style docking panels and split-pane layouts are intentionally out of scope.
 - Async Core close guard and a host-supplied unsaved-change confirmation callback.
 - Bounded recently closed history with `TabManager.ReopenLastClosed()`; configure `RecentlyClosedLimit` or set it to `0` to disable history.
 - Demo app wired to the reusable controls and sample unsaved tab.
+- WPF-only `FloatingWindowManager` with host registration, factory-based window creation, and close-to-primary re-attach.
 
 ## Solution structure
 - src/Tarboosh.TabbedWorkspace — framework-independent workspace state and behavior.
@@ -71,7 +75,7 @@ dotnet run --project src/Tarboosh.TabbedWorkspace.Demo
 5. Protect tabs with explicit close guards and host confirmation for unsaved changes.
 6. Implement floating-window workflows after core tab lifecycle stability.
 
-See docs/architecture/overview.md and docs/architecture/decisions/0001-project-scope-and-architecture.md.
+See docs/architecture/overview.md, docs/architecture/decisions/0001-project-scope-and-architecture.md, and docs/architecture/decisions/0002-floating-window-host-lifecycle.md.
 
 ## Roadmap
 - [x] Repository and solution foundation
@@ -81,8 +85,9 @@ See docs/architecture/overview.md and docs/architecture/decisions/0001-project-s
 - [x] Host-level global shortcut routing
 - [x] Recently closed tabs and reopen support
 - [x] Initial drag-and-drop tab reordering
-- [ ] Floating-window tear-off drag interactions
-- [ ] Floating windows and cross-window visual hosting
+- [x] Initial floating-window tear-off and host lifecycle
+- [x] Cross-window tab-header drop and close-to-primary re-attach
+- [ ] Explicit per-tab re-attach command and empty-strip drop targets
 - [ ] Workspace persistence
 - [ ] Accessibility, RTL, DPI, and performance hardening
 
