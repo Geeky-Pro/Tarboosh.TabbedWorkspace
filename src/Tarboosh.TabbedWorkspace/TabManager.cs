@@ -13,6 +13,7 @@ public sealed class TabManager
     public event EventHandler<WorkspaceTab>? TabAdded;
     public event EventHandler<WorkspaceTab>? TabRemoved;
     public event EventHandler<WorkspaceTab?>? ActiveTabChanged;
+    public event EventHandler? TabOrderChanged;
 
     public void Add(WorkspaceTab tab, int? index = null, bool activate = true)
     {
@@ -30,6 +31,8 @@ public sealed class TabManager
         TabAdded?.Invoke(this, tab);
         if (!ReferenceEquals(previousActive, ActiveTab))
             ActiveTabChanged?.Invoke(this, ActiveTab);
+        if (insertionIndex != _tabs.Count - 1)
+            TabOrderChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public bool Activate(string tabId)
@@ -54,6 +57,9 @@ public sealed class TabManager
             return false;
 
         var removed = _tabs[index];
+        if (!removed.CanClose)
+            return false;
+
         var previousActive = ActiveTab;
         _tabs.RemoveAt(index);
         if (ReferenceEquals(ActiveTab, removed))
@@ -62,6 +68,8 @@ public sealed class TabManager
         TabRemoved?.Invoke(this, removed);
         if (!ReferenceEquals(previousActive, ActiveTab))
             ActiveTabChanged?.Invoke(this, ActiveTab);
+        if (index < _tabs.Count)
+            TabOrderChanged?.Invoke(this, EventArgs.Empty);
         return true;
     }
 
@@ -77,8 +85,30 @@ public sealed class TabManager
             return true;
 
         var tab = _tabs[oldIndex];
+        var pinnedCount = _tabs.Count(x => x.IsPinned);
+        if ((tab.IsPinned && newIndex >= pinnedCount) || (!tab.IsPinned && newIndex < pinnedCount))
+            throw new InvalidOperationException("Tabs cannot be moved across the pinned and unpinned boundary.");
+
         _tabs.RemoveAt(oldIndex);
         _tabs.Insert(newIndex, tab);
+        TabOrderChanged?.Invoke(this, EventArgs.Empty);
+        return true;
+    }
+
+    public bool SetPinned(string tabId, bool isPinned)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(tabId);
+        var tab = Find(tabId);
+        if (tab is null)
+            return false;
+        if (tab.IsPinned == isPinned)
+            return true;
+
+        _tabs.Remove(tab);
+        tab.SetPinned(isPinned);
+        var insertionIndex = _tabs.TakeWhile(x => x.IsPinned).Count();
+        _tabs.Insert(insertionIndex, tab);
+        TabOrderChanged?.Invoke(this, EventArgs.Empty);
         return true;
     }
 
