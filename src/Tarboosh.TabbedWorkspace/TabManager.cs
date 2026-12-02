@@ -51,6 +51,36 @@ public sealed class TabManager
         return true;
     }
 
+    /// <summary>
+    /// Closes a tab, optionally asking the host to confirm discarding unsaved changes.
+    /// </summary>
+    public async ValueTask<bool> CloseAsync(
+        string tabId,
+        Func<WorkspaceTab, CancellationToken, ValueTask<bool>>? confirmUnsavedChanges = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(tabId);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var tab = Find(tabId);
+        if (tab is null || !tab.CanClose)
+            return false;
+
+        if (tab.HasUnsavedChanges)
+        {
+            if (confirmUnsavedChanges is null ||
+                !await confirmUnsavedChanges(tab, cancellationToken).ConfigureAwait(false))
+                return false;
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        var currentTab = Find(tabId);
+        if (!ReferenceEquals(tab, currentTab) || !tab.CanClose)
+            return false;
+
+        return Remove(tabId);
+    }
+
     public bool Remove(string tabId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(tabId);
