@@ -1,0 +1,218 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using Tarboosh.TabbedWorkspace;
+using Tarboosh.TabbedWorkspace.Models;
+
+namespace Tarboosh.UI;
+
+/// <summary>
+/// Coordinates WPF floating hosts for logical workspace windows. Core remains unaware of WPF.
+/// </summary>
+public sealed class FloatingWindowManager
+{
+    private readonly WorkspaceManager _workspace;
+    private readonly Func<WorkspaceWindow, Window> _windowFactory;
+    private readonly Dictionary<string, Window> _windows = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _floatingWindowIds = new(StringComparer.Ordinal);
+    private bool _isShuttingDown;
+
+    public FloatingWindowManager(
+        WorkspaceManager workspace,
+        Func<WorkspaceWindow, Window> windowFactory)
+    {
+        _workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
+        _windowFactory = windowFactory ?? throw new ArgumentNullException(nameof(windowFactory));
+    }
+
+    public WorkspaceManager Workspace => _workspace;
+    public string? PrimaryWindowId { get; private set; }
+    public IReadOnlyDictionary<string, Window> Windows => _windows;
+
+    public event EventHandler<WorkspaceWindow>? FloatingWindowCreated;
+    public event EventHandler<WorkspaceWindow>? FloatingWindowClosed;
+
+    /// <summary>Associates the application's primary WPF window with an existing logical workspace window.</summary>
+    public void RegisterPrimaryWindow(string workspaceWindowId, Window window)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(workspaceWindowId);
+        ArgumentNullException.ThrowIfNull(window);
+        if (_workspace.Windows.All(item => !string.Equals(item.Id, workspaceWindowId, StringComparison.Ordinal)))
+            throw new ArgumentException("The logical workspace window is not registered.", nameof(workspaceWindowId));
+        if (PrimaryWindowId is not null)
+            throw new InvalidOperationException("A primary workspace window is already registered.");
+        if (_windows.ContainsKey(workspaceWindowId))
+            throw new InvalidOperationException("A WPF host is already registered for this workspace window.");
+
+        PrimaryWindowId = workspaceWindowId;
+        _windows.Add(workspaceWindowId, window);
+    }
+
+    public Window? GetWindow(string workspaceWindowId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(workspaceWindowId);
+        return _windows.TryGetValue(workspaceWindowId, out var window) ? window : null;
+    }
+
+    /// <summary>
+    /// Moves a tab into a newly-created floating WPF window. The new logical window is removed
+    /// again if host creation or transfer fails, so the source tab remains owned by its source.
+    /// </summary>
+    public Window TearOffTab(string sourceWindowId, string tabId, Point? screenPosition = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourceWindowId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(tabId);
+        if (_isShuttingDown)
+            throw new InvalidOperationException("The floating window manager is shutting down.");
+        if (PrimaryWindowId is null)
+            throw new InvalidOperationException("Register a primary workspace window before tearing off tabs.");
+        if (_workspace.Windows.All(item => !string.Equals(item.Id, sourceWindowId, StringComparison.Ordinal)))
+            throw new ArgumentException("The source logical window is not registered.", nameof(sourceWindowId));
+
+        var source = _workspace.Windows.Single(item => string.Equals(item.Id, sourceWindowId, StringComparison.Ordinal));
+        if (source.TabManager.Tabs.All(tab => !string.Equals(tab.Id, tabId, StringComparison.Ordinal)))
+            throw new ArgumentException("The tab does not belong to the source workspace window.", nameof(tabId));
+
+        var logicalWindow = _workspace.CreateWindow(activate: true);
+        Window? floatingWindow = null;
+        try
+        {
+            floatingWindow = _windowFactory(logicalWindow)
+                ?? throw new InvalidOperationException("The floating window factory returned null.");
+
+            if (!_workspace.TransferTab(sourceWindowId, logicalWindow.Id, tabId))
+                throw new InvalidOperationException("The tab could not be transferred to the floating workspace.");
+
+            RegisterFloatingWindow(logicalWindow, floatingWindow);
+            if (screenPosition is { } position)
+            {
+                floatingWindow.WindowStartupLocation = WindowStartupLocation.Manual;
+                floatingWindow.Left = position.X;
+                floatingWindow.Top = position.Y;
+            }
+
+            floatingWindow.Show();
+            floatingWindow.Activate();
+            return floatingWindow;
+        }
+        catch
+        {
+            if (_windows.Remove(logicalWindow.Id))
+                DetachFloatingWindowHandlers(floatingWindow!);
+
+            if (logicalWindow.TabManager.Tabs.Any(tab => string.Equals(tab.Id, tabId, StringComparison.Ordinal)))
+                _workspace.TransferTab(logicalWindow.Id, sourceWindowId, tabId);
+
+            if (floatingWindow is not null)
+                floatingWindow.Close();
+            _workspace.RemoveWindow(logicalWindow.Id);
+            throw;
+        }
+    }
+
+    /// <summary>Closes all floating hosts after returning their tabs to the primary workspace.</summary>
+    public void Shutdown()
+    {
+        if (_isShuttingDown)
+            return;
+
+        _isShuttingDown = true;
+        foreach (var id in _floatingWindowIds.ToArray())
+        {
+            if (!_windows.TryGetValue(id, out var window))
+                continue;
+
+            ReattachAllTabs(id);
+            DetachFloatingWindowHandlers(window);
+            _windows.Remove(id);
+            _floatingWindowIds.Remove(id);
+            window.Close();
+            var logicalWindow = _workspace.Windows.FirstOrDefault(item =>
+                string.Equals(item.Id, id, StringComparison.Ordinal));
+            if (logicalWindow is not null && logicalWindow.TabManager.Tabs.Count == 0)
+                _workspace.RemoveWindow(id);
+        }
+    }
+
+    private void RegisterFloatingWindow(WorkspaceWindow logicalWindow, Window window)
+    {
+        if (_windows.ContainsKey(logicalWindow.Id))
+            throw new InvalidOperationException("A WPF host is already registered for this workspace window.");
+
+        _windows.Add(logicalWindow.Id, window);
+        _floatingWindowIds.Add(logicalWindow.Id);
+        window.Closing += OnFloatingWindowClosing;
+        window.Closed += OnFloatingWindowClosed;
+        FloatingWindowCreated?.Invoke(this, logicalWindow);
+    }
+
+    private void OnFloatingWindowClosing(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        if (_isShuttingDown || sender is not Window window)
+            return;
+
+        var id = FindWindowId(window);
+        if (id is null || !ReattachAllTabs(id))
+            e.Cancel = true;
+    }
+
+    private void OnFloatingWindowClosed(object? sender, EventArgs e)
+    {
+        if (sender is not Window window)
+            return;
+
+        var id = FindWindowId(window);
+        if (id is null)
+            return;
+
+        DetachFloatingWindowHandlers(window);
+        _windows.Remove(id);
+        _floatingWindowIds.Remove(id);
+
+        var logicalWindow = _workspace.Windows.FirstOrDefault(item =>
+            string.Equals(item.Id, id, StringComparison.Ordinal));
+        if (logicalWindow is not null && logicalWindow.TabManager.Tabs.Count == 0)
+        {
+            _workspace.RemoveWindow(id);
+            FloatingWindowClosed?.Invoke(this, logicalWindow);
+        }
+    }
+
+    private bool ReattachAllTabs(string floatingWindowId)
+    {
+        if (PrimaryWindowId is null)
+            return false;
+
+        var floating = _workspace.Windows.FirstOrDefault(item =>
+            string.Equals(item.Id, floatingWindowId, StringComparison.Ordinal));
+        var primary = _workspace.Windows.FirstOrDefault(item =>
+            string.Equals(item.Id, PrimaryWindowId, StringComparison.Ordinal));
+        if (floating is null || primary is null)
+            return false;
+
+        if (floating.TabManager.Tabs.Any(tab =>
+                primary.TabManager.Tabs.Any(existing => string.Equals(existing.Id, tab.Id, StringComparison.Ordinal))))
+            return false;
+
+        foreach (var tab in floating.TabManager.Tabs.ToArray())
+        {
+            if (!_workspace.TransferTab(floatingWindowId, PrimaryWindowId, tab.Id, activate: false))
+                return false;
+        }
+
+        if (primary.TabManager.ActiveTab is null && primary.TabManager.Tabs.Count > 0)
+            primary.TabManager.Activate(primary.TabManager.Tabs[0].Id);
+
+        return floating.TabManager.Tabs.Count == 0;
+    }
+
+    private string? FindWindowId(Window window) =>
+        _windows.FirstOrDefault(pair => ReferenceEquals(pair.Value, window)).Key;
+
+    private void DetachFloatingWindowHandlers(Window window)
+    {
+        window.Closing -= OnFloatingWindowClosing;
+        window.Closed -= OnFloatingWindowClosed;
+    }
+}
