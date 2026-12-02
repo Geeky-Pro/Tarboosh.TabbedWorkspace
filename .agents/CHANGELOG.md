@@ -1,5 +1,19 @@
 # Project Changelog
 
+## 2026-12-03 — Asynchronous Close Guards
+### Implemented
+- Added `TabManager.CloseAsync` with optional host-provided asynchronous confirmation for tabs with unsaved changes.
+- Added cancellation support and revalidation after awaiting the confirmation callback.
+- Prevented direct `TabManager.Remove` from bypassing CanClose and unsaved-change protection.
+- Routed TabHeader close requests and Ctrl+W through the asynchronous close workflow.
+- Added a host callback to TabStrip and a CloseFailed event for callback exceptions.
+- Updated the Demo with a sample dirty tab and a Yes/No discard confirmation.
+- Added tests for clean close, missing guard, accepted/declined confirmation, revalidation, and direct-removal protection.
+
+### Validation
+- Build and Test steps passed for the async close-guard implementation in GitHub Actions.
+- Final CI for the latest direct-removal guard and documentation update is pending.
+
 ## 2026-12-03 — Tab Ordering and Navigation
 ### Implemented
 - Added pinned-first ordering to TabManager.
@@ -24,11 +38,6 @@
 - Updated `WorkspaceTab` to implement `INotifyPropertyChanged` for title, pin state, closeability, and unsaved-change state.
 - Added unit tests for tab property notifications.
 - Kept all WPF visuals in Tarboosh.UI; the Core model remains free of WPF references.
-
-### Behavior notes
-- Pinned tabs remain before unpinned tabs; explicit move and transfer insertion cannot cross the pinned boundary.
-- Tabs with `CanClose == false` cannot be removed through the Core TabManager.
-- Unsaved-change state is indicated visually; asynchronous confirmation is not yet implemented.
 
 ## 2026-12-03 — Browser-style UI Foundation
 ### Implemented
