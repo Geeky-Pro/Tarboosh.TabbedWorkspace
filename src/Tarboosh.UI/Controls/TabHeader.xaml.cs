@@ -81,7 +81,7 @@ public partial class TabHeader : UserControl
         pin.Click += (_, _) =>
         {
             if (Tab is { } tab)
-                tab.SetPinned(!tab.IsPinned);
+                Manager?.SetPinned(tab.Id, !tab.IsPinned);
             RefreshContextMenu();
         };
         var close = new MenuItem { Header = "Close tab" };
