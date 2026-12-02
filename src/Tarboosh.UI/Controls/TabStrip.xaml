@@ -20,7 +20,8 @@
                             <ui:TabHeader Tab="{Binding}"
                                 Manager="{Binding Manager, RelativeSource={RelativeSource AncestorType={x:Type ui:TabStrip}}}"
                                 ActivateRequested="TabHeader_ActivateRequested"
-                                CloseRequested="TabHeader_CloseRequested"/>
+                                CloseRequested="TabHeader_CloseRequested"
+                                DragRequested="TabHeader_DragRequested"/>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
