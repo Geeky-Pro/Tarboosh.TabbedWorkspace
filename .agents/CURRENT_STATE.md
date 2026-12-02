@@ -10,6 +10,11 @@ Early development — Core and browser-style WPF UI are implemented. Initial flo
 - [x] Core logical tab model and per-window TabManager.
 - [x] WorkspaceWindow and WorkspaceManager lifecycle coordination.
 - [x] Cross-window logical tab transfer with tab instance/state preservation.
+- [x] WPF FloatingWindowManager maps logical workspace windows to WPF host windows using an application-supplied factory.
+- [x] Tear-off drag outside a host creates a floating window and transfers the logical tab.
+- [x] Cross-window drag/drop onto another tab header merges tabs without moving WPF visuals.
+- [x] Closing a floating window reattaches all tabs to the primary window; conflicting IDs cancel close.
+- [x] Tab context menu offers Move to main window; empty floating hosts close and are removed.
 - [x] Unit tests for core lifecycle and transfer behavior.
 - [x] Light and Dark theme resource dictionaries and runtime switching.
 - [x] Reusable WPF TabStrip and TabHeader controls.
@@ -57,18 +62,19 @@ Early development — Core and browser-style WPF UI are implemented. Initial flo
 - Windows CI run #114 passed 40 Core unit tests and 3 STA WPF integration tests: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46989877990
 - User manually validated the pre-floating tab interactions (reorder, shortcuts, and related UI) in the Windows demo.
 - Floating-window lifecycle passed CI run #130 (40 Core tests and 6 WPF integration tests): https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46993335898
-- Windows CI runs #131 and #132 both passed after owner-window handling and xUnit analyzer cleanup; run #132 passed 40 Core tests and 6 WPF integration tests without analyzer warnings: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46993690810
+- Windows CI run #132 passed 40 Core tests and 6 WPF integration tests without analyzer warnings: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46993690810
+- Windows CI run #146 passed 40 Core tests and 7 WPF integration tests, including explicit per-tab re-attach and empty floating-host cleanup: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46994256214
 - Manual floating-window tear-off, cross-window drop, multi-monitor placement, and close/re-attach validation remain outstanding.
 
 ## Known limitations / not implemented
-- Initial floating WPF host lifecycle, tear-off, cross-window tab drop, and close-to-primary re-attach are implemented; manual runtime validation remains pending.
+- Initial floating WPF host lifecycle, tear-off, cross-window tab drop, close-to-primary re-attach, and explicit per-tab re-attach are implemented; manual runtime validation remains pending.
 - Workspace layout serialization/restoration is not implemented.
 - RTL, accessibility, DPI, and multi-monitor validation remain pending.
 - Workspace-wide tab ID uniqueness is not enforced.
 
 ## Next actions
 1. Manually validate tear-off by dragging a tab outside its host window, then drop it onto a tab in another window to merge.
-2. Close a floating window and verify all its tabs return to the primary window; test duplicate-ID protection.
+2. Test the tab context-menu action Move to main window and closing a floating host with multiple tabs.
 3. Validate floating-window placement, ownership, DPI, and multi-monitor behavior.
-4. Add explicit re-attach command and broader WPF interaction tests.
+4. Add drop targets for empty tab-strip space and broaden WPF interaction tests.
 5. Proceed to versioned workspace layout persistence.
