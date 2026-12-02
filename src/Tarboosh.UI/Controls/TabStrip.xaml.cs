@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
 
@@ -40,6 +41,7 @@ public partial class TabStrip : UserControl
         {
             oldManager.TabAdded -= control.OnTabAdded;
             oldManager.TabRemoved -= control.OnTabRemoved;
+            oldManager.TabOrderChanged -= control.OnTabOrderChanged;
         }
 
         control._tabs.Clear();
@@ -51,10 +53,23 @@ public partial class TabStrip : UserControl
 
         manager.TabAdded += control.OnTabAdded;
         manager.TabRemoved += control.OnTabRemoved;
+        manager.TabOrderChanged += control.OnTabOrderChanged;
     }
 
     private void OnTabAdded(object? sender, WorkspaceTab tab) => Dispatcher.Invoke(() => _tabs.Add(tab));
     private void OnTabRemoved(object? sender, WorkspaceTab tab) => Dispatcher.Invoke(() => _tabs.Remove(tab));
+
+    private void OnTabOrderChanged(object? sender, EventArgs e) => Dispatcher.Invoke(SynchronizeTabOrder);
+
+    private void SynchronizeTabOrder()
+    {
+        if (Manager is null)
+            return;
+
+        _tabs.Clear();
+        foreach (var tab in Manager.Tabs)
+            _tabs.Add(tab);
+    }
 
     private void TabHeader_ActivateRequested(object sender, RoutedEventArgs e)
     {
@@ -101,6 +116,70 @@ public partial class TabStrip : UserControl
             if (tab is not null)
                 TabActivated?.Invoke(this, tab);
         }
+    }
+
+    private void TabStrip_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (Manager is null || Manager.Tabs.Count == 0 || (Keyboard.Modifiers & ModifierKeys.Control) == 0)
+            return;
+
+        var tabs = Manager.Tabs;
+        var activeIndex = ActiveIndex();
+        if (e.Key == Key.Tab)
+        {
+            var offset = (Keyboard.Modifiers & ModifierKeys.Shift) != 0 ? -1 : 1;
+            ActivateAt((activeIndex + offset + tabs.Count) % tabs.Count);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.W)
+        {
+            if (Manager.ActiveTab is { CanClose: true } active)
+                Manager.Remove(active.Id);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.T)
+        {
+            NewTabRequested?.Invoke(this, EventArgs.Empty);
+            e.Handled = true;
+        }
+        else if (e.Key >= Key.D1 && e.Key <= Key.D8)
+        {
+            ActivateAt((int)e.Key - (int)Key.D1);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.D9)
+        {
+            ActivateAt(tabs.Count - 1);
+            e.Handled = true;
+        }
+    }
+
+    private void TabStrip_MouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (Manager is null || Manager.Tabs.Count < 2)
+            return;
+
+        var offset = e.Delta > 0 ? -1 : 1;
+        ActivateAt((ActiveIndex() + offset + Manager.Tabs.Count) % Manager.Tabs.Count);
+        e.Handled = true;
+    }
+
+    private int ActiveIndex()
+    {
+        if (Manager?.ActiveTab is null)
+            return 0;
+        var index = Manager.Tabs.IndexOf(Manager.ActiveTab);
+        return index < 0 ? 0 : index;
+    }
+
+    private void ActivateAt(int index)
+    {
+        if (Manager is null || index < 0 || index >= Manager.Tabs.Count)
+            return;
+
+        var tab = Manager.Tabs[index];
+        if (Manager.Activate(tab.Id))
+            TabActivated?.Invoke(this, tab);
     }
 
     private void NewTab_Click(object sender, RoutedEventArgs e) => NewTabRequested?.Invoke(this, EventArgs.Empty);
