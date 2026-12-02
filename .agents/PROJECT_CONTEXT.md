@@ -8,7 +8,7 @@ Last reviewed: 2026-12-03
 - **Owner namespace:** Geeky-Pro
 - **Product type:** Reusable custom tabbed workspace engine for desktop WPF applications.
 - **Primary technology:** C#, .NET 10, WPF.
-- **Maturity:** Early development; foundation phase. APIs are not stable yet.
+- **Maturity:** Early development; initial browser UI and floating-window lifecycle are implemented. APIs are not stable yet.
 
 ## 2. Vision and goal
 Build a polished, reusable browser-style tabbed workspace for Tarboosh desktop applications. The interaction model should feel familiar to users of modern desktop browsers while using an original Tarboosh visual language. The library should be independent of any single business application and reusable by other WPF hosts.
@@ -65,7 +65,7 @@ These are design targets, not necessarily implemented:
 - `WindowRegistry`: maps logical window identities to WPF presentation hosts.
 - `WorkspaceHost`: WPF composition root for tab strip and active content.
 - `TabStrip`, `TabHeader`, `NewTabButton`: browser-style controls.
-- `FloatingWindowManager`: later-stage WPF floating-window orchestration.
+- `FloatingWindowManager`: WPF-only registry/orchestrator mapping logical workspace windows to WPF host windows.
 - `WorkspaceSerializer` / `WorkspaceRestorer`: versioned layout persistence.
 
 Do not create all planned types speculatively. Implement the smallest coherent API required by the current milestone and tests.
@@ -82,7 +82,7 @@ Do not create all planned types speculatively. Implement the smallest coherent A
 - RTL, accessibility, DPI, and multi-monitor are explicit hardening requirements.
 - No license choice has been made. Do not add a LICENSE file without explicit owner approval.
 
-See `docs/architecture/decisions/0001-project-scope-and-architecture.md`.
+See `docs/architecture/decisions/0001-project-scope-and-architecture.md` and `docs/architecture/decisions/0002-floating-window-host-lifecycle.md`.
 
 ## 8. Roadmap
 1. Foundation and architecture.
@@ -106,4 +106,4 @@ See `docs/development/roadmap.md` for the maintained checklist.
 - Report unverified build/CI status honestly.
 
 ## 10. Current starting point
-At the time this context was written, the repository contains the initial solution structure, a basic `WorkspaceTab` model, a basic per-window `TabManager`, initial xUnit tests, a WPF demo scaffold, architecture docs, and a Windows GitHub Actions workflow. The next planned implementation milestone is shared logical workspace/window coordination. Consult `.agents/CURRENT_STATE.md` for verified details and known gaps.
+The repository now contains the Core workspace coordinator, browser-style WPF tab controls, lifecycle protections, drag reorder, and the initial floating-window host lifecycle. Consult `.agents/CURRENT_STATE.md` for verified implementation details, CI evidence, and remaining validation work.
