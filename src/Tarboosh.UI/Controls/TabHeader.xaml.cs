@@ -1,13 +1,21 @@
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Media3D;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
 
 namespace Tarboosh.UI.Controls;
 
-/// <summary>Visual header for one logical workspace tab.</summary>
+/// <summary>Visual header for one logical workspace tab, including drag-reorder behavior.</summary>
 public partial class TabHeader : UserControl
 {
+    internal const string TabDragDataFormat = "Tarboosh.TabbedWorkspace.TabId";
+    private Point _dragStartPoint;
+    private bool _dragArmed;
+
     public TabHeader()
     {
         InitializeComponent();
@@ -50,8 +58,33 @@ public partial class TabHeader : UserControl
 
     public static readonly DependencyProperty IsActiveProperty = IsActivePropertyKey.DependencyProperty;
 
+    public bool IsDropTarget
+    {
+        get => (bool)GetValue(IsDropTargetProperty);
+        private set => SetValue(IsDropTargetPropertyKey, value);
+    }
+
+    private static readonly DependencyPropertyKey IsDropTargetPropertyKey =
+        DependencyProperty.RegisterReadOnly(nameof(IsDropTarget), typeof(bool), typeof(TabHeader),
+            new PropertyMetadata(false));
+
+    public static readonly DependencyProperty IsDropTargetProperty = IsDropTargetPropertyKey.DependencyProperty;
+
+    public bool IsDropAfter
+    {
+        get => (bool)GetValue(IsDropAfterProperty);
+        private set => SetValue(IsDropAfterPropertyKey, value);
+    }
+
+    private static readonly DependencyPropertyKey IsDropAfterPropertyKey =
+        DependencyProperty.RegisterReadOnly(nameof(IsDropAfter), typeof(bool), typeof(TabHeader),
+            new PropertyMetadata(false));
+
+    public static readonly DependencyProperty IsDropAfterProperty = IsDropAfterPropertyKey.DependencyProperty;
+
     public event RoutedEventHandler? ActivateRequested;
     public event RoutedEventHandler? CloseRequested;
+    public event EventHandler<WorkspaceTab>? DragRequested;
 
     private static void OnManagerChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -73,6 +106,123 @@ public partial class TabHeader : UserControl
     {
         if (Tab is { CanClose: true })
             CloseRequested?.Invoke(this, new RoutedEventArgs());
+    }
+
+    private void TabHeader_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (Tab is null || IsWithin(e.OriginalSource as DependencyObject, CloseButton))
+        {
+            _dragArmed = false;
+            return;
+        }
+
+        _dragStartPoint = e.GetPosition(this);
+        _dragArmed = true;
+    }
+
+    private void TabHeader_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e) => _dragArmed = false;
+
+    private void TabHeader_PreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_dragArmed || e.LeftButton != MouseButtonState.Pressed || Tab is not { } tab)
+            return;
+
+        var current = e.GetPosition(this);
+        if (Math.Abs(current.X - _dragStartPoint.X) < SystemParameters.MinimumHorizontalDragDistance &&
+            Math.Abs(current.Y - _dragStartPoint.Y) < SystemParameters.MinimumVerticalDragDistance)
+            return;
+
+        _dragArmed = false;
+        DragRequested?.Invoke(this, tab);
+    }
+
+    private static bool IsWithin(DependencyObject? child, DependencyObject ancestor)
+    {
+        while (child is not null)
+        {
+            if (ReferenceEquals(child, ancestor))
+                return true;
+
+            child = child is Visual or Visual3D
+                ? VisualTreeHelper.GetParent(child)
+                : LogicalTreeHelper.GetParent(child);
+        }
+
+        return false;
+    }
+
+    private void TabHeader_DragEnter(object sender, DragEventArgs e) => UpdateDropTarget(e);
+
+    private void TabHeader_DragOver(object sender, DragEventArgs e) => UpdateDropTarget(e);
+
+    private void UpdateDropTarget(DragEventArgs e)
+    {
+        IsDropAfter = e.GetPosition(this).X >= ActualWidth / 2;
+        IsDropTarget = TryGetDropIndex(e, out _);
+        e.Effects = IsDropTarget ? DragDropEffects.Move : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private bool TryGetDropIndex(DragEventArgs e, out int insertionIndex)
+    {
+        insertionIndex = -1;
+        if (Tab is null || Manager is null || !e.Data.GetDataPresent(TabDragDataFormat) ||
+            e.Data.GetData(TabDragDataFormat) is not string sourceId)
+            return false;
+
+        var tabs = Manager.Tabs;
+        var sourceIndex = tabs.ToList().FindIndex(tab => string.Equals(tab.Id, sourceId, StringComparison.Ordinal));
+        var targetIndex = tabs.ToList().FindIndex(tab => ReferenceEquals(tab, Tab));
+        if (sourceIndex < 0 || targetIndex < 0)
+            return false;
+
+        var source = tabs[sourceIndex];
+        var pinnedCount = tabs.Count(tab => tab.IsPinned);
+        var dropAfter = e.GetPosition(this).X >= ActualWidth / 2;
+        var requestedIndex = targetIndex + (dropAfter ? 1 : 0);
+        insertionIndex = sourceIndex < requestedIndex ? requestedIndex - 1 : requestedIndex;
+
+        var pinnedCountAfterRemoval = pinnedCount - (source.IsPinned ? 1 : 0);
+        if (insertionIndex < 0 || insertionIndex >= tabs.Count || insertionIndex == sourceIndex)
+            return false;
+
+        if ((source.IsPinned && insertionIndex >= pinnedCountAfterRemoval) ||
+            (!source.IsPinned && insertionIndex < pinnedCountAfterRemoval))
+            return false;
+
+        return true;
+    }
+
+    private void TabHeader_DragLeave(object sender, DragEventArgs e)
+    {
+        IsDropTarget = false;
+        e.Handled = true;
+    }
+
+    private void TabHeader_Drop(object sender, DragEventArgs e)
+    {
+        try
+        {
+            if (Manager is not null && TryGetDropIndex(e, out var insertionIndex) &&
+                e.Data.GetData(TabDragDataFormat) is string sourceId &&
+                Manager.Move(sourceId, insertionIndex))
+                e.Effects = DragDropEffects.Move;
+            else
+                e.Effects = DragDropEffects.None;
+        }
+        catch (InvalidOperationException)
+        {
+            e.Effects = DragDropEffects.None;
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            e.Effects = DragDropEffects.None;
+        }
+        finally
+        {
+            IsDropTarget = false;
+            e.Handled = true;
+        }
     }
 
     private ContextMenu BuildContextMenu()
