@@ -17,7 +17,7 @@ The repository and initial solution skeleton exist. Core tab management is at a 
 - [x] WPF demo project scaffold exists.
 - [x] Architecture overview, product scope, ADR 0001, and roadmap exist.
 - [x] Windows GitHub Actions workflow file exists.
-- [x] AI agent context and skills are being established in this directory.
+- [x] AI agent context and three focused skills are present in this directory.
 
 ## Core implementation observed
 ### WorkspaceTab
