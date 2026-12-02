@@ -69,7 +69,7 @@ public sealed class TabManager
         if (tab.HasUnsavedChanges)
         {
             if (confirmUnsavedChanges is null ||
-                !await confirmUnsavedChanges(tab, cancellationToken).ConfigureAwait(false))
+                !await confirmUnsavedChanges(tab, cancellationToken))
                 return false;
         }
 
