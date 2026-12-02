@@ -142,7 +142,7 @@ public partial class TabStrip : UserControl
             NewTabRequested?.Invoke(this, EventArgs.Empty);
             e.Handled = true;
         }
-        else if (e.Key >= Key.D1 && e.Key <= Key.D8)
+        else if ((int)e.Key >= (int)Key.D1 && (int)e.Key <= (int)Key.D8)
         {
             ActivateAt((int)e.Key - (int)Key.D1);
             e.Handled = true;
@@ -168,7 +168,7 @@ public partial class TabStrip : UserControl
     {
         if (Manager?.ActiveTab is null)
             return 0;
-        var index = Manager.Tabs.IndexOf(Manager.ActiveTab);
+        var index = Array.FindIndex(Manager.Tabs.ToArray(), tab => ReferenceEquals(tab, Manager.ActiveTab));
         return index < 0 ? 0 : index;
     }
 
