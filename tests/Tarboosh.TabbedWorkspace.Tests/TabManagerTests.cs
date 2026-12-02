@@ -115,6 +115,115 @@ public sealed class TabManagerTests
         Assert.Same(protectedTab, manager.ActiveTab);
     }
 
+
+    [Fact]
+    public void ReopenLastClosed_RestoresTabIdentityPositionAndActivation()
+    {
+        var manager = new TabManager();
+        var first = CreateTab("first");
+        var closed = CreateTab("closed");
+        var last = CreateTab("last");
+        manager.Add(first);
+        manager.Add(closed, activate: false);
+        manager.Add(last, activate: false);
+
+        Assert.True(manager.Remove("closed"));
+
+        var reopened = manager.ReopenLastClosed();
+
+        Assert.Same(closed, reopened);
+        Assert.Same(closed, manager.Tabs[1]);
+        Assert.Same(closed, manager.ActiveTab);
+        Assert.Empty(manager.RecentlyClosedTabs);
+    }
+
+    [Fact]
+    public async Task ReopenLastClosed_AcceptedDirtyCloseReopensAsCleanTab()
+    {
+        var manager = new TabManager();
+        var dirty = CreateTab("dirty");
+        dirty.HasUnsavedChanges = true;
+        manager.Add(dirty);
+
+        Assert.True(await manager.CloseAsync("dirty", (_, _) => ValueTask.FromResult(true)));
+        Assert.False(dirty.HasUnsavedChanges);
+
+        var reopened = manager.ReopenLastClosed();
+
+        Assert.Same(dirty, reopened);
+        Assert.False(reopened!.HasUnsavedChanges);
+        Assert.Same(reopened, manager.ActiveTab);
+    }
+
+    [Fact]
+    public void RecentlyClosedHistory_IsBoundedAndNewestFirst()
+    {
+        var manager = new TabManager { RecentlyClosedLimit = 2 };
+        var first = CreateTab("first");
+        var second = CreateTab("second");
+        var third = CreateTab("third");
+        manager.Add(first);
+        manager.Add(second, activate: false);
+        manager.Add(third, activate: false);
+
+        Assert.True(manager.Remove("first"));
+        Assert.True(manager.Remove("second"));
+        Assert.True(manager.Remove("third"));
+
+        Assert.Equal(new[] { third, second }, manager.RecentlyClosedTabs);
+        Assert.Same(third, manager.ReopenLastClosed());
+        Assert.Same(second, manager.ReopenLastClosed());
+        Assert.Null(manager.ReopenLastClosed());
+    }
+
+    [Fact]
+    public void RecentlyClosedLimit_ZeroDisablesHistory()
+    {
+        var manager = new TabManager { RecentlyClosedLimit = 0 };
+        manager.Add(CreateTab("tab"));
+
+        Assert.True(manager.Remove("tab"));
+
+        Assert.Empty(manager.RecentlyClosedTabs);
+        Assert.Null(manager.ReopenLastClosed());
+    }
+
+    [Fact]
+    public void Add_WithReusedIdInvalidatesOlderClosedEntry()
+    {
+        var manager = new TabManager();
+        manager.Add(CreateTab("same"));
+        Assert.True(manager.Remove("same"));
+
+        var replacement = CreateTab("same");
+        manager.Add(replacement);
+
+        Assert.Empty(manager.RecentlyClosedTabs);
+        Assert.Null(manager.ReopenLastClosed());
+        Assert.Same(replacement, manager.ActiveTab);
+    }
+
+    [Fact]
+    public void ReopenLastClosed_PreservesPinnedFirstOrdering()
+    {
+        var manager = new TabManager();
+        var pinned = new WorkspaceTab("pinned", "Pinned", "pinned", isPinned: true);
+        var normal = CreateTab("normal");
+        manager.Add(pinned);
+        manager.Add(normal, activate: false);
+
+        Assert.True(manager.Remove("pinned"));
+        var anotherPinned = new WorkspaceTab("another-pinned", "Another", "another", isPinned: true);
+        manager.Add(anotherPinned, activate: false);
+
+        var reopened = manager.ReopenLastClosed();
+
+        Assert.Same(pinned, reopened);
+        Assert.True(manager.Tabs[0].IsPinned);
+        Assert.Same(pinned, manager.Tabs[1]);
+        Assert.Same(normal, manager.Tabs[2]);
+    }
+
     private static WorkspaceTab CreateTab(string id) => new(id, id, $"demo.{id}");
     [Fact]
     public async Task CloseAsync_ClosesCleanTabWithoutConfirmation()
