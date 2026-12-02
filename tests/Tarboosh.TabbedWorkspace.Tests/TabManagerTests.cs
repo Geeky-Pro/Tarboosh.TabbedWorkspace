@@ -178,7 +178,7 @@ public sealed class TabManagerTests
 
         var closed = await manager.CloseAsync("dirty", (tab, _) =>
         {
-            Assert.True(manager.Remove(tab.Id));
+            tab.CanClose = false;
             return ValueTask.FromResult(true);
         });
 
@@ -203,6 +203,18 @@ public sealed class TabManagerTests
         Assert.False(closed);
         Assert.False(guardCalled);
         Assert.Same(protectedTab, Assert.Single(manager.Tabs));
+    }
+
+    [Fact]
+    public void Remove_DoesNotBypassUnsavedChangeGuard()
+    {
+        var manager = new TabManager();
+        var dirty = CreateTab("dirty");
+        dirty.HasUnsavedChanges = true;
+        manager.Add(dirty);
+
+        Assert.False(manager.Remove("dirty"));
+        Assert.Same(dirty, Assert.Single(manager.Tabs));
     }
 
 }
