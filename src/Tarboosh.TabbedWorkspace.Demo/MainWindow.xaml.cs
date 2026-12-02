@@ -24,7 +24,6 @@ public partial class MainWindow : Window
         _tabManager.Add(new WorkspaceTab("reports", "Reports", "reports"));
         _tabManager.Add(new WorkspaceTab("settings", "Settings", "settings"));
 
-        WorkspaceTabs.Manager = _tabManager;
         WorkspaceTabs.NewTabRequested += (_, _) => AddSampleTab();
         WorkspaceTabs.TabActivated += (_, tab) => ShowTab(tab);
         _tabManager.ActiveTabChanged += (_, tab) =>
