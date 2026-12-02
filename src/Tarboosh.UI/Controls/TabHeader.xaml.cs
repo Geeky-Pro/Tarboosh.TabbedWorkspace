@@ -1,4 +1,3 @@
-using System;
 using System.Windows;
 using System.Windows.Controls;
 using Tarboosh.TabbedWorkspace;
@@ -48,8 +47,8 @@ public partial class TabHeader : UserControl
 
     public static readonly DependencyProperty IsActiveProperty = IsActivePropertyKey.DependencyProperty;
 
-    public event EventHandler<WorkspaceTab>? ActivateRequested;
-    public event EventHandler<WorkspaceTab>? CloseRequested;
+    public event RoutedEventHandler? ActivateRequested;
+    public event RoutedEventHandler? CloseRequested;
 
     private static void OnManagerChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -65,28 +64,20 @@ public partial class TabHeader : UserControl
 
     private void UpdateActiveState() => IsActive = Tab is not null && ReferenceEquals(Manager?.ActiveTab, Tab);
 
-    private void Activate_Click(object sender, RoutedEventArgs e)
-    {
-        if (Tab is { } tab)
-            ActivateRequested?.Invoke(this, tab);
-    }
+    private void Activate_Click(object sender, RoutedEventArgs e) => ActivateRequested?.Invoke(this, new RoutedEventArgs());
 
     private void Close_Click(object sender, RoutedEventArgs e)
     {
-        if (Tab is { CanClose: true } tab)
-            CloseRequested?.Invoke(this, tab);
+        if (Tab is { CanClose: true })
+            CloseRequested?.Invoke(this, new RoutedEventArgs());
     }
 
     private ContextMenu BuildContextMenu()
     {
         var menu = new ContextMenu();
         var activate = new MenuItem { Header = "Activate" };
-        activate.Click += (_, _) =>
-        {
-            if (Tab is { } tab)
-                ActivateRequested?.Invoke(this, tab);
-        };
-        var pin = new MenuItem { Header = "Pin tab", Name = "PinMenuItem" };
+        activate.Click += (_, _) => ActivateRequested?.Invoke(this, new RoutedEventArgs());
+        var pin = new MenuItem { Header = "Pin tab" };
         pin.Click += (_, _) =>
         {
             if (Tab is { } tab)
@@ -107,7 +98,6 @@ public partial class TabHeader : UserControl
         if (ContextMenu?.Items.Count >= 4 && ContextMenu.Items[1] is MenuItem pin && Tab is { } tab)
         {
             pin.Header = tab.IsPinned ? "Unpin tab" : "Pin tab";
-            pin.IsEnabled = true;
             ((MenuItem)ContextMenu.Items[3]).IsEnabled = tab.CanClose;
         }
     }
