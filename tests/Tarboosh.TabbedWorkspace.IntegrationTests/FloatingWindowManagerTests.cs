@@ -44,6 +44,30 @@ public sealed class FloatingWindowManagerTests
     }
 
     [Fact]
+    public void ReattachTab_MovesTabToPrimaryAndClosesEmptyFloatingHost()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspace = new WorkspaceManager();
+            var primary = workspace.CreateWindow("main");
+            var tab = new WorkspaceTab("customers", "Customers", "customers");
+            primary.TabManager.Add(tab);
+            var manager = new FloatingWindowManager(workspace, _ => new Window());
+            manager.RegisterPrimaryWindow(primary.Id, new Window());
+
+            var floatingHost = manager.TearOffTab(primary.Id, tab.Id);
+            var floatingWorkspace = Assert.Single(workspace.Windows, item => item.Id != primary.Id);
+
+            Assert.True(manager.ReattachTab(floatingWorkspace.Id, tab.Id));
+
+            Assert.Same(tab, Assert.Single(primary.TabManager.Tabs));
+            Assert.Single(workspace.Windows);
+            Assert.False(floatingHost.IsVisible);
+            Assert.Null(manager.GetWindow(floatingWorkspace.Id));
+        });
+    }
+
+    [Fact]
     public void TearOffTab_RejectsUnknownSourceTabWithoutCreatingWindow()
     {
         RunOnStaThread(() =>
