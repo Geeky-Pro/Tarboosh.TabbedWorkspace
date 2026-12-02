@@ -11,7 +11,8 @@
 - Added Core tests for identity, ordering, dirty-close behavior, bounded history, disabling history, ID reuse, and pinned ordering.
 
 ### Validation
-- Windows CI validation is pending for this milestone.
+- GitHub Actions run #95 completed successfully (Windows Restore, Build, and Test; 40 Core unit tests): https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46988571777
+- Manual keyboard/focus validation in a Windows WPF runtime remains outstanding.
 
 ## 2026-12-03 — Host-Window Keyboard Shortcuts
 ### Implemented
