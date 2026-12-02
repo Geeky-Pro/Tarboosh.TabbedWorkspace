@@ -1,0 +1,11 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="Workspace.Surface" Color="#FFF7F8FC"/>
+    <SolidColorBrush x:Key="Workspace.TabSurface" Color="#FFE9EBF2"/>
+    <SolidColorBrush x:Key="Workspace.TabHover" Color="#FFF0E8FF"/>
+    <SolidColorBrush x:Key="Workspace.TabActive" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="Workspace.Border" Color="#FFDDE0E9"/>
+    <SolidColorBrush x:Key="Workspace.Foreground" Color="#FF242333"/>
+    <SolidColorBrush x:Key="Workspace.Muted" Color="#FF777B8C"/>
+    <SolidColorBrush x:Key="Workspace.Accent" Color="#FF6B09EA"/>
+    <SolidColorBrush x:Key="Workspace.DangerHover" Color="#FFFFE9E9"/>
+</ResourceDictionary>
