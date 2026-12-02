@@ -40,7 +40,7 @@ IDE-style docking panels and split-pane layouts are intentionally out of scope.
 - src/Tarboosh.UI — WPF controls, styles, and themes.
 - src/Tarboosh.TabbedWorkspace.Demo — standalone WPF demonstration app.
 - tests/Tarboosh.TabbedWorkspace.Tests — core unit tests.
-- tests/Tarboosh.TabbedWorkspace.IntegrationTests — WPF integration-test project scaffold (test cases are not yet implemented).
+- tests/Tarboosh.TabbedWorkspace.IntegrationTests — STA WPF integration tests for reusable controls and tab synchronization.
 - docs — architecture, specifications, and development roadmap.
 
 ## Requirements
