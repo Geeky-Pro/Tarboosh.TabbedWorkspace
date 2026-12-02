@@ -33,7 +33,8 @@ Early development — Core coordination and the browser-style WPF UI are impleme
 - [x] Escape/cancel leaves tab order unchanged; invalid drop targets are rejected safely.
 - [x] Reopening preserves the WorkspaceTab instance/state, restores its approximate index, and enforces pinned-first ordering.
 - [x] Mouse-wheel tab navigation while pointer is over the TabStrip.
-- [x] Unit tests for property notifications, pinned ordering, transfer safety, close protection, and async close confirmation.
+- [x] Unit tests for property notifications, pinned ordering, transfer safety, close protection, async close confirmation, and recently closed history.
+- [x] STA WPF integration tests for TabHeader active-state tracking, drop-target setup, and TabStrip collection/reopen synchronization.
 
 ## UI API snapshot
 - `WorkspaceTheme`: Light and Dark.
@@ -53,7 +54,7 @@ Early development — Core coordination and the browser-style WPF UI are impleme
 - Host-window shortcut routing and the aligned xUnit v2 integration-test project passed Windows CI run #90: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46988141334
 - Recently closed tab history and UI reopening passed Windows CI run #95 (Restore, Build, and Test; 40 Core tests): https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46988571777
 - Drag/drop UI implementation passed Windows CI run #106 (Restore, Build, Test; 40 Core tests): https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46989222062
-- The IntegrationTests project currently has no discovered test cases; the 40 passing tests are Core unit tests.
+- Windows CI run #114 passed 40 Core unit tests and 3 STA WPF integration tests: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46989877990
 - Manual drag/drop, keyboard/focus, and visual validation in a Windows WPF runtime remain outstanding.
 
 ## Known limitations / not implemented
@@ -64,6 +65,6 @@ Early development — Core coordination and the browser-style WPF UI are impleme
 
 ## Next actions
 1. Perform manual Windows runtime validation of drag reorder, keyboard focus routing, and visual feedback.
-2. Add WPF integration tests for the reusable controls.
+2. Perform manual drag/drop and keyboard/focus validation in the Windows WPF demo.
 3. Validate RTL and accessibility behavior on Windows.
 4. Begin floating-window host lifecycle only after drag/reorder behavior is manually validated.
