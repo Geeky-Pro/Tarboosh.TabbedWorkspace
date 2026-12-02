@@ -17,10 +17,13 @@ public partial class TabStrip : UserControl
 {
     private readonly ObservableCollection<WorkspaceTab> _tabs = [];
     private readonly HashSet<string> _closingTabs = [];
+    private Window? _hostWindow;
 
     public TabStrip()
     {
         InitializeComponent();
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
     }
 
     public ObservableCollection<WorkspaceTab> Tabs => _tabs;
@@ -34,6 +37,17 @@ public partial class TabStrip : UserControl
     public static readonly DependencyProperty ManagerProperty =
         DependencyProperty.Register(nameof(Manager), typeof(TabManager), typeof(TabStrip),
             new PropertyMetadata(null, OnManagerChanged));
+
+    /// <summary>Enables browser-style shortcuts while focus is anywhere inside the host Window.</summary>
+    public bool EnableWindowShortcuts
+    {
+        get => (bool)GetValue(EnableWindowShortcutsProperty);
+        set => SetValue(EnableWindowShortcutsProperty, value);
+    }
+
+    public static readonly DependencyProperty EnableWindowShortcutsProperty =
+        DependencyProperty.Register(nameof(EnableWindowShortcuts), typeof(bool), typeof(TabStrip),
+            new PropertyMetadata(true, OnEnableWindowShortcutsChanged));
 
     public event EventHandler? NewTabRequested;
     public event EventHandler<WorkspaceTab>? TabActivated;
@@ -61,6 +75,42 @@ public partial class TabStrip : UserControl
         manager.TabAdded += control.OnTabAdded;
         manager.TabRemoved += control.OnTabRemoved;
         manager.TabOrderChanged += control.OnTabOrderChanged;
+    }
+
+    private static void OnEnableWindowShortcutsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var control = (TabStrip)d;
+        if ((bool)e.NewValue)
+            control.AttachToHostWindow();
+        else
+            control.DetachFromHostWindow();
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e) => AttachToHostWindow();
+
+    private void OnUnloaded(object sender, RoutedEventArgs e) => DetachFromHostWindow();
+
+    private void AttachToHostWindow()
+    {
+        if (!EnableWindowShortcuts)
+            return;
+
+        var window = Window.GetWindow(this);
+        if (window is null || ReferenceEquals(window, _hostWindow))
+            return;
+
+        DetachFromHostWindow();
+        _hostWindow = window;
+        _hostWindow.PreviewKeyDown += HostWindow_PreviewKeyDown;
+    }
+
+    private void DetachFromHostWindow()
+    {
+        if (_hostWindow is null)
+            return;
+
+        _hostWindow.PreviewKeyDown -= HostWindow_PreviewKeyDown;
+        _hostWindow = null;
     }
 
     private void OnTabAdded(object? sender, WorkspaceTab tab) => Dispatcher.Invoke(() => _tabs.Add(tab));
@@ -144,9 +194,11 @@ public partial class TabStrip : UserControl
         }
     }
 
-    private async void TabStrip_PreviewKeyDown(object sender, KeyEventArgs e)
+    private async void HostWindow_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (Manager is null || Manager.Tabs.Count == 0 || (Keyboard.Modifiers & ModifierKeys.Control) == 0)
+        if (Manager is null || Manager.Tabs.Count == 0 ||
+            (Keyboard.Modifiers & ModifierKeys.Control) == 0 ||
+            (Keyboard.Modifiers & ModifierKeys.Alt) != 0)
             return;
 
         var tabs = Manager.Tabs;
@@ -168,16 +220,29 @@ public partial class TabStrip : UserControl
             NewTabRequested?.Invoke(this, EventArgs.Empty);
             e.Handled = true;
         }
-        else if ((int)e.Key >= (int)Key.D1 && (int)e.Key <= (int)Key.D8)
+        else if (TryGetDigitIndex(e.Key, out var digitIndex))
         {
-            ActivateAt((int)e.Key - (int)Key.D1);
+            ActivateAt(digitIndex == 8 ? tabs.Count - 1 : digitIndex);
             e.Handled = true;
         }
-        else if (e.Key == Key.D9)
+    }
+
+    private static bool TryGetDigitIndex(Key key, out int index)
+    {
+        if (key >= Key.D1 && key <= Key.D9)
         {
-            ActivateAt(tabs.Count - 1);
-            e.Handled = true;
+            index = (int)key - (int)Key.D1;
+            return true;
         }
+
+        if (key >= Key.NumPad1 && key <= Key.NumPad9)
+        {
+            index = (int)key - (int)Key.NumPad1;
+            return true;
+        }
+
+        index = -1;
+        return false;
     }
 
     private void TabStrip_MouseWheel(object sender, MouseWheelEventArgs e)
