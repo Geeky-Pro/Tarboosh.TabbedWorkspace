@@ -161,10 +161,21 @@ public partial class TabStrip : UserControl
 
     private void Overflow_Click(object sender, RoutedEventArgs e)
     {
-        if (Manager is null || Manager.Tabs.Count == 0)
+        if (Manager is null || (Manager.Tabs.Count == 0 && Manager.RecentlyClosedTabs.Count == 0))
             return;
 
         var menu = new ContextMenu();
+        var reopenItem = new MenuItem
+        {
+            Header = "Reopen closed tab",
+            IsEnabled = Manager.RecentlyClosedTabs.Count > 0
+        };
+        reopenItem.Click += ReopenLastClosed_Click;
+        menu.Items.Add(reopenItem);
+
+        if (Manager.Tabs.Count > 0)
+            menu.Items.Add(new Separator());
+
         foreach (var tab in Manager.Tabs)
         {
             var item = new MenuItem
@@ -215,6 +226,11 @@ public partial class TabStrip : UserControl
             if (Manager.ActiveTab is { CanClose: true } active)
                 await TryCloseTabAsync(active);
         }
+        else if (e.Key == Key.T && (Keyboard.Modifiers & ModifierKeys.Shift) != 0)
+        {
+            e.Handled = true;
+            ReopenLastClosed();
+        }
         else if (e.Key == Key.T)
         {
             NewTabRequested?.Invoke(this, EventArgs.Empty);
@@ -243,6 +259,15 @@ public partial class TabStrip : UserControl
 
         index = -1;
         return false;
+    }
+
+    private void ReopenLastClosed_Click(object sender, RoutedEventArgs e) => ReopenLastClosed();
+
+    private void ReopenLastClosed()
+    {
+        var reopened = Manager?.ReopenLastClosed();
+        if (reopened is not null)
+            TabActivated?.Invoke(this, reopened);
     }
 
     private void TabStrip_MouseWheel(object sender, MouseWheelEventArgs e)
