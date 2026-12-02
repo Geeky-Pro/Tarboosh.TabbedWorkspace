@@ -1,6 +1,9 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -13,6 +16,7 @@ namespace Tarboosh.UI.Controls;
 public partial class TabStrip : UserControl
 {
     private readonly ObservableCollection<WorkspaceTab> _tabs = [];
+    private readonly HashSet<string> _closingTabs = [];
 
     public TabStrip()
     {
@@ -33,6 +37,9 @@ public partial class TabStrip : UserControl
 
     public event EventHandler? NewTabRequested;
     public event EventHandler<WorkspaceTab>? TabActivated;
+    public event EventHandler<Exception>? CloseFailed;
+
+    public Func<WorkspaceTab, CancellationToken, ValueTask<bool>>? ConfirmUnsavedChangesAsync { get; set; }
 
     private static void OnManagerChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -77,10 +84,29 @@ public partial class TabStrip : UserControl
             TabActivated?.Invoke(this, tab);
     }
 
-    private void TabHeader_CloseRequested(object sender, RoutedEventArgs e)
+    private async void TabHeader_CloseRequested(object sender, RoutedEventArgs e)
     {
-        if (sender is TabHeader { Tab: { CanClose: true } tab })
-            Manager?.Remove(tab.Id);
+        if (sender is TabHeader { Tab: { } tab })
+            await TryCloseTabAsync(tab);
+    }
+
+    private async Task TryCloseTabAsync(WorkspaceTab tab)
+    {
+        if (Manager is null || !tab.CanClose || !_closingTabs.Add(tab.Id))
+            return;
+
+        try
+        {
+            await Manager.CloseAsync(tab.Id, ConfirmUnsavedChangesAsync);
+        }
+        catch (Exception exception)
+        {
+            CloseFailed?.Invoke(this, exception);
+        }
+        finally
+        {
+            _closingTabs.Remove(tab.Id);
+        }
     }
 
     private void Overflow_Click(object sender, RoutedEventArgs e)
@@ -118,7 +144,7 @@ public partial class TabStrip : UserControl
         }
     }
 
-    private void TabStrip_PreviewKeyDown(object sender, KeyEventArgs e)
+    private async void TabStrip_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (Manager is null || Manager.Tabs.Count == 0 || (Keyboard.Modifiers & ModifierKeys.Control) == 0)
             return;
@@ -134,7 +160,7 @@ public partial class TabStrip : UserControl
         else if (e.Key == Key.W)
         {
             if (Manager.ActiveTab is { CanClose: true } active)
-                Manager.Remove(active.Id);
+                await TryCloseTabAsync(active);
             e.Handled = true;
         }
         else if (e.Key == Key.T)
