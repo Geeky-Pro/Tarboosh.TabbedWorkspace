@@ -183,7 +183,8 @@ public sealed class TabManagerTests
         });
 
         Assert.False(closed);
-        Assert.Empty(manager.Tabs);
+        Assert.Same(dirty, Assert.Single(manager.Tabs));
+        Assert.False(dirty.CanClose);
     }
 
     [Fact]
