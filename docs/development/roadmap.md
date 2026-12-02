@@ -27,7 +27,7 @@
 - [x] Ctrl+Tab / Ctrl+Shift+Tab, Ctrl+W, Ctrl+T, and Ctrl+1…Ctrl+9 within focused TabStrip.
 - [x] Global host-Window keyboard shortcut routing with opt-out support.
 - [x] Mouse-wheel tab navigation over TabStrip.
-- [ ] Reopen recently closed tabs.
+- [x] Reopen recently closed tabs with bounded Core history, Ctrl+Shift+T, and an Overflow menu action.
 
 ## Phase 4 — Drag and drop
 - [ ] Drag threshold and pointer feedback.
