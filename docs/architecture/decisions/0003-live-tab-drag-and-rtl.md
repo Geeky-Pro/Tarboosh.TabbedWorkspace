@@ -18,6 +18,7 @@ The workspace is also intended for RTL applications. Mirroring only the text is 
 - Reordering within a strip, tearing off into a floating host, and merging into another host are phases of one drag session.
 - Leaving the source tab-strip region creates a floating host while the left button remains pressed. The host follows the desktop pointer until release or cancellation.
 - A target host shows a transient insertion preview while the pointer is over its tab strip. Existing tab headers show the insertion marker; empty strip space shows a strip-level preview. The detached host becomes translucent while a valid target preview is visible beneath it. The logical transfer is committed only on mouse release over a valid target.
+- While the pointer remains near a horizontal viewport edge and more tab content is available, a UI dispatcher timer scrolls the strip and recalculates the insertion preview.
 - Escape, lost capture, source/target closure, invalid targets, and exceptions must clean up transient preview/capture state and leave the tab owned by a valid workspace window.
 - A drag originating in a floating host must be cancellable back to that original host. The implementation must therefore prevent automatic empty-host cleanup from destroying the source host before the session commits or rolls back.
 - A floating host that remains empty after a successful transfer is closed using the existing empty-host lifecycle.
@@ -38,7 +39,7 @@ The workspace is also intended for RTL applications. Mirroring only the text is 
 ## Consequences
 
 - The UI layer owns drag session state, capture, pointer geometry, target discovery, and transient previews. Core remains unaware of WPF.
-- The first `TabDragSession` implementation is in place; automatic overflow-edge scrolling and full Windows/mixed-DPI manual validation remain follow-up work.
+- The `TabDragSession` implementation includes overflow-edge auto-scroll; full Windows interaction and mixed-DPI manual validation remain follow-up work.
 - `WorkspaceManager.TransferTab` remains the only cross-window logical transfer mechanism.
 - A drag session may temporarily hold an otherwise-empty floating source host open so Escape can restore the original location.
 - The initial RTL layout and insertion-direction changes can be delivered independently of the live drag engine, but the full drag preview/commit path must use the same direction-aware index calculation.

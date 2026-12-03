@@ -10,13 +10,15 @@
 - Escape, lost mouse capture, and source-strip unload trigger rollback.
 - Added reference-counted drag holds so an otherwise-empty floating source host remains alive until rollback/commit. Live drag hosts are not owned by the source host, preventing the source's later auto-close from closing the detached window.
 - Added integration coverage for holding an empty floating source, restoring its tab, and closing it after the hold is released.
+- Added a dispatcher-timer-driven horizontal auto-scroll while the pointer remains near the visible tab-strip edges; insertion feedback is recalculated after each scroll step.
 
 ### Validation
 - Windows CI run #187 passed Restore, Build, and Test: 40 Core unit tests and 15 WPF integration tests passed; build reported 0 warnings and 0 errors.
 - https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47017249003
+- Windows CI run #190 passed with 40 Core unit tests and 15 WPF integration tests; build reported 0 warnings and 0 errors.
+- https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47017685401
 
 ### Remaining work
-- Add automatic horizontal scrolling when the pointer approaches tab-strip overflow edges.
 - Manually validate live capture, active/inactive tab dragging, cross-window preview, cancellation, and mixed-DPI monitor transitions in the Windows Demo.
 
 ## 2026-12-03 — RTL Browser Tab Strip Foundation

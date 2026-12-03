@@ -38,7 +38,7 @@
 - [x] Move the floating host with the pointer while the left mouse button remains pressed.
 - [x] Preview valid cross-window insertion targets and commit only on release.
 - [x] Escape/lost-capture rollback, including drags originating from floating hosts.
-- [ ] Auto-scroll tab-strip overflow when dragging near its edges.
+- [x] Auto-scroll tab-strip overflow when dragging near its edges using a UI dispatcher timer.
 
 ## Phase 5 — Floating windows
 - [x] Tear-off and floating host lifecycle (initial WPF host factory and registry).
@@ -46,7 +46,7 @@
 - [x] Cross-window merge by dropping onto an existing tab header.
 - [x] Live cross-window merge preview for tab headers and empty tab-strip space.
 - [ ] Manual validation of chromeless caption hit testing, resize, and window commands.
-- [ ] Manual validation of live drag capture, window movement, merge preview, and Escape rollback.
+- [ ] Manual validation of live drag capture, window movement, merge preview, overflow auto-scroll, and Escape rollback.
 - [ ] Multi-monitor and DPI validation, including live drag transitions.
 - [x] Add an explicit per-tab re-attach command.
 - [x] Keep empty floating hosts open after individual tab re-attach.

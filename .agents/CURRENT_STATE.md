@@ -84,6 +84,7 @@ Early development — Core, browser-style WPF UI, initial floating-window lifecy
 - Windows CI run #153 passed Restore, Build, and Test for the chromeless-window branch: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47002527511.
 - Windows CI run #177 passed Restore, Build, and Test after the initial RTL implementation: 40 Core unit tests and 13 WPF integration tests passed with 0 build warnings and 0 build errors: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47015631013.
 - Windows CI run #187 passed Restore, Build, and Test for the pointer-tracked drag engine: 40 Core unit tests and 15 WPF integration tests passed with 0 build warnings and 0 build errors: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47017249003.
+- Windows CI run #190 passed Restore, Build, and Test after adding overflow-edge auto-scroll: 40 Core unit tests and 15 WPF integration tests passed with 0 build warnings and 0 build errors: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47017685401.
 
 ## Known limitations / not implemented
 - Initial floating WPF host lifecycle, tear-off, cross-window tab drop, close-to-primary re-attach, and explicit per-tab re-attach are implemented. Floating hosts close automatically when their final tab is closed or transferred out; the owner has manually confirmed cursor-relative tear-off placement.
@@ -96,6 +97,6 @@ Early development — Core, browser-style WPF UI, initial floating-window lifecy
 1. Obtain a green Windows CI run after making the cursor-position assertion tolerant of WPF's fractional-DIP rounding.
 2. Complete manual validation of chromeless caption dragging, resize borders, window controls, maximize/restore, and floating host close/re-attach behavior.
 3. Validate ownership and placement across monitors with different DPI scales.
-4. Add drag auto-scroll near overflow edges and complete manual Windows validation of pointer capture, tear-off, merge preview, and cancellation.
+4. Complete manual Windows validation of pointer capture, tear-off, merge preview, auto-scroll, cancellation, and mixed-DPI monitor transitions.
 5. Complete RTL visual and interaction validation, including pinned ordering, overflow scrolling, and keyboard navigation.
 6. Design and implement versioned workspace layout persistence.
