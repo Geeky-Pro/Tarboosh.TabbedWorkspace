@@ -168,3 +168,8 @@
 
 ## Changelog maintenance
 For each future implementation task, add date, changed files/features, decisions/deviations, exact validation commands and outcomes, and remaining limitations.
+
+
+## 2026-12-03 — Empty tab-strip drop target
+- Added a drop surface across the tab-strip scroll viewport so cross-window tabs can be dropped into blank space and appended to the matching pinned/unpinned group.
+- Existing tab-header drops continue to support precise insertion positioning.
