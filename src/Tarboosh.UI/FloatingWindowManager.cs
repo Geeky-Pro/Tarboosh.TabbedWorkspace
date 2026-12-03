@@ -133,9 +133,8 @@ public sealed class FloatingWindowManager
         if (!_workspace.TransferTab(sourceWindowId, PrimaryWindowId, tabId, activate: activate))
             return false;
 
-        if (source.TabManager.Tabs.Count == 0 && _windows.TryGetValue(sourceWindowId, out var host))
-            host.Close();
-
+        // Re-attaching the last tab must not close its floating host. The host is an
+        // independent workspace window and remains available for subsequent tabs.
         return true;
     }
 
