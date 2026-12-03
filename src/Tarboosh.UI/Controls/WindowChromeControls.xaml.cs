@@ -1,17 +1,38 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 
 namespace Tarboosh.UI.Controls;
 
 /// <summary>Standard window commands for a ChromelessWindow caption area.</summary>
 public partial class WindowChromeControls : UserControl
 {
+    private Window? _hostWindow;
+
     public WindowChromeControls()
     {
         InitializeComponent();
-        Loaded += (_, _) => UpdateMaximizeGlyph();
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
     }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        _hostWindow = Window.GetWindow(this);
+        if (_hostWindow is not null)
+            _hostWindow.StateChanged += HostWindow_StateChanged;
+        UpdateMaximizeGlyph();
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        if (_hostWindow is not null)
+            _hostWindow.StateChanged -= HostWindow_StateChanged;
+        _hostWindow = null;
+    }
+
+    private void HostWindow_StateChanged(object? sender, EventArgs e) => UpdateMaximizeGlyph();
 
     private void Minimize_Click(object sender, RoutedEventArgs e)
     {
@@ -41,7 +62,7 @@ public partial class WindowChromeControls : UserControl
     private void Close_MouseLeave(object sender, MouseEventArgs e)
     {
         if (sender is Button button)
-            button.ClearValue(BackgroundProperty);
+            button.Background = Brushes.Transparent;
     }
 
     private void UpdateMaximizeGlyph()
