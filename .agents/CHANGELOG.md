@@ -1,3 +1,16 @@
+## 2026-12-04 — Owner Validation of Live Tab Drag and RTL Interaction
+
+### Validated
+- The project owner tested the latest Windows Demo build after the pointer-tracked drag, floating-host movement, cross-window preview/merge, overflow auto-scroll, and RTL interaction work, and reported that the experience looked good.
+- This records successful owner-side manual validation of the live tab-drag milestone. It does not claim mixed-DPI or multi-monitor validation.
+- Windows CI run #191 passed Restore, Build, and Test: 40 Core unit tests and 15 WPF integration tests passed with 0 build warnings and 0 build errors.
+- https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47017877944
+
+### Remaining work
+- Validate floating-window behavior across monitors with different DPI scales.
+- Finish manual checks for chromeless caption hit testing, resize borders, window commands, accessibility, and performance.
+- Design versioned workspace layout persistence.
+
 ## 2026-12-03 — Pointer-tracked Live Tab Drag Engine
 
 ### Implemented
