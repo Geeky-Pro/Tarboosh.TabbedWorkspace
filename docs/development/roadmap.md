@@ -18,7 +18,8 @@
 - [x] Add overflow menu for tab selection.
 - [x] Add observable tab presentation properties and unit tests.
 - [x] Wire the demo host to the reusable tab strip.
-- [ ] Validate RTL, keyboard accessibility, drag/drop, and visual behavior on Windows.
+- [x] Add the initial RTL browser-tab layout, right-aligned titles, RTL insertion direction, and RTL mouse-wheel navigation.
+- [ ] Validate RTL visual behavior, overflow scrolling, keyboard accessibility, and drag/drop on Windows.
 
 ## Phase 3 — Tab lifecycle and interaction
 - [x] Pinned-first ordering and insertion constraints.
@@ -45,9 +46,13 @@
 - [x] Add initial ChromelessWindow using WPF WindowChrome.
 - [x] Integrate TabStrip into the caption row for primary and floating hosts.
 - [x] Support dropping onto empty tab-strip space.
+- [ ] Replace OLE-based tear-off with live pointer-tracked drag sessions.
+- [ ] Move the floating host with the pointer while the drag remains active.
+- [ ] Show cross-window insertion preview and commit only on mouse release.
+- [ ] Roll back to the original host on Escape/cancel, including when the source is a floating host.
 
 ## Phase 6 — Persistence and hardening
 - [ ] Versioned workspace layout serialization.
 - [ ] Restore windows, tab order, and active tabs.
-- [ ] RTL, accessibility, memory, and performance testing.
+- [ ] Complete RTL validation, accessibility, memory, and performance testing.
 - [ ] Documentation and release packaging.

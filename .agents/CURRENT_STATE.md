@@ -44,6 +44,9 @@ Early development — Core, browser-style WPF UI, initial floating-window lifecy
 - [x] Unit tests for property notifications, pinned ordering, transfer safety, close protection, async close confirmation, and recently closed history.
 - [x] STA WPF integration tests for TabHeader active-state tracking, drop-target setup, TabStrip collection/reopen synchronization, floating host creation, logical transfer, re-attach on close, duplicate-ID close protection, and ChromelessWindow configuration.
 - [x] TabHeader releases mouse capture before starting a drag to make the gesture consistent when the child tab button owns capture.
+- [x] Initial RTL browser-tab layout: window commands on the physical left, tab group flows from right to left, New Tab is appended at the visual left edge of the tab group, and title/close placement follows RTL.
+- [x] RTL-aware before/after insertion-side calculation and mouse-wheel navigation direction.
+- [x] Caption dragging ignores descendants of buttons, including the New Tab button.
 
 ## UI API snapshot
 - `WorkspaceTheme`: Light and Dark.
@@ -84,5 +87,6 @@ Early development — Core, browser-style WPF UI, initial floating-window lifecy
 1. Obtain a green Windows CI run after making the cursor-position assertion tolerant of WPF's fractional-DIP rounding.
 2. Complete manual validation of chromeless caption dragging, resize borders, window controls, maximize/restore, and floating host close/re-attach behavior.
 3. Validate ownership and placement across monitors with different DPI scales.
-4. Expand RTL, keyboard accessibility, and empty-strip drag/drop interaction coverage.
-5. Design and implement versioned workspace layout persistence.
+4. Implement a custom live TabDragSession with safe rollback, floating-window movement, and cross-window insertion preview.
+5. Complete RTL visual and interaction validation, including pinned ordering, overflow scrolling, and keyboard navigation.
+6. Design and implement versioned workspace layout persistence.

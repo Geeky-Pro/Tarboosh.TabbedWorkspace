@@ -1,3 +1,22 @@
+## 2026-12-03 — RTL Browser Tab Strip Foundation
+
+### Implemented
+- Moved the Demo's window commands to the physical left edge and configured its primary and floating hosts for RTL.
+- Made the reusable TabStrip inherit its host's FlowDirection while keeping the overflow control on the strip's physical left edge.
+- Moved New Tab into the horizontal tab sequence so it sits immediately to the left of the RTL tab group.
+- Right-aligned tab titles and changed the logical before/after hit-test so insertion feedback follows right-to-left visual order.
+- Reversed mouse-wheel tab navigation for RTL while preserving Ctrl+Tab logical sequence.
+- Fixed caption dragging to ignore clicks originating anywhere inside a Button, not only when the original source itself is a Button.
+- Added STA integration tests for RTL tab order, New Tab placement, and close-button placement.
+
+### Validation
+- Source and integration tests committed to `feature/live-tab-drag-rtl`.
+- Windows CI has not yet run for this branch; visual ordering and interaction still require execution in the Windows demo.
+
+### Remaining work
+- Implement live pointer-tracked drag, floating-window movement, cross-window merge preview, and safe cancellation.
+- Complete RTL validation for overflow scrolling, pinned/unpinned insertion, and keyboard accessibility.
+
 ## 2026-12-03 — Cursor-relative Placement Manual Validation and CI Test Precision
 
 ### Validated
