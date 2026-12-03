@@ -336,6 +336,38 @@ public partial class TabStrip : UserControl
     }
 
 
+    private void TabStrip_CaptionDrag(object sender, MouseButtonEventArgs e)
+    {
+        var source = e.OriginalSource as DependencyObject;
+        if (IsWithinTabHeader(source) || source is Button)
+            return;
+
+        try
+        {
+            Window.GetWindow(this)?.DragMove();
+            e.Handled = true;
+        }
+        catch (InvalidOperationException)
+        {
+            // The window may no longer be in a draggable state.
+        }
+    }
+
+    private static bool IsWithinTabHeader(DependencyObject? element)
+    {
+        while (element is not null)
+        {
+            if (element is TabHeader)
+                return true;
+
+            element = element is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D
+                ? System.Windows.Media.VisualTreeHelper.GetParent(element)
+                : LogicalTreeHelper.GetParent(element);
+        }
+
+        return false;
+    }
+
     private void TabStrip_DragEnter(object sender, DragEventArgs e) => UpdateStripDropEffect(e);
 
     private void TabStrip_DragOver(object sender, DragEventArgs e) => UpdateStripDropEffect(e);
