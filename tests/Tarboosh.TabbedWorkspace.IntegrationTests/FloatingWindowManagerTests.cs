@@ -197,7 +197,7 @@ public sealed class FloatingWindowManagerTests
             var sourceHost = manager.TearOffTab(primary.Id, tab.Id);
             var sourceWindow = workspace.Windows.Single(item => item.Id != primary.Id);
             var hold = manager.AcquireDragHold(sourceWindow.Id);
-            var dragHost = manager.TearOffTab(sourceWindow.Id, tab.Id);
+            var dragHost = manager.TearOffTab(sourceWindow.Id, tab.Id, ownedBySource: false);
 
             Assert.True(sourceHost.IsVisible);
             Assert.Empty(sourceWindow.TabManager.Tabs);
@@ -206,6 +206,7 @@ public sealed class FloatingWindowManagerTests
 
             Assert.False(sourceHost.IsVisible);
             Assert.DoesNotContain(workspace.Windows, item => item.Id == sourceWindow.Id);
+            Assert.True(dragHost.IsVisible);
 
             dragHost.Close();
             Assert.Same(tab, Assert.Single(primary.TabManager.Tabs));
