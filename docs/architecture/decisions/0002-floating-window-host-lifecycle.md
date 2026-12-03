@@ -28,7 +28,8 @@ The product requires browser-like tab tear-off, multiple independent WPF windows
 
 - Closing a floating window reattaches all its tabs to the registered primary logical window.
 - The close is cancelled if the primary destination is unavailable or a duplicate tab ID prevents a safe transfer.
-- Empty logical floating windows are removed after successful close.
+- A floating host remains open while it owns at least one tab. Closing its final tab or transferring that tab to another window automatically closes the WPF host and removes its empty logical window.
+- When the user closes a non-empty floating host, all tabs are safely reattached to the primary window before the host closes.
 - Application shutdown explicitly detaches floating-window handlers and closes registered floating hosts after attempting re-attachment.
 
 ## Consequences
