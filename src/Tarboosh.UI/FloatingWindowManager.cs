@@ -57,8 +57,10 @@ public sealed class FloatingWindowManager
     }
 
     /// <summary>
-    /// Moves a tab into a newly-created floating WPF window. The new logical window is removed
-    /// again if host creation or transfer fails, so the source tab remains owned by its source.
+    /// Moves a tab into a newly-created floating WPF window. When supplied, <paramref name="screenPosition"/>
+    /// is the window's top-left position in WPF device-independent screen coordinates (DIPs).
+    /// The new logical window is removed again if host creation or transfer fails, so the source tab
+    /// remains owned by its source.
     /// </summary>
     public Window TearOffTab(string sourceWindowId, string tabId, Point? screenPosition = null)
     {
