@@ -174,6 +174,12 @@ public partial class TabHeader : UserControl
         DragRequested?.Invoke(this, tab);
     }
 
+    internal void SetDragPreview(bool active, bool after)
+    {
+        IsDropTarget = active;
+        IsDropAfter = active && after;
+    }
+
     private static bool IsWithin(DependencyObject? child, DependencyObject ancestor)
     {
         while (child is not null)
