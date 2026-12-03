@@ -92,7 +92,7 @@ See docs/architecture/overview.md, docs/architecture/decisions/0001-project-scop
 - [x] Cross-window tab-header drop and close-to-primary re-attach
 - [x] Explicit per-tab re-attach command; empty floating hosts close automatically
 - [x] Initial ChromelessWindow and integrated caption-row tab strip
-- [ ] Empty-strip drop targets
+- [x] Empty tab-strip viewport drop target (append to pinned/unpinned group)
 - [ ] Workspace persistence
 - [ ] Accessibility, RTL, DPI, and performance hardening
 
