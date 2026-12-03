@@ -19,7 +19,7 @@ The product requires browser-like tab tear-off, multiple independent WPF windows
 ### Tear-off and merge
 
 - A drag payload contains only the shared `WorkspaceManager` reference, source logical-window ID, and tab ID.
-- If a drag ends outside its source host window, `FloatingWindowManager.TearOffTab` creates a logical window and host, then transfers the tab using `WorkspaceManager.TransferTab`.
+- If a drag ends outside its source host window, `FloatingWindowManager.TearOffTab` creates a logical window and host at the actual cursor drop location, then transfers the tab using `WorkspaceManager.TransferTab`. The position is expressed in WPF device-independent screen coordinates; the WPF UI converts the native cursor's physical pixels before passing it to the manager.
 - Dropping on a tab header in another window transfers the same logical tab instance/state to the target window. Pinned-first insertion validation remains enforced by Core.
 - The destination host creates its own view after the logical transfer; live WPF elements are never moved between windows.
 - A floating WPF host is owned by its source host when the source is visible.
@@ -39,7 +39,7 @@ The product requires browser-like tab tear-off, multiple independent WPF windows
 - Applications using `FloatingWindowManager` must register one primary WPF host and provide a factory that builds a host for each logical `WorkspaceWindow`.
 - Current cross-window merge targets an existing tab header. Dropping onto empty tab-strip space remains follow-up work. A per-tab **Move to main window** context action is implemented.
 - Workspace-wide tab-ID uniqueness is not yet enforced; close-to-primary re-attachment safely refuses conflicting IDs.
-- Multi-monitor bounds, DPI-aware positioning, RTL, and accessibility still require validation.
+- Cursor-relative placement is implemented with physical-pixel-to-DIP conversion. Actual placement across monitors with different DPI scales, RTL, and accessibility still require validation.
 
 ## Alternatives considered
 
