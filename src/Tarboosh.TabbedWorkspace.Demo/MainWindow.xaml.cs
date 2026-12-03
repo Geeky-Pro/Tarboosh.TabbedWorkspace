@@ -65,13 +65,14 @@ public partial class MainWindow : ChromelessWindow
             Background = (Brush)Application.Current.FindResource("Workspace.Surface")
         };
 
-        var layout = new Grid();
+        var layout = new Grid { FlowDirection = FlowDirection.RightToLeft };
         layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(44) });
         layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
         var content = new ContentControl();
         var tabStrip = new TabStrip
         {
+            FlowDirection = FlowDirection.RightToLeft,
             Manager = workspaceWindow.TabManager,
             WorkspaceWindowId = workspaceWindow.Id,
             FloatingWindowManager = _floatingWindowManager,
@@ -80,10 +81,11 @@ public partial class MainWindow : ChromelessWindow
         var captionBar = new DockPanel
         {
             Background = (Brush)Application.Current.FindResource("Workspace.TabSurface"),
-            LastChildFill = true
+            LastChildFill = true,
+            FlowDirection = FlowDirection.LeftToRight
         };
         var windowControls = new WindowChromeControls();
-        DockPanel.SetDock(windowControls, Dock.Right);
+        DockPanel.SetDock(windowControls, Dock.Left);
         captionBar.Children.Add(windowControls);
         captionBar.Children.Add(tabStrip);
         tabStrip.NewTabRequested += (_, _) => AddSampleTab(workspaceWindow.TabManager);

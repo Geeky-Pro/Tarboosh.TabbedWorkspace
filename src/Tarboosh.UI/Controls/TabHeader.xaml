@@ -27,14 +27,14 @@
         <Grid>
             <StackPanel Orientation="Horizontal">
                 <Button Click="Activate_Click" Padding="12,8" MinWidth="80" MaxWidth="185"
-                        Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Left"
+                        Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Right"
                         ToolTip="{Binding Tab.Title, RelativeSource={RelativeSource AncestorType=UserControl}}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="●" FontSize="8" Margin="0,0,8,0" VerticalAlignment="Center"
                             Foreground="{DynamicResource Workspace.Accent}"
                             Visibility="{Binding Tab.IsPinned, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}"/>
                         <TextBlock Text="{Binding Tab.Title, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                            TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Workspace.Foreground}" VerticalAlignment="Center"/>
+                            TextAlignment="Right" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Workspace.Foreground}" VerticalAlignment="Center"/>
                         <TextBlock Text=" •" Foreground="{DynamicResource Workspace.Accent}" Margin="3,0,0,0"
                             Visibility="{Binding Tab.HasUnsavedChanges, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}"/>
                     </StackPanel>
@@ -55,9 +55,19 @@
                             <DataTrigger Binding="{Binding IsDropTarget, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
                                 <Setter Property="Visibility" Value="Visible"/>
                             </DataTrigger>
+                            <DataTrigger Binding="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="RightToLeft">
+                                <Setter Property="HorizontalAlignment" Value="Right"/>
+                            </DataTrigger>
                             <DataTrigger Binding="{Binding IsDropAfter, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
                                 <Setter Property="HorizontalAlignment" Value="Right"/>
                             </DataTrigger>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="RightToLeft"/>
+                                    <Condition Binding="{Binding IsDropAfter, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True"/>
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="HorizontalAlignment" Value="Left"/>
+                            </MultiDataTrigger>
                         </Style.Triggers>
                     </Style>
                 </Border.Style>

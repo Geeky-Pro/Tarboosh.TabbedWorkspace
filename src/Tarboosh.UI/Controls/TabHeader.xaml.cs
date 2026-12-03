@@ -195,7 +195,10 @@ public partial class TabHeader : UserControl
 
     private void UpdateDropTarget(DragEventArgs e)
     {
-        IsDropAfter = e.GetPosition(this).X >= ActualWidth / 2;
+        var pointer = e.GetPosition(this);
+        IsDropAfter = FlowDirection == FlowDirection.RightToLeft
+            ? pointer.X < ActualWidth / 2
+            : pointer.X >= ActualWidth / 2;
         IsDropTarget = TryGetDropIndex(e, out _);
         e.Effects = IsDropTarget ? DragDropEffects.Move : DragDropEffects.None;
         e.Handled = true;
@@ -246,7 +249,10 @@ public partial class TabHeader : UserControl
             return false;
 
         var source = sourceTabs[sourceIndex];
-        var dropAfter = e.GetPosition(this).X >= ActualWidth / 2;
+        var pointer = e.GetPosition(this);
+        var dropAfter = FlowDirection == FlowDirection.RightToLeft
+            ? pointer.X < ActualWidth / 2
+            : pointer.X >= ActualWidth / 2;
         var requestedIndex = targetIndex + (dropAfter ? 1 : 0);
         insertionIndex = sameWindow && sourceIndex < requestedIndex
             ? requestedIndex - 1

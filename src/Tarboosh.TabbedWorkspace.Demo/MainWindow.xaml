@@ -4,7 +4,7 @@
     xmlns:ui="clr-namespace:Tarboosh.UI;assembly=Tarboosh.UI"
     xmlns:controls="clr-namespace:Tarboosh.UI.Controls;assembly=Tarboosh.UI"
     Title="Tarboosh Tabbed Workspace" Width="1180" Height="760" MinWidth="820" MinHeight="540"
-    WindowStartupLocation="CenterScreen" Background="{DynamicResource Workspace.Surface}">
+    WindowStartupLocation="CenterScreen" Background="{DynamicResource Workspace.Surface}" FlowDirection="RightToLeft">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="44"/>
@@ -13,12 +13,12 @@
         </Grid.RowDefinitions>
 
         <!-- Tabs and window commands share the custom non-client caption row. -->
-        <DockPanel Grid.Row="0" Background="{DynamicResource Workspace.TabSurface}">
-            <controls:WindowChromeControls DockPanel.Dock="Right"/>
+        <DockPanel Grid.Row="0" Background="{DynamicResource Workspace.TabSurface}" FlowDirection="LeftToRight">
+            <controls:WindowChromeControls DockPanel.Dock="Left"/>
             <controls:TabStrip x:Name="WorkspaceTabs"
                 Manager="{Binding TabManager}"
                 WorkspaceWindowId="{Binding MainWorkspaceWindow.Id}"
-                FloatingWindowManager="{Binding FloatingWindowManager}"/>
+                FloatingWindowManager="{Binding FloatingWindowManager}" FlowDirection="RightToLeft"/>
         </DockPanel>
 
         <Border Grid.Row="1" Margin="22" Padding="24" CornerRadius="12"
