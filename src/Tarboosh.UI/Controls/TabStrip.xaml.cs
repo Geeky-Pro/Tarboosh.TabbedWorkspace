@@ -361,7 +361,7 @@ public partial class TabStrip : UserControl
     {
         [DllImport("user32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
-        internal static extern bool GetCursorPos(out NativePoint point);
+        private static extern bool GetCursorPos(out NativePoint point);
     }
 
     [StructLayout(LayoutKind.Sequential)]
