@@ -335,6 +335,79 @@ public partial class TabStrip : UserControl
         }
     }
 
+
+    private void TabStrip_DragEnter(object sender, DragEventArgs e) => UpdateStripDropEffect(e);
+
+    private void TabStrip_DragOver(object sender, DragEventArgs e) => UpdateStripDropEffect(e);
+
+    private void UpdateStripDropEffect(DragEventArgs e)
+    {
+        e.Effects = CanAcceptStripDrop(e) ? DragDropEffects.Move : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private bool CanAcceptStripDrop(DragEventArgs e)
+    {
+        if (Manager is null || FloatingWindowManager is null ||
+            string.IsNullOrWhiteSpace(WorkspaceWindowId) ||
+            !e.Data.GetDataPresent(TabHeader.TabDragDataFormat) ||
+            e.Data.GetData(TabHeader.TabDragDataFormat) is not WorkspaceTabDragData payload ||
+            !ReferenceEquals(payload.Workspace, FloatingWindowManager.Workspace) ||
+            string.Equals(payload.SourceWindowId, WorkspaceWindowId, StringComparison.Ordinal))
+            return false;
+
+        var sourceWindow = FloatingWindowManager.Workspace.Windows.FirstOrDefault(window =>
+            string.Equals(window.Id, payload.SourceWindowId, StringComparison.Ordinal));
+        return sourceWindow?.TabManager.Tabs.Any(tab =>
+            string.Equals(tab.Id, payload.TabId, StringComparison.Ordinal)) == true;
+    }
+
+    private void TabStrip_DragLeave(object sender, DragEventArgs e)
+    {
+        e.Handled = true;
+    }
+
+    private void TabStrip_Drop(object sender, DragEventArgs e)
+    {
+        try
+        {
+            if (!CanAcceptStripDrop(e) || Manager is null ||
+                string.IsNullOrWhiteSpace(WorkspaceWindowId) ||
+                e.Data.GetData(TabHeader.TabDragDataFormat) is not WorkspaceTabDragData payload)
+            {
+                e.Effects = DragDropEffects.None;
+                return;
+            }
+
+            var sourceWindow = FloatingWindowManager!.Workspace.Windows.First(window =>
+                string.Equals(window.Id, payload.SourceWindowId, StringComparison.Ordinal));
+            var sourceTab = sourceWindow.TabManager.Tabs.First(tab =>
+                string.Equals(tab.Id, payload.TabId, StringComparison.Ordinal));
+
+            // Empty strip space means append to the end of the matching pinned group.
+            var insertionIndex = sourceTab.IsPinned
+                ? Manager.Tabs.Count(tab => tab.IsPinned)
+                : Manager.Tabs.Count;
+
+            var moved = FloatingWindowManager.Workspace.TransferTab(
+                payload.SourceWindowId, WorkspaceWindowId, payload.TabId, insertionIndex);
+
+            e.Effects = moved ? DragDropEffects.Move : DragDropEffects.None;
+        }
+        catch (InvalidOperationException)
+        {
+            e.Effects = DragDropEffects.None;
+        }
+        catch (ArgumentException)
+        {
+            e.Effects = DragDropEffects.None;
+        }
+        finally
+        {
+            e.Handled = true;
+        }
+    }
+
     private void ReopenLastClosed_Click(object sender, RoutedEventArgs e) => ReopenLastClosed();
 
     private void ReopenLastClosed()
