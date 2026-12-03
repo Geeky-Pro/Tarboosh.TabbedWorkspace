@@ -170,6 +170,8 @@ internal sealed class TabDragSession : IDisposable
             _previewStrip = strip;
             _previewIndex = insertionIndex;
             strip.ShowDragPreview(targetHeader, dropAfter, emptyStrip);
+            if (_isDetached && _floatingHost is { IsVisible: true })
+                _floatingHost.Opacity = 0.12;
             return;
         }
     }
@@ -177,6 +179,8 @@ internal sealed class TabDragSession : IDisposable
     private void ClearPreview()
     {
         _previewStrip?.ClearDragPreview();
+        if (_floatingHost is { IsVisible: true })
+            _floatingHost.Opacity = 1;
         _previewStrip = null;
         _previewIndex = null;
     }
