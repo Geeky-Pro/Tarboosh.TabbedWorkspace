@@ -62,7 +62,7 @@ public sealed class FloatingWindowManager
     /// The new logical window is removed again if host creation or transfer fails, so the source tab
     /// remains owned by its source.
     /// </summary>
-    public Window TearOffTab(string sourceWindowId, string tabId, Point? screenPosition = null)
+    public Window TearOffTab(string sourceWindowId, string tabId, Point? screenPosition = null, bool activate = true)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceWindowId);
         ArgumentException.ThrowIfNullOrWhiteSpace(tabId);
@@ -99,8 +99,10 @@ public sealed class FloatingWindowManager
                 floatingWindow.Top = position.Y;
             }
 
+            floatingWindow.ShowActivated = activate;
             floatingWindow.Show();
-            floatingWindow.Activate();
+            if (activate)
+                floatingWindow.Activate();
             return floatingWindow;
         }
         catch

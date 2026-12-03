@@ -23,10 +23,7 @@ internal sealed class TabDragSession : IDisposable
     private string _currentWindowId;
     private Window? _floatingHost;
     private TabStrip? _previewStrip;
-    private TabHeader? _previewHeader;
     private int? _previewIndex;
-    private bool _previewAfter;
-    private bool _previewIsEmptyStrip;
     private bool _isDetached;
     private bool _disposed;
 
@@ -123,7 +120,8 @@ internal sealed class TabDragSession : IDisposable
     private void Detach(Point deviceScreenPosition)
     {
         var screenPosition = TabStrip.ConvertDeviceToDips(_originHost, deviceScreenPosition);
-        _floatingHost = _manager.TearOffTab(_originWindowId, _tabId, screenPosition);
+        _floatingHost = _manager.TearOffTab(_originWindowId, _tabId, screenPosition, activate: false);
+        _floatingHost.Topmost = true;
         _currentWindowId = _manager.Windows.First(pair => ReferenceEquals(pair.Value, _floatingHost)).Key;
         _isDetached = true;
     }
@@ -170,10 +168,7 @@ internal sealed class TabDragSession : IDisposable
                 continue;
 
             _previewStrip = strip;
-            _previewHeader = targetHeader;
             _previewIndex = insertionIndex;
-            _previewAfter = dropAfter;
-            _previewIsEmptyStrip = emptyStrip;
             strip.ShowDragPreview(targetHeader, dropAfter, emptyStrip);
             return;
         }
@@ -183,10 +178,7 @@ internal sealed class TabDragSession : IDisposable
     {
         _previewStrip?.ClearDragPreview();
         _previewStrip = null;
-        _previewHeader = null;
         _previewIndex = null;
-        _previewAfter = false;
-        _previewIsEmptyStrip = false;
     }
 
     private bool ContainsWindow(string id) =>
@@ -239,6 +231,11 @@ internal sealed class TabDragSession : IDisposable
 
         _disposed = true;
         ClearPreview();
+        if (_floatingHost is { IsVisible: true } && ContainsTab(_currentWindowId))
+        {
+            _floatingHost.Topmost = false;
+            _floatingHost.Activate();
+        }
         _originHold.Dispose();
     }
 }
