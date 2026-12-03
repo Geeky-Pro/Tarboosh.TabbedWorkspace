@@ -4,7 +4,6 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Shell;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
 using Tarboosh.UI;
@@ -78,8 +77,6 @@ public partial class MainWindow : ChromelessWindow
             FloatingWindowManager = _floatingWindowManager,
             ConfirmUnsavedChangesAsync = ConfirmUnsavedChangesAsync
         };
-        WindowChrome.SetIsHitTestVisibleInChrome(tabStrip, true);
-
         var captionBar = new DockPanel
         {
             Background = (Brush)Application.Current.FindResource("Workspace.TabSurface"),
