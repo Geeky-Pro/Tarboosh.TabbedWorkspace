@@ -26,12 +26,13 @@ A logical workspace is coordinated by `WorkspaceManager` and contains zero or mo
 
 When a tab moves between windows, the destination WPF host must create/resolve its own view. Never move or reparent the same live WPF visual between windows.
 
-## Planned presentation components
-- WindowRegistry: maps logical window identities to presentation hosts.
-- WorkspaceHost: WPF host that composes the tab strip and active content.
-- TabStrip and TabHeader: browser-style horizontal tab presentation.
-- FloatingWindowManager: creates and manages WPF floating windows in a later phase.
-- WorkspaceSerializer and WorkspaceRestorer: persist workspace layout metadata only.
+## Presentation components
+- `ChromelessWindow`: reusable WPF Window base configured with `WindowChrome` to provide a custom caption area while preserving resizing.
+- `WindowChromeControls`: reusable minimize, maximize/restore, and close commands for the caption area.
+- `TabStrip` and `TabHeader`: browser-style horizontal tab presentation integrated into the caption row.
+- `FloatingWindowManager`: maps logical workspace windows to WPF hosts and coordinates tear-off, re-attach, and cross-window transfers.
+- The application host composes the caption row, tab strip, window controls, and active content view.
+- `WorkspaceSerializer` and `WorkspaceRestorer`: planned components for versioned workspace layout metadata only.
 
 ## Design constraints
 - Horizontal tabs only; vertical tabs are out of scope.
