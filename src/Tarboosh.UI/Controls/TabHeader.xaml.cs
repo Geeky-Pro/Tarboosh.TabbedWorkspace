@@ -164,6 +164,13 @@ public partial class TabHeader : UserControl
             return;
 
         _dragArmed = false;
+
+        // A child Button may still own mouse capture (especially for the already-active
+        // tab). Release it before entering WPF's OLE drag loop so the gesture behaves
+        // consistently for active and inactive tab headers.
+        if (Mouse.Captured is not null)
+            Mouse.Capture(null);
+
         DragRequested?.Invoke(this, tab);
     }
 
