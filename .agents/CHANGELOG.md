@@ -11,7 +11,7 @@
 
 ### Validation
 - Source and test changes are committed to `feature/chromeless-tabbed-window`.
-- GitHub Actions validation is pending; do not treat the new WPF implementation as build-verified until the branch workflow completes.
+- GitHub Actions run #153 completed successfully (Windows Restore, Build, and Test): https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47002527511.
 - Manual validation is still required on Windows for active-tab tear-off, caption hit testing, resize, maximize/restore, and floating-window re-attach.
 
 ### Remaining limitations
