@@ -44,7 +44,7 @@
 - [x] Keep empty floating hosts open after individual tab re-attach.
 - [x] Add initial ChromelessWindow using WPF WindowChrome.
 - [x] Integrate TabStrip into the caption row for primary and floating hosts.
-- [ ] Support dropping onto empty tab-strip space.
+- [x] Support dropping onto empty tab-strip space.
 
 ## Phase 6 — Persistence and hardening
 - [ ] Versioned workspace layout serialization.
