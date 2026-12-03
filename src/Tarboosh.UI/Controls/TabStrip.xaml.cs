@@ -371,7 +371,7 @@ public partial class TabStrip : UserControl
     private void TabStrip_CaptionDrag(object sender, MouseButtonEventArgs e)
     {
         var source = e.OriginalSource as DependencyObject;
-        if (IsWithinTabHeader(source) || source is Button)
+        if (IsWithinTabHeader(source) || IsWithinButton(source))
             return;
 
         try
@@ -390,6 +390,21 @@ public partial class TabStrip : UserControl
         while (element is not null)
         {
             if (element is TabHeader)
+                return true;
+
+            element = element is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D
+                ? System.Windows.Media.VisualTreeHelper.GetParent(element)
+                : LogicalTreeHelper.GetParent(element);
+        }
+
+        return false;
+    }
+
+    private static bool IsWithinButton(DependencyObject? element)
+    {
+        while (element is not null)
+        {
+            if (element is Button)
                 return true;
 
             element = element is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D
@@ -489,7 +504,9 @@ public partial class TabStrip : UserControl
         if (Manager is null || Manager.Tabs.Count < 2)
             return;
 
-        var offset = e.Delta > 0 ? -1 : 1;
+        var offset = FlowDirection == FlowDirection.RightToLeft
+            ? (e.Delta > 0 ? 1 : -1)
+            : (e.Delta > 0 ? -1 : 1);
         ActivateAt((ActiveIndex() + offset + Manager.Tabs.Count) % Manager.Tabs.Count);
         e.Handled = true;
     }
