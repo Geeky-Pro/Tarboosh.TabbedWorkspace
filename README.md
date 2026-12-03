@@ -12,7 +12,7 @@ A custom, modern browser-style tabbed workspace engine for WPF applications.
 - Host-provided asynchronous confirmation before closing tabs with unsaved changes.
 - Recently closed tab history (10 entries by default) and reopen support.
 - Drag-to-reorder with insertion feedback and pinned/unpinned boundary enforcement.
-- Tear-off by dragging a tab outside its host window.
+- Tear-off by dragging a tab outside its host window; the floating window opens at the actual drop location rather than a fixed screen position.
 - Drop a tab onto another window's tab header to merge while preserving logical tab state.
 - Closing a floating window reattaches its tabs to the primary workspace.
 - A floating tab's context menu provides **Move to main window**; floating hosts close automatically when their last tab is closed or moved elsewhere.
