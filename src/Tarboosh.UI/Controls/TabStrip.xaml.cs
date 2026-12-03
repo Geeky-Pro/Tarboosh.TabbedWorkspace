@@ -1,6 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -326,7 +327,7 @@ public partial class TabStrip : UserControl
                 pointer.X <= hostWindow.ActualWidth && pointer.Y <= hostWindow.ActualHeight)
                 return;
 
-            var screenPosition = hostWindow.PointToScreen(pointer);
+            var screenPosition = GetCursorScreenPosition(hostWindow);
             FloatingWindowManager.TearOffTab(WorkspaceWindowId, tab.Id, screenPosition);
         }
         finally
@@ -335,6 +336,40 @@ public partial class TabStrip : UserControl
         }
     }
 
+
+    private static Point GetCursorScreenPosition(Window hostWindow)
+    {
+        Point devicePosition;
+        if (NativeMethods.GetCursorPos(out var cursorPosition))
+        {
+            devicePosition = new Point(cursorPosition.X, cursorPosition.Y);
+        }
+        else
+        {
+            devicePosition = hostWindow.PointToScreen(Mouse.GetPosition(hostWindow));
+        }
+
+        // Win32 reports physical screen pixels, while WPF Window.Left/Top use DIPs.
+        // Convert before handing the position to FloatingWindowManager.
+        var presentationSource = PresentationSource.FromVisual(hostWindow);
+        return presentationSource?.CompositionTarget is { } compositionTarget
+            ? compositionTarget.TransformFromDevice.Transform(devicePosition)
+            : devicePosition;
+    }
+
+    private static class NativeMethods
+    {
+        [DllImport("user32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool GetCursorPos(out NativePoint point);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativePoint
+    {
+        public int X;
+        public int Y;
+    }
 
     private void TabStrip_CaptionDrag(object sender, MouseButtonEventArgs e)
     {
