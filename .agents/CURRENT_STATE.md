@@ -12,7 +12,7 @@ Early development — Core, browser-style WPF UI, initial floating-window lifecy
 - [x] Cross-window logical tab transfer with tab instance/state preservation.
 - [x] WPF FloatingWindowManager maps logical workspace windows to WPF host windows using an application-supplied factory.
 - [x] Tear-off drag outside a host creates a floating window and transfers the logical tab.
-- [x] Cross-window drag/drop onto another tab header merges tabs without moving WPF visuals.
+- [x] Cross-window drag/drop onto another tab header or empty tab-strip viewport merges tabs without moving WPF visuals.
 - [x] Closing a floating window reattaches all tabs to the primary window; conflicting IDs cancel close.
 - [x] Tab context menu offers Move to main window; floating hosts automatically close when their final tab is closed or transferred out.
 - [x] Reusable ChromelessWindow based on WPF WindowChrome, retaining resize behavior.
@@ -83,5 +83,5 @@ Early development — Core, browser-style WPF UI, initial floating-window lifecy
 2. Validate chromeless caption dragging, resize borders, window controls, maximize/restore, and floating host behavior.
 3. Test closing or re-attaching the last floating tab; the host should close while hosts with remaining tabs stay open.
 4. Validate floating-window placement, ownership, DPI, and multi-monitor behavior.
-5. Add drop targets for empty tab-strip space and broaden WPF interaction tests.
+5. Broaden empty-strip drop-target interaction tests and validate caption dragging around the drop surface.
 6. Proceed to versioned workspace layout persistence.
