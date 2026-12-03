@@ -340,7 +340,7 @@ public partial class TabStrip : UserControl
     private static Point GetCursorScreenPosition(Window hostWindow)
     {
         Point devicePosition;
-        if (NativeMethods.GetCursorPos(out var cursorPosition))
+        if (GetCursorPos(out var cursorPosition))
         {
             devicePosition = new Point(cursorPosition.X, cursorPosition.Y);
         }
@@ -357,12 +357,9 @@ public partial class TabStrip : UserControl
             : devicePosition;
     }
 
-    private static class NativeMethods
-    {
-        [DllImport("user32.dll", SetLastError = true)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool GetCursorPos(out NativePoint point);
-    }
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetCursorPos(out NativePoint point);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct NativePoint
