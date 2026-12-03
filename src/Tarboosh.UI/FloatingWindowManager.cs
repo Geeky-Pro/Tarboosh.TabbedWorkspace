@@ -103,8 +103,12 @@ public sealed class FloatingWindowManager
         }
         catch
         {
-            if (_windows.Remove(logicalWindow.Id))
+            if (_windows.ContainsKey(logicalWindow.Id))
+            {
                 DetachFloatingWindowHandlers(floatingWindow!);
+                _windows.Remove(logicalWindow.Id);
+                _floatingWindowIds.Remove(logicalWindow.Id);
+            }
 
             if (logicalWindow.TabManager.Tabs.Any(tab => string.Equals(tab.Id, tabId, StringComparison.Ordinal)))
                 _workspace.TransferTab(logicalWindow.Id, sourceWindowId, tabId);
