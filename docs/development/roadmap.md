@@ -19,7 +19,7 @@
 - [x] Add observable tab presentation properties and unit tests.
 - [x] Wire the demo host to the reusable tab strip.
 - [x] Add the initial RTL browser-tab layout, right-aligned titles, RTL insertion direction, and RTL mouse-wheel navigation.
-- [ ] Validate RTL visual behavior, overflow scrolling, keyboard accessibility, and drag/drop on Windows.
+- [x] Owner-validated RTL visual and tab interaction behavior in the Windows Demo; accessibility remains part of hardening.
 
 ## Phase 3 — Tab lifecycle and interaction
 - [x] Pinned-first ordering and insertion constraints.
@@ -46,17 +46,17 @@
 - [x] Cross-window merge by dropping onto an existing tab header.
 - [x] Live cross-window merge preview for tab headers and empty tab-strip space.
 - [ ] Manual validation of chromeless caption hit testing, resize, and window commands.
-- [ ] Manual validation of live drag capture, window movement, merge preview, overflow auto-scroll, and Escape rollback.
+- [x] Owner manually tested the latest live-drag experience in the Windows Demo and reported a good result.
 - [ ] Multi-monitor and DPI validation, including live drag transitions.
 - [x] Add an explicit per-tab re-attach command.
 - [x] Keep empty floating hosts open after individual tab re-attach.
 - [x] Add initial ChromelessWindow using WPF WindowChrome.
 - [x] Integrate TabStrip into the caption row for primary and floating hosts.
 - [x] Support dropping onto empty tab-strip space.
-- [ ] Replace OLE-based tear-off with live pointer-tracked drag sessions.
-- [ ] Move the floating host with the pointer while the drag remains active.
-- [ ] Show cross-window insertion preview and commit only on mouse release.
-- [ ] Roll back to the original host on Escape/cancel, including when the source is a floating host.
+- [x] Replace OLE-based tear-off with live pointer-tracked drag sessions.
+- [x] Move the floating host with the pointer while the drag remains active.
+- [x] Show cross-window insertion preview and commit only on mouse release.
+- [x] Roll back to the original host on Escape/cancel, including when the source is a floating host.
 
 ## Phase 6 — Persistence and hardening
 - [ ] Versioned workspace layout serialization.
