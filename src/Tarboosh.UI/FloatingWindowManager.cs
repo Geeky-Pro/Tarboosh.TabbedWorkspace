@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading;
 using System.Windows;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
@@ -18,7 +17,6 @@ public sealed class FloatingWindowManager
     private readonly Dictionary<string, Window> _windows = new(StringComparer.Ordinal);
     private readonly HashSet<string> _floatingWindowIds = new(StringComparer.Ordinal);
     private readonly HashSet<string> _windowsClosing = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, int> _dragHoldCounts = new(StringComparer.Ordinal);
     private bool _isShuttingDown;
 
     public FloatingWindowManager(
@@ -56,65 +54,6 @@ public sealed class FloatingWindowManager
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(workspaceWindowId);
         return _windows.TryGetValue(workspaceWindowId, out var window) ? window : null;
-    }
-
-    /// <summary>
-    /// Keeps an existing floating host alive while a drag session temporarily transfers
-    /// its final tab elsewhere. Dispose the returned lease after commit or rollback.
-    /// </summary>
-    public IDisposable AcquireDragHold(string workspaceWindowId)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(workspaceWindowId);
-        if (!_floatingWindowIds.Contains(workspaceWindowId) ||
-            !_windows.ContainsKey(workspaceWindowId))
-            return EmptyDisposable.Instance;
-
-        _dragHoldCounts.TryGetValue(workspaceWindowId, out var count);
-        _dragHoldCounts[workspaceWindowId] = count + 1;
-        return new DragHoldLease(this, workspaceWindowId);
-    }
-
-    private void ReleaseDragHold(string workspaceWindowId)
-    {
-        if (!_dragHoldCounts.TryGetValue(workspaceWindowId, out var count))
-            return;
-
-        if (count > 1)
-        {
-            _dragHoldCounts[workspaceWindowId] = count - 1;
-            return;
-        }
-
-        _dragHoldCounts.Remove(workspaceWindowId);
-        if (_isShuttingDown)
-            return;
-
-        var logicalWindow = _workspace.Windows.FirstOrDefault(item =>
-            string.Equals(item.Id, workspaceWindowId, StringComparison.Ordinal));
-        if (logicalWindow is not null && logicalWindow.TabManager.Tabs.Count == 0 &&
-            _windows.TryGetValue(workspaceWindowId, out var host))
-            host.Close();
-    }
-
-    private sealed class DragHoldLease : IDisposable
-    {
-        private FloatingWindowManager? _owner;
-        private readonly string _workspaceWindowId;
-
-        public DragHoldLease(FloatingWindowManager owner, string workspaceWindowId)
-        {
-            _owner = owner;
-            _workspaceWindowId = workspaceWindowId;
-        }
-
-        public void Dispose() =>
-            Interlocked.Exchange(ref _owner, null)?.ReleaseDragHold(_workspaceWindowId);
-    }
-
-    private sealed class EmptyDisposable : IDisposable
-    {
-        public static EmptyDisposable Instance { get; } = new();
-        public void Dispose() { }
     }
 
     /// <summary>
@@ -212,7 +151,6 @@ public sealed class FloatingWindowManager
             return;
 
         _isShuttingDown = true;
-        _dragHoldCounts.Clear();
         foreach (var id in _floatingWindowIds.ToArray())
         {
             if (!_windows.TryGetValue(id, out var window))
@@ -293,8 +231,7 @@ public sealed class FloatingWindowManager
 
         var logicalWindow = _workspace.Windows.FirstOrDefault(item =>
             ReferenceEquals(item.TabManager, tabManager));
-        if (logicalWindow is null || _windowsClosing.Contains(logicalWindow.Id) ||
-            _dragHoldCounts.ContainsKey(logicalWindow.Id))
+        if (logicalWindow is null || _windowsClosing.Contains(logicalWindow.Id))
             return;
 
         if (_windows.TryGetValue(logicalWindow.Id, out var window))
