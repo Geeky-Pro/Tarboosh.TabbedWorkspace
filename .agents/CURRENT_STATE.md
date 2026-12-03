@@ -1,6 +1,6 @@
 # Current Project State
 
-Last reviewed against repository changes: 2026-12-03
+Last reviewed against repository changes: 2026-12-04
 
 ## Overall status
 Early development — Core, browser-style WPF UI, initial floating-window lifecycle, and the first chromeless window host are implemented. The Demo now places tabs in the custom window caption row using WPF WindowChrome. Core remains WPF-independent.
@@ -85,18 +85,18 @@ Early development — Core, browser-style WPF UI, initial floating-window lifecy
 - Windows CI run #177 passed Restore, Build, and Test after the initial RTL implementation: 40 Core unit tests and 13 WPF integration tests passed with 0 build warnings and 0 build errors: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47015631013.
 - Windows CI run #187 passed Restore, Build, and Test for the pointer-tracked drag engine: 40 Core unit tests and 15 WPF integration tests passed with 0 build warnings and 0 build errors: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47017249003.
 - Windows CI run #190 passed Restore, Build, and Test after adding overflow-edge auto-scroll: 40 Core unit tests and 15 WPF integration tests passed with 0 build warnings and 0 build errors: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47017685401.
+- Windows CI run #191 passed after the final live-drag documentation update: 40 Core unit tests and 15 WPF integration tests passed with 0 build warnings and 0 build errors: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47017877944.
+- On 2026-12-04, the project owner manually validated the latest live tab-drag experience in the Windows Demo and reported that the result was good. This confirms the interactive drag milestone at the level tested by the owner; mixed-DPI and multi-monitor transitions remain a separate validation item.
 
 ## Known limitations / not implemented
 - Initial floating WPF host lifecycle, tear-off, cross-window tab drop, close-to-primary re-attach, and explicit per-tab re-attach are implemented. Floating hosts close automatically when their final tab is closed or transferred out; the owner has manually confirmed cursor-relative tear-off placement.
 - ChromelessWindow is an initial implementation; custom caption hit testing, maximize/restore behavior, resize borders, and Windows 10/11 behavior require manual validation.
 - Workspace layout serialization/restoration is not implemented.
-- RTL, accessibility, DPI, and multi-monitor validation remain pending.
+- Owner-confirmed RTL and live-drag validation is recorded; accessibility, mixed-DPI, and multi-monitor validation remain pending.
 - Workspace-wide tab ID uniqueness is not enforced.
 
 ## Next actions
-1. Obtain a green Windows CI run after making the cursor-position assertion tolerant of WPF's fractional-DIP rounding.
-2. Complete manual validation of chromeless caption dragging, resize borders, window controls, maximize/restore, and floating host close/re-attach behavior.
-3. Validate ownership and placement across monitors with different DPI scales.
-4. Complete manual Windows validation of pointer capture, tear-off, merge preview, auto-scroll, cancellation, and mixed-DPI monitor transitions.
-5. Complete RTL visual and interaction validation, including pinned ordering, overflow scrolling, and keyboard navigation.
-6. Design and implement versioned workspace layout persistence.
+1. Complete manual validation of chromeless caption hit testing, resize borders, window controls, maximize/restore, and floating host close/re-attach behavior.
+2. Validate floating-window ownership and pointer placement across monitors with different DPI scales.
+3. Complete accessibility, performance, and memory hardening.
+4. Design and implement versioned workspace layout persistence.
