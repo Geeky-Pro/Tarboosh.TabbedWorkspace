@@ -164,7 +164,20 @@ public partial class TabHeader : UserControl
             return;
 
         _dragArmed = false;
+
+        // A child Button may still own mouse capture (especially for the already-active
+        // tab). Release it before entering WPF's OLE drag loop so the gesture behaves
+        // consistently for active and inactive tab headers.
+        if (Mouse.Captured is not null)
+            Mouse.Capture(null);
+
         DragRequested?.Invoke(this, tab);
+    }
+
+    internal void SetDragPreview(bool active, bool after)
+    {
+        IsDropTarget = active;
+        IsDropAfter = active && after;
     }
 
     private static bool IsWithin(DependencyObject? child, DependencyObject ancestor)
@@ -188,7 +201,10 @@ public partial class TabHeader : UserControl
 
     private void UpdateDropTarget(DragEventArgs e)
     {
-        IsDropAfter = e.GetPosition(this).X >= ActualWidth / 2;
+        var pointer = e.GetPosition(this);
+        IsDropAfter = FlowDirection == FlowDirection.RightToLeft
+            ? pointer.X < ActualWidth / 2
+            : pointer.X >= ActualWidth / 2;
         IsDropTarget = TryGetDropIndex(e, out _);
         e.Effects = IsDropTarget ? DragDropEffects.Move : DragDropEffects.None;
         e.Handled = true;
@@ -239,7 +255,10 @@ public partial class TabHeader : UserControl
             return false;
 
         var source = sourceTabs[sourceIndex];
-        var dropAfter = e.GetPosition(this).X >= ActualWidth / 2;
+        var pointer = e.GetPosition(this);
+        var dropAfter = FlowDirection == FlowDirection.RightToLeft
+            ? pointer.X < ActualWidth / 2
+            : pointer.X >= ActualWidth / 2;
         var requestedIndex = targetIndex + (dropAfter ? 1 : 0);
         insertionIndex = sameWindow && sourceIndex < requestedIndex
             ? requestedIndex - 1

@@ -7,6 +7,7 @@ This file indexes durable project decisions. Full rationale belongs in numbered 
 |---|---|---|---|
 | ADR-0001 | Custom .NET 10 WPF tabbed workspace; horizontal browser-style tabs; Core/UI separation; no docking/split layouts; layout-only persistence | Accepted | [ADR 0001](../docs/architecture/decisions/0001-project-scope-and-architecture.md) |
 | ADR-0002 | Floating WPF hosts are registered by a UI-layer manager; tear-off and cross-window transfer move logical tab state only; closing a floating host reattaches tabs to primary | Accepted | [ADR 0002](../docs/architecture/decisions/0002-floating-window-host-lifecycle.md) |
+| ADR-0003 | Live tab drag uses a WPF pointer-tracked session, logical-only transfer, preview-before-commit, safe rollback, and host-inherited RTL layout semantics | Accepted | [ADR 0003](../docs/architecture/decisions/0003-live-tab-drag-and-rtl.md) |
 
 ## Explicit constraints
 - Do not introduce vertical tabs, docking panels, or split layouts.

@@ -1,24 +1,57 @@
-<Window x:Class="Tarboosh.TabbedWorkspace.Demo.MainWindow"
-    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:ui="clr-namespace:Tarboosh.UI.Controls;assembly=Tarboosh.UI"
+<ui:ChromelessWindow x:Class="Tarboosh.TabbedWorkspace.Demo.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="clr-namespace:Tarboosh.UI;assembly=Tarboosh.UI"
+    xmlns:controls="clr-namespace:Tarboosh.UI.Controls;assembly=Tarboosh.UI"
     Title="Tarboosh Tabbed Workspace" Width="1180" Height="760" MinWidth="820" MinHeight="540"
-    WindowStartupLocation="CenterScreen" Background="{DynamicResource Workspace.Surface}">
-    <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-        <DockPanel Grid.Row="0" Background="{DynamicResource Workspace.TabSurface}">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,14,0" VerticalAlignment="Center">
-                <TextBlock Text="THEME" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Workspace.Muted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                <Button Content="Light" Click="LightTheme_Click" Padding="10,5" Margin="0,0,5,0"/><Button Content="Dark" Click="DarkTheme_Click" Padding="10,5"/>
-            </StackPanel>
-            <StackPanel Margin="18,12"><TextBlock Text="TARBOOSH" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource Workspace.Accent}"/><TextBlock Text="Tabbed Workspace" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource Workspace.Foreground}"/></StackPanel>
+    WindowStartupLocation="CenterScreen" Background="{DynamicResource Workspace.Surface}" FlowDirection="RightToLeft">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="44"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Tabs and window commands share the custom non-client caption row. -->
+        <DockPanel Grid.Row="0" Background="{DynamicResource Workspace.TabSurface}" FlowDirection="LeftToRight">
+            <controls:WindowChromeControls DockPanel.Dock="Left"/>
+            <controls:TabStrip x:Name="WorkspaceTabs"
+                Manager="{Binding TabManager}"
+                WorkspaceWindowId="{Binding MainWorkspaceWindow.Id}"
+                FloatingWindowManager="{Binding FloatingWindowManager}" FlowDirection="RightToLeft"/>
         </DockPanel>
-        <Grid Grid.Row="1"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-            <ui:TabStrip x:Name="WorkspaceTabs" Grid.Row="0" Manager="{Binding TabManager}" WorkspaceWindowId="{Binding MainWorkspaceWindow.Id}" FloatingWindowManager="{Binding FloatingWindowManager}"/>
-            <Border Grid.Row="1" Margin="22" Padding="28" CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource Workspace.Border}" Background="{DynamicResource Workspace.TabActive}">
-                <ContentControl x:Name="ActiveContent"/>
-            </Border>
-        </Grid>
-        <Border Grid.Row="2" Padding="12,7" Background="{DynamicResource Workspace.TabSurface}" BorderBrush="{DynamicResource Workspace.Border}" BorderThickness="0,1,0,0">
-            <TextBlock x:Name="StatusText" Text="Ready" FontSize="11" Foreground="{DynamicResource Workspace.Muted}"/>
+
+        <Border Grid.Row="1" Margin="22" Padding="24" CornerRadius="12"
+                BorderThickness="1" BorderBrush="{DynamicResource Workspace.Border}"
+                Background="{DynamicResource Workspace.TabActive}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <DockPanel Grid.Row="0" Margin="0,0,0,18">
+                    <StackPanel>
+                        <TextBlock Text="TARBOOSH" FontSize="11" FontWeight="Bold"
+                                   Foreground="{DynamicResource Workspace.Accent}"/>
+                        <TextBlock Text="Tabbed Workspace" FontSize="17" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource Workspace.Foreground}"/>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="THEME" FontSize="10" FontWeight="Bold"
+                                   Foreground="{DynamicResource Workspace.Muted}"
+                                   VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <Button Content="Light" Click="LightTheme_Click" Padding="10,5" Margin="0,0,5,0"/>
+                        <Button Content="Dark" Click="DarkTheme_Click" Padding="10,5"/>
+                    </StackPanel>
+                </DockPanel>
+                <ContentControl x:Name="ActiveContent" Grid.Row="1"/>
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="2" Padding="12,7" Background="{DynamicResource Workspace.TabSurface}"
+                BorderBrush="{DynamicResource Workspace.Border}" BorderThickness="0,1,0,0">
+            <TextBlock x:Name="StatusText" Text="Ready" FontSize="11"
+                       Foreground="{DynamicResource Workspace.Muted}"/>
         </Border>
     </Grid>
-</Window>
+</ui:ChromelessWindow>

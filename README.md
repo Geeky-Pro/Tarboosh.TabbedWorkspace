@@ -12,10 +12,10 @@ A custom, modern browser-style tabbed workspace engine for WPF applications.
 - Host-provided asynchronous confirmation before closing tabs with unsaved changes.
 - Recently closed tab history (10 entries by default) and reopen support.
 - Drag-to-reorder with insertion feedback and pinned/unpinned boundary enforcement.
-- Tear-off by dragging a tab outside its host window.
+- Tear-off by dragging a tab outside its host window; the floating window opens at the actual drop location rather than a fixed screen position.
 - Drop a tab onto another window's tab header to merge while preserving logical tab state.
 - Closing a floating window reattaches its tabs to the primary workspace.
-- A floating tab's context menu provides **Move to main window**; the empty floating host closes automatically.
+- A floating tab's context menu provides **Move to main window**; floating hosts close automatically when their last tab is closed or moved elsewhere.
 - Floating windows: tear-off, re-attach, and cross-window tab merging.
 - RTL-aware presentation and interaction.
 - Workspace layout persistence, excluding business-document data.
@@ -38,7 +38,9 @@ IDE-style docking panels and split-pane layouts are intentionally out of scope.
 - Async Core close guard and a host-supplied unsaved-change confirmation callback.
 - Bounded recently closed history with `TabManager.ReopenLastClosed()`; configure `RecentlyClosedLimit` or set it to `0` to disable history.
 - Demo app wired to the reusable controls and sample unsaved tab.
-- WPF-only `FloatingWindowManager` with host registration, factory-based window creation, and close-to-primary re-attach.
+- WPF-only `FloatingWindowManager` with host registration, factory-based window creation, cross-window transfer, and close-to-primary re-attach.
+- `ChromelessWindow` using WPF `WindowChrome`, with browser tabs integrated into the main and floating window caption rows.
+- Reusable `WindowChromeControls` for minimize, maximize/restore, and close commands.
 
 ## Solution structure
 - src/Tarboosh.TabbedWorkspace — framework-independent workspace state and behavior.
@@ -88,8 +90,9 @@ See docs/architecture/overview.md, docs/architecture/decisions/0001-project-scop
 - [x] Initial drag-and-drop tab reordering
 - [x] Initial floating-window tear-off and host lifecycle
 - [x] Cross-window tab-header drop and close-to-primary re-attach
-- [x] Explicit per-tab re-attach command
-- [ ] Empty-strip drop targets
+- [x] Explicit per-tab re-attach command; empty floating hosts close automatically
+- [x] Initial ChromelessWindow and integrated caption-row tab strip
+- [x] Empty tab-strip viewport drop target (append to pinned/unpinned group)
 - [ ] Workspace persistence
 - [ ] Accessibility, RTL, DPI, and performance hardening
 

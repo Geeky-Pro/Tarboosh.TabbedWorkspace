@@ -1,3 +1,118 @@
+## 2026-12-04 — Owner Validation of Live Tab Drag and RTL Interaction
+
+### Validated
+- The project owner tested the latest Windows Demo build after the pointer-tracked drag, floating-host movement, cross-window preview/merge, overflow auto-scroll, and RTL interaction work, and reported that the experience looked good.
+- This records successful owner-side manual validation of the live tab-drag milestone. It does not claim mixed-DPI or multi-monitor validation.
+- Windows CI run #191 passed Restore, Build, and Test: 40 Core unit tests and 15 WPF integration tests passed with 0 build warnings and 0 build errors.
+- https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47017877944
+
+### Remaining work
+- Validate floating-window behavior across monitors with different DPI scales.
+- Finish manual checks for chromeless caption hit testing, resize borders, window commands, accessibility, and performance.
+- Design versioned workspace layout persistence.
+
+## 2026-12-03 — Pointer-tracked Live Tab Drag Engine
+
+### Implemented
+- Added a WPF-only `TabDragSession` that takes over the left-button gesture after the Windows drag threshold, using mouse capture instead of the blocking OLE drag loop for workspace-managed TabStrips.
+- Kept local reorder in the same session and committed the logical reorder only on mouse release.
+- When the pointer leaves the source tab-strip surface, the dragged tab is transferred to a new floating host immediately; the host follows the pointer while preserving the pointer offset inside the tab header.
+- Added live target discovery across registered workspace hosts. Existing tab headers show the insertion marker, and empty tab-strip space shows a strip preview.
+- Made the floating drag host translucent while a valid destination preview is active so the target feedback remains visible beneath it.
+- A valid release commits the move; releasing outside a valid target leaves the tab in its floating host.
+- Escape, lost mouse capture, and source-strip unload trigger rollback.
+- Added reference-counted drag holds so an otherwise-empty floating source host remains alive until rollback/commit. Live drag hosts are not owned by the source host, preventing the source's later auto-close from closing the detached window.
+- Added integration coverage for holding an empty floating source, restoring its tab, and closing it after the hold is released.
+- Added a dispatcher-timer-driven horizontal auto-scroll while the pointer remains near the visible tab-strip edges; insertion feedback is recalculated after each scroll step.
+
+### Validation
+- Windows CI run #187 passed Restore, Build, and Test: 40 Core unit tests and 15 WPF integration tests passed; build reported 0 warnings and 0 errors.
+- https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47017249003
+- Windows CI run #190 passed with 40 Core unit tests and 15 WPF integration tests; build reported 0 warnings and 0 errors.
+- https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47017685401
+
+### Remaining work
+- Manually validate live capture, active/inactive tab dragging, cross-window preview, cancellation, and mixed-DPI monitor transitions in the Windows Demo.
+
+## 2026-12-03 — RTL Browser Tab Strip Foundation
+
+### Implemented
+- Moved the Demo's window commands to the physical left edge and configured its primary and floating hosts for RTL.
+- Made the reusable TabStrip inherit its host's FlowDirection while keeping the overflow control on the strip's physical left edge.
+- Moved New Tab into the horizontal tab sequence so it sits immediately to the left of the RTL tab group.
+- Right-aligned tab titles and changed the logical before/after hit-test so insertion feedback follows right-to-left visual order.
+- Reversed mouse-wheel tab navigation for RTL while preserving Ctrl+Tab logical sequence.
+- Fixed caption dragging to ignore clicks originating anywhere inside a Button, not only when the original source itself is a Button.
+- Added STA integration tests for RTL tab order, New Tab placement, and close-button placement.
+
+### Validation
+- Windows CI run #177 passed Restore, Build, and Test: 40 Core unit tests and 13 WPF integration tests passed; build reported 0 warnings and 0 errors.
+- https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47015631013
+- Manual visual ordering and interaction validation in the Windows demo is still required.
+
+### Remaining work
+- Implement live pointer-tracked drag, floating-window movement, cross-window merge preview, and safe cancellation.
+- Complete RTL validation for overflow scrolling, pinned/unpinned insertion, and keyboard accessibility.
+
+## 2026-12-03 — Cursor-relative Placement Manual Validation and CI Test Precision
+
+### Validated
+- The project owner manually tested the corrected tear-off flow on Windows and confirmed that a floating window opens at the cursor drop location.
+- GitHub Actions run #172 completed Restore and Build successfully; all 40 Core tests and 10 of 11 WPF integration tests passed.
+
+### Corrected
+- The remaining integration-test failure was an exact floating-point comparison (`640.5` expected, `641` actual), caused by WPF rounding the window coordinate to a whole device-independent pixel.
+- Changed the position assertion to allow at most 0.5 DIP difference, matching the observed WPF rounding behavior without masking a meaningful placement offset.
+
+### Validation
+- A new Windows CI run is required to verify the adjusted assertion.
+- Multi-monitor and mixed-DPI placement remain separate manual validation items.
+
+## 2026-12-03 — Fix Cursor Position P/Invoke Accessibility
+
+### Corrected
+- Moved the `GetCursorPos` P/Invoke declaration from a private nested helper to `TabStrip` itself. The caller can now access the declaration without violating C# accessibility rules.
+- Kept the physical-screen-pixel to WPF-DIP conversion and the fallback through `PointToScreen`.
+
+### Validation
+- Source correction committed; Windows CI and manual runtime validation are pending.
+- The previously reported local behavior is not marked resolved until the corrected build is tested.
+
+## 2026-12-03 — Cursor-relative Floating Window Placement
+
+### Implemented
+- Floating windows now use the actual desktop cursor position at the end of a tear-off drag instead of relying on a stale WPF-relative pointer coordinate.
+- Converted Win32 physical screen pixels to WPF device-independent coordinates before assigning the floating window's Left and Top, preventing DPI scaling from shifting its initial position.
+- Documented the coordinate contract on FloatingWindowManager.TearOffTab.
+- Added an STA integration test confirming that a supplied screen position is applied to the new floating host.
+
+### Validation
+- Source and test changes are committed to feature/chromeless-tabbed-window.
+- Windows CI and manual validation are pending.
+
+### Remaining limitations
+- Validate actual cursor placement when dragging left, right, above, and below the source window, especially across monitors with different DPI scales.
+
+## 2026-12-03 — Chromeless Window Foundation and Floating Re-attach Fix
+
+### Implemented
+- Added reusable `ChromelessWindow` based on WPF `WindowChrome`, with a custom caption region and resize border support.
+- Added reusable `WindowChromeControls` for minimize, maximize/restore, and close.
+- Updated the Demo main window so the browser-style `TabStrip` occupies the top caption row instead of sitting below a conventional title bar.
+- Updated floating hosts to use the same chromeless window frame and integrated tab caption row.
+- Updated floating-host lifecycle to match browser behavior: the host closes automatically when its final tab is closed or transferred to another window; it remains open while at least one tab remains.
+- Added STA integration coverage for last-tab close, last-tab re-attach, and preserving a host while other tabs remain.
+- Released mouse capture before starting a drag gesture to address inconsistent dragging when a tab's child button owns capture, including the active tab scenario.
+
+### Validation
+- Source and test changes are committed to `feature/chromeless-tabbed-window`.
+- GitHub Actions run #153 completed successfully (Windows Restore, Build, and Test): https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47002527511.
+- Manual validation is still required on Windows for active-tab tear-off, caption hit testing, resize, maximize/restore, and floating-window re-attach.
+
+### Remaining limitations
+- WindowChrome hit testing and DPI/multi-monitor behavior have not yet been manually validated.
+- Cross-window merge still requires dropping onto an existing tab header; empty-strip drop targets remain outstanding.
+
 # Project Changelog
 
 ## 2026-12-03 — Initial Floating Window Lifecycle
@@ -148,3 +263,8 @@
 
 ## Changelog maintenance
 For each future implementation task, add date, changed files/features, decisions/deviations, exact validation commands and outcomes, and remaining limitations.
+
+
+## 2026-12-03 — Empty tab-strip drop target
+- Added a drop surface across the tab-strip scroll viewport so cross-window tabs can be dropped into blank space and appended to the matching pinned/unpinned group.
+- Existing tab-header drops continue to support precise insertion positioning.

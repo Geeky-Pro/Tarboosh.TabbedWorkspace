@@ -44,7 +44,29 @@ public sealed class FloatingWindowManagerTests
     }
 
     [Fact]
-    public void ReattachTab_MovesTabToPrimaryAndClosesEmptyFloatingHost()
+    public void TearOffTab_UsesProvidedScreenPositionInDeviceIndependentUnits()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspace = new WorkspaceManager();
+            var primary = workspace.CreateWindow("main");
+            var tab = new WorkspaceTab("positioned", "Positioned", "positioned");
+            primary.TabManager.Add(tab);
+            var manager = new FloatingWindowManager(workspace, _ => new Window());
+            manager.RegisterPrimaryWindow(primary.Id, new Window());
+            var requestedPosition = new Point(640.5, 320.25);
+
+            var floatingHost = manager.TearOffTab(primary.Id, tab.Id, requestedPosition);
+
+            // WPF may round fractional window coordinates to whole device-independent pixels.
+            Assert.InRange(Math.Abs(floatingHost.Left - requestedPosition.X), 0, 0.5);
+            Assert.InRange(Math.Abs(floatingHost.Top - requestedPosition.Y), 0, 0.5);
+            floatingHost.Close();
+        });
+    }
+
+    [Fact]
+    public void ReattachTab_LastTabMovesToPrimaryAndClosesFloatingHost()
     {
         RunOnStaThread(() =>
         {
@@ -61,9 +83,133 @@ public sealed class FloatingWindowManagerTests
             Assert.True(manager.ReattachTab(floatingWorkspace.Id, tab.Id));
 
             Assert.Same(tab, Assert.Single(primary.TabManager.Tabs));
-            Assert.Single(workspace.Windows);
+            Assert.Empty(floatingWorkspace.TabManager.Tabs);
+            Assert.DoesNotContain(workspace.Windows, item => item.Id == floatingWorkspace.Id);
             Assert.False(floatingHost.IsVisible);
             Assert.Null(manager.GetWindow(floatingWorkspace.Id));
+            Assert.Single(workspace.Windows);
+        });
+    }
+
+
+    [Fact]
+    public void ClosingLastTabAutomaticallyClosesFloatingHost()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspace = new WorkspaceManager();
+            var primary = workspace.CreateWindow("main");
+            var tab = new WorkspaceTab("reports", "Reports", "reports");
+            primary.TabManager.Add(tab);
+            var manager = new FloatingWindowManager(workspace, _ => new Window());
+            manager.RegisterPrimaryWindow(primary.Id, new Window());
+
+            var floatingHost = manager.TearOffTab(primary.Id, tab.Id);
+            var floatingWorkspace = Assert.Single(workspace.Windows, item => item.Id != primary.Id);
+
+            Assert.True(floatingWorkspace.TabManager.Remove(tab.Id));
+
+            Assert.False(floatingHost.IsVisible);
+            Assert.Null(manager.GetWindow(floatingWorkspace.Id));
+            Assert.Single(workspace.Windows);
+            Assert.Empty(primary.TabManager.Tabs);
+        });
+    }
+
+    [Fact]
+    public void ReattachingOneOfMultipleTabsKeepsHostOpenUntilLastTabMoves()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspace = new WorkspaceManager();
+            var primary = workspace.CreateWindow("main");
+            var first = new WorkspaceTab("first", "First", "first");
+            var second = new WorkspaceTab("second", "Second", "second");
+            primary.TabManager.Add(first);
+            primary.TabManager.Add(second, activate: false);
+            var manager = new FloatingWindowManager(workspace, _ => new Window());
+            manager.RegisterPrimaryWindow(primary.Id, new Window());
+
+            var floatingHost = manager.TearOffTab(primary.Id, first.Id);
+            var floatingWorkspace = Assert.Single(workspace.Windows, item => item.Id != primary.Id);
+            Assert.True(workspace.TransferTab(primary.Id, floatingWorkspace.Id, second.Id));
+
+            Assert.True(manager.ReattachTab(floatingWorkspace.Id, first.Id));
+            Assert.True(floatingHost.IsVisible);
+            Assert.Same(second, Assert.Single(floatingWorkspace.TabManager.Tabs));
+
+            Assert.True(manager.ReattachTab(floatingWorkspace.Id, second.Id));
+            Assert.False(floatingHost.IsVisible);
+            Assert.Null(manager.GetWindow(floatingWorkspace.Id));
+            Assert.Single(workspace.Windows);
+            Assert.Equal(2, primary.TabManager.Tabs.Count);
+        });
+    }
+
+    [Fact]
+    public void DragHold_KeepsAnEmptyFloatingSourceAliveUntilTabIsRestored()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspace = new WorkspaceManager();
+            var primary = workspace.CreateWindow("main");
+            var tab = new WorkspaceTab("dragged", "Dragged", "dragged");
+            primary.TabManager.Add(tab);
+            var manager = new FloatingWindowManager(workspace, _ => new Window());
+            manager.RegisterPrimaryWindow(primary.Id, new Window());
+
+            var sourceHost = manager.TearOffTab(primary.Id, tab.Id);
+            var sourceWindow = workspace.Windows.Single(item => item.Id != primary.Id);
+
+            using (manager.AcquireDragHold(sourceWindow.Id))
+            {
+                var dragHost = manager.TearOffTab(sourceWindow.Id, tab.Id, ownedBySource: false);
+                var dragWindow = workspace.Windows.Single(item =>
+                    item.Id != primary.Id && item.Id != sourceWindow.Id);
+
+                Assert.True(sourceHost.IsVisible);
+                Assert.Contains(workspace.Windows, item => item.Id == sourceWindow.Id);
+                Assert.True(workspace.TransferTab(dragWindow.Id, sourceWindow.Id, tab.Id));
+
+                Assert.False(dragHost.IsVisible);
+                Assert.True(sourceHost.IsVisible);
+                Assert.Same(tab, Assert.Single(sourceWindow.TabManager.Tabs));
+            }
+
+            Assert.True(sourceHost.IsVisible);
+            sourceHost.Close();
+            Assert.Same(tab, Assert.Single(primary.TabManager.Tabs));
+        });
+    }
+
+    [Fact]
+    public void DragHold_ClosesAnEmptyFloatingSourceWhenTheLeaseIsReleased()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspace = new WorkspaceManager();
+            var primary = workspace.CreateWindow("main");
+            var tab = new WorkspaceTab("dragged", "Dragged", "dragged");
+            primary.TabManager.Add(tab);
+            var manager = new FloatingWindowManager(workspace, _ => new Window());
+            manager.RegisterPrimaryWindow(primary.Id, new Window());
+
+            var sourceHost = manager.TearOffTab(primary.Id, tab.Id);
+            var sourceWindow = workspace.Windows.Single(item => item.Id != primary.Id);
+            var hold = manager.AcquireDragHold(sourceWindow.Id);
+            var dragHost = manager.TearOffTab(sourceWindow.Id, tab.Id, ownedBySource: false);
+
+            Assert.True(sourceHost.IsVisible);
+            Assert.Empty(sourceWindow.TabManager.Tabs);
+
+            hold.Dispose();
+
+            Assert.False(sourceHost.IsVisible);
+            Assert.DoesNotContain(workspace.Windows, item => item.Id == sourceWindow.Id);
+            Assert.True(dragHost.IsVisible);
+
+            dragHost.Close();
+            Assert.Same(tab, Assert.Single(primary.TabManager.Tabs));
         });
     }
 
