@@ -15,6 +15,7 @@
                     ToolTip="New tab" AutomationProperties.Name="New tab" Click="NewTab_Click"/>
             <ScrollViewer x:Name="TabDropSurface" shell:WindowChrome.IsHitTestVisibleInChrome="True" AllowDrop="True"
                           DragEnter="TabStrip_DragEnter" DragOver="TabStrip_DragOver" DragLeave="TabStrip_DragLeave" Drop="TabStrip_Drop"
+                          PreviewMouseLeftButtonDown="TabStrip_CaptionDrag"
                           Background="Transparent" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" CanContentScroll="True">
                 <ItemsControl ItemsSource="{Binding Tabs, RelativeSource={RelativeSource AncestorType=UserControl}}">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
