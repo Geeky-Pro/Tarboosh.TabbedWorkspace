@@ -44,6 +44,27 @@ public sealed class FloatingWindowManagerTests
     }
 
     [Fact]
+    public void TearOffTab_UsesProvidedScreenPositionInDeviceIndependentUnits()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspace = new WorkspaceManager();
+            var primary = workspace.CreateWindow("main");
+            var tab = new WorkspaceTab("positioned", "Positioned", "positioned");
+            primary.TabManager.Add(tab);
+            var manager = new FloatingWindowManager(workspace, _ => new Window());
+            manager.RegisterPrimaryWindow(primary.Id, new Window());
+            var requestedPosition = new Point(640.5, 320.25);
+
+            var floatingHost = manager.TearOffTab(primary.Id, tab.Id, requestedPosition);
+
+            Assert.Equal(requestedPosition.X, floatingHost.Left);
+            Assert.Equal(requestedPosition.Y, floatingHost.Top);
+            floatingHost.Close();
+        });
+    }
+
+    [Fact]
     public void ReattachTab_LastTabMovesToPrimaryAndClosesFloatingHost()
     {
         RunOnStaThread(() =>
