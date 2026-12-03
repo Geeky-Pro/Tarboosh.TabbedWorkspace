@@ -14,7 +14,7 @@ Early development — Core, browser-style WPF UI, initial floating-window lifecy
 - [x] Tear-off drag outside a host creates a floating window and transfers the logical tab.
 - [x] Cross-window drag/drop onto another tab header merges tabs without moving WPF visuals.
 - [x] Closing a floating window reattaches all tabs to the primary window; conflicting IDs cancel close.
-- [x] Tab context menu offers Move to main window; re-attaching the final tab leaves its floating host open, and the user can close that host explicitly.
+- [x] Tab context menu offers Move to main window; floating hosts automatically close when their final tab is closed or transferred out.
 - [x] Reusable ChromelessWindow based on WPF WindowChrome, retaining resize behavior.
 - [x] Reusable WindowChromeControls for minimize, maximize/restore, and close.
 - [x] Main Demo and floating hosts place the TabStrip in the custom caption row.
@@ -72,7 +72,7 @@ Early development — Core, browser-style WPF UI, initial floating-window lifecy
 - Windows CI run #153 passed Restore, Build, and Test for the chromeless-window branch: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47002527511.
 
 ## Known limitations / not implemented
-- Initial floating WPF host lifecycle, tear-off, cross-window tab drop, close-to-primary re-attach, and explicit per-tab re-attach are implemented. Empty floating hosts now remain open after re-attach; manual runtime validation remains pending.
+- Initial floating WPF host lifecycle, tear-off, cross-window tab drop, close-to-primary re-attach, and explicit per-tab re-attach are implemented. Floating hosts close automatically when their final tab is closed or transferred out; manual runtime validation remains pending.
 - ChromelessWindow is an initial implementation; custom caption hit testing, maximize/restore behavior, resize borders, and Windows 10/11 behavior require manual validation.
 - Workspace layout serialization/restoration is not implemented.
 - RTL, accessibility, DPI, and multi-monitor validation remain pending.
@@ -81,7 +81,7 @@ Early development — Core, browser-style WPF UI, initial floating-window lifecy
 ## Next actions
 1. Validate active and inactive tab tear-off on Windows, including mouse capture behavior.
 2. Validate chromeless caption dragging, resize borders, window controls, maximize/restore, and floating host behavior.
-3. Test re-attaching one or the last tab and confirm the empty floating host remains open until explicitly closed.
+3. Test closing or re-attaching the last floating tab; the host should close while hosts with remaining tabs stay open.
 4. Validate floating-window placement, ownership, DPI, and multi-monitor behavior.
 5. Add drop targets for empty tab-strip space and broaden WPF interaction tests.
 6. Proceed to versioned workspace layout persistence.
