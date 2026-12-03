@@ -15,7 +15,7 @@ A custom, modern browser-style tabbed workspace engine for WPF applications.
 - Tear-off by dragging a tab outside its host window.
 - Drop a tab onto another window's tab header to merge while preserving logical tab state.
 - Closing a floating window reattaches its tabs to the primary workspace.
-- A floating tab's context menu provides **Move to main window**; the empty floating host closes automatically.
+- A floating tab's context menu provides **Move to main window**; an empty floating host remains open until the user closes it.
 - Floating windows: tear-off, re-attach, and cross-window tab merging.
 - RTL-aware presentation and interaction.
 - Workspace layout persistence, excluding business-document data.
@@ -38,7 +38,9 @@ IDE-style docking panels and split-pane layouts are intentionally out of scope.
 - Async Core close guard and a host-supplied unsaved-change confirmation callback.
 - Bounded recently closed history with `TabManager.ReopenLastClosed()`; configure `RecentlyClosedLimit` or set it to `0` to disable history.
 - Demo app wired to the reusable controls and sample unsaved tab.
-- WPF-only `FloatingWindowManager` with host registration, factory-based window creation, and close-to-primary re-attach.
+- WPF-only `FloatingWindowManager` with host registration, factory-based window creation, cross-window transfer, and close-to-primary re-attach.
+- `ChromelessWindow` using WPF `WindowChrome`, with browser tabs integrated into the main and floating window caption rows.
+- Reusable `WindowChromeControls` for minimize, maximize/restore, and close commands.
 
 ## Solution structure
 - src/Tarboosh.TabbedWorkspace — framework-independent workspace state and behavior.
@@ -88,7 +90,8 @@ See docs/architecture/overview.md, docs/architecture/decisions/0001-project-scop
 - [x] Initial drag-and-drop tab reordering
 - [x] Initial floating-window tear-off and host lifecycle
 - [x] Cross-window tab-header drop and close-to-primary re-attach
-- [x] Explicit per-tab re-attach command
+- [x] Explicit per-tab re-attach command; empty floating hosts stay open
+- [x] Initial ChromelessWindow and integrated caption-row tab strip
 - [ ] Empty-strip drop targets
 - [ ] Workspace persistence
 - [ ] Accessibility, RTL, DPI, and performance hardening
