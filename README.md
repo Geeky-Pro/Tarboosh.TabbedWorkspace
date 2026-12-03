@@ -15,7 +15,7 @@ A custom, modern browser-style tabbed workspace engine for WPF applications.
 - Tear-off by dragging a tab outside its host window.
 - Drop a tab onto another window's tab header to merge while preserving logical tab state.
 - Closing a floating window reattaches its tabs to the primary workspace.
-- A floating tab's context menu provides **Move to main window**; an empty floating host remains open until the user closes it.
+- A floating tab's context menu provides **Move to main window**; floating hosts close automatically when their last tab is closed or moved elsewhere.
 - Floating windows: tear-off, re-attach, and cross-window tab merging.
 - RTL-aware presentation and interaction.
 - Workspace layout persistence, excluding business-document data.
@@ -90,7 +90,7 @@ See docs/architecture/overview.md, docs/architecture/decisions/0001-project-scop
 - [x] Initial drag-and-drop tab reordering
 - [x] Initial floating-window tear-off and host lifecycle
 - [x] Cross-window tab-header drop and close-to-primary re-attach
-- [x] Explicit per-tab re-attach command; empty floating hosts stay open
+- [x] Explicit per-tab re-attach command; empty floating hosts close automatically
 - [x] Initial ChromelessWindow and integrated caption-row tab strip
 - [ ] Empty-strip drop targets
 - [ ] Workspace persistence
