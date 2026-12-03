@@ -1,3 +1,17 @@
+## 2026-12-03 — Cursor-relative Placement Manual Validation and CI Test Precision
+
+### Validated
+- The project owner manually tested the corrected tear-off flow on Windows and confirmed that a floating window opens at the cursor drop location.
+- GitHub Actions run #172 completed Restore and Build successfully; all 40 Core tests and 10 of 11 WPF integration tests passed.
+
+### Corrected
+- The remaining integration-test failure was an exact floating-point comparison (`640.5` expected, `641` actual), caused by WPF rounding the window coordinate to a whole device-independent pixel.
+- Changed the position assertion to allow at most 0.5 DIP difference, matching the observed WPF rounding behavior without masking a meaningful placement offset.
+
+### Validation
+- A new Windows CI run is required to verify the adjusted assertion.
+- Multi-monitor and mixed-DPI placement remain separate manual validation items.
+
 ## 2026-12-03 — Fix Cursor Position P/Invoke Accessibility
 
 ### Corrected
