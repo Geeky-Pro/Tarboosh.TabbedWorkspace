@@ -58,8 +58,9 @@ public sealed class FloatingWindowManagerTests
 
             var floatingHost = manager.TearOffTab(primary.Id, tab.Id, requestedPosition);
 
-            Assert.Equal(requestedPosition.X, floatingHost.Left);
-            Assert.Equal(requestedPosition.Y, floatingHost.Top);
+            // WPF may round fractional window coordinates to whole device-independent pixels.
+            Assert.InRange(Math.Abs(floatingHost.Left - requestedPosition.X), 0, 0.5);
+            Assert.InRange(Math.Abs(floatingHost.Top - requestedPosition.Y), 0, 0.5);
             floatingHost.Close();
         });
     }
