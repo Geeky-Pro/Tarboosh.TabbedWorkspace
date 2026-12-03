@@ -5,8 +5,8 @@
 - Added reusable `WindowChromeControls` for minimize, maximize/restore, and close.
 - Updated the Demo main window so the browser-style `TabStrip` occupies the top caption row instead of sitting below a conventional title bar.
 - Updated floating hosts to use the same chromeless window frame and integrated tab caption row.
-- Changed per-tab re-attach so moving the final tab back to the main window leaves its floating host open. Users can close the empty host explicitly.
-- Added an STA integration test for the chromeless window configuration and updated the re-attach regression test.
+- Updated floating-host lifecycle to match browser behavior: the host closes automatically when its final tab is closed or transferred to another window; it remains open while at least one tab remains.
+- Added STA integration coverage for last-tab close, last-tab re-attach, and preserving a host while other tabs remain.
 - Released mouse capture before starting a drag gesture to address inconsistent dragging when a tab's child button owns capture, including the active tab scenario.
 
 ### Validation
