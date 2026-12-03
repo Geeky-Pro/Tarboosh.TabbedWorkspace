@@ -68,7 +68,7 @@ Early development — Core, browser-style WPF UI, initial floating-window lifecy
 - Floating-window lifecycle passed CI run #130 (40 Core tests and 6 WPF integration tests): https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46993335898
 - Windows CI run #132 passed 40 Core tests and 6 WPF integration tests without analyzer warnings: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46993690810
 - Windows CI run #146 passed 40 Core tests and 7 WPF integration tests, including explicit per-tab re-attach and empty floating-host cleanup: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46994256214
-- Manual floating-window tear-off, active-tab dragging, cross-window drop, chromeless frame hit testing, multi-monitor placement, and close/re-attach validation remain outstanding.
+- Manual floating-window tear-off, active-tab dragging, cross-window drop, chromeless frame hit testing, DPI/multi-monitor placement, and close/re-attach validation remain outstanding.
 - Windows CI run #153 passed Restore, Build, and Test for the chromeless-window branch: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47002527511.
 
 ## Known limitations / not implemented
