@@ -1,3 +1,18 @@
+## 2026-12-03 — Cursor-relative Floating Window Placement
+
+### Implemented
+- Floating windows now use the actual desktop cursor position at the end of a tear-off drag instead of relying on a stale WPF-relative pointer coordinate.
+- Converted Win32 physical screen pixels to WPF device-independent coordinates before assigning the floating window's Left and Top, preventing DPI scaling from shifting its initial position.
+- Documented the coordinate contract on FloatingWindowManager.TearOffTab.
+- Added an STA integration test confirming that a supplied screen position is applied to the new floating host.
+
+### Validation
+- Source and test changes are committed to feature/chromeless-tabbed-window.
+- Windows CI and manual validation are pending.
+
+### Remaining limitations
+- Validate actual cursor placement when dragging left, right, above, and below the source window, especially across monitors with different DPI scales.
+
 ## 2026-12-03 — Chromeless Window Foundation and Floating Re-attach Fix
 
 ### Implemented
