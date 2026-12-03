@@ -1,3 +1,13 @@
+## 2026-12-03 — Fix Cursor Position P/Invoke Accessibility
+
+### Corrected
+- Moved the `GetCursorPos` P/Invoke declaration from a private nested helper to `TabStrip` itself. The caller can now access the declaration without violating C# accessibility rules.
+- Kept the physical-screen-pixel to WPF-DIP conversion and the fallback through `PointToScreen`.
+
+### Validation
+- Source correction committed; Windows CI and manual runtime validation are pending.
+- The previously reported local behavior is not marked resolved until the corrected build is tested.
+
 ## 2026-12-03 — Cursor-relative Floating Window Placement
 
 ### Implemented
