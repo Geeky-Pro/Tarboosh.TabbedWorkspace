@@ -68,21 +68,21 @@ Early development — Core, browser-style WPF UI, initial floating-window lifecy
 - Floating-window lifecycle passed CI run #130 (40 Core tests and 6 WPF integration tests): https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46993335898
 - Windows CI run #132 passed 40 Core tests and 6 WPF integration tests without analyzer warnings: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46993690810
 - Windows CI run #146 passed 40 Core tests and 7 WPF integration tests, including explicit per-tab re-attach and empty floating-host cleanup: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46994256214
-- User reported that cursor-relative tear-off placement did not work in the locally tested build; the prior P/Invoke declaration also failed compilation because its method was private. The declaration has now been moved to the containing TabStrip type to resolve accessibility. Rebuild and manual placement validation are still required.
-- Manual floating-window tear-off, active-tab dragging, cross-window drop, chromeless frame hit testing, DPI/multi-monitor placement, and close/re-attach validation remain outstanding.
+- Owner manually validated cursor-relative tear-off placement on Windows after the `GetCursorPos` accessibility correction; the floating window now opens at the drop location.
+- GitHub Actions run #172 completed Restore and Build successfully, and passed all 40 Core tests plus 10 of 11 WPF integration tests. The remaining position test failed only because it compared fractional coordinates exactly (`640.5` expected vs `641` actual); the assertion now allows WPF's half-DIP rounding.
+- Manual validation of active/inactive tear-off and cursor-relative placement is confirmed by the owner. Caption hit testing, resize/window commands, multi-monitor DPI, cross-window merge, and close/re-attach still need broader manual validation.
 - Windows CI run #153 passed Restore, Build, and Test for the chromeless-window branch: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47002527511.
 
 ## Known limitations / not implemented
-- Initial floating WPF host lifecycle, tear-off, cross-window tab drop, close-to-primary re-attach, and explicit per-tab re-attach are implemented. Floating hosts close automatically when their final tab is closed or transferred out; manual runtime validation remains pending.
+- Initial floating WPF host lifecycle, tear-off, cross-window tab drop, close-to-primary re-attach, and explicit per-tab re-attach are implemented. Floating hosts close automatically when their final tab is closed or transferred out; the owner has manually confirmed cursor-relative tear-off placement.
 - ChromelessWindow is an initial implementation; custom caption hit testing, maximize/restore behavior, resize borders, and Windows 10/11 behavior require manual validation.
 - Workspace layout serialization/restoration is not implemented.
 - RTL, accessibility, DPI, and multi-monitor validation remain pending.
 - Workspace-wide tab ID uniqueness is not enforced.
 
 ## Next actions
-1. Validate active and inactive tab tear-off on Windows, including mouse capture behavior.
-2. Validate chromeless caption dragging, resize borders, window controls, maximize/restore, and floating host behavior.
-3. Test closing or re-attaching the last floating tab; the host should close while hosts with remaining tabs stay open.
-4. Validate floating-window placement, ownership, DPI, and multi-monitor behavior.
-5. Broaden empty-strip drop-target interaction tests and validate caption dragging around the drop surface.
-6. Proceed to versioned workspace layout persistence.
+1. Obtain a green Windows CI run after making the cursor-position assertion tolerant of WPF's fractional-DIP rounding.
+2. Complete manual validation of chromeless caption dragging, resize borders, window controls, maximize/restore, and floating host close/re-attach behavior.
+3. Validate ownership and placement across monitors with different DPI scales.
+4. Expand RTL, keyboard accessibility, and empty-strip drag/drop interaction coverage.
+5. Design and implement versioned workspace layout persistence.
