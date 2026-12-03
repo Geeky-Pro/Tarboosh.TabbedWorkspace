@@ -1,0 +1,25 @@
+<UserControl x:Class="Tarboosh.UI.Controls.WindowChromeControls"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+    shell:WindowChrome.IsHitTestVisibleInChrome="True"
+    Height="44" MinWidth="138">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="46"/>
+            <ColumnDefinition Width="46"/>
+            <ColumnDefinition Width="46"/>
+        </Grid.ColumnDefinitions>
+        <Button Grid.Column="0" Content="—" FontSize="15" Foreground="{DynamicResource Workspace.Foreground}"
+                Background="Transparent" BorderThickness="0" Click="Minimize_Click"
+                AutomationProperties.Name="Minimize window" ToolTip="Minimize"/>
+        <Button Grid.Column="1" x:Name="MaximizeButton" Content="□" FontSize="14"
+                Foreground="{DynamicResource Workspace.Foreground}" Background="Transparent"
+                BorderThickness="0" Click="Maximize_Click"
+                AutomationProperties.Name="Maximize or restore window" ToolTip="Maximize"/>
+        <Button Grid.Column="2" Content="×" FontSize="19" Foreground="{DynamicResource Workspace.Foreground}"
+                Background="Transparent" BorderThickness="0" Click="Close_Click"
+                AutomationProperties.Name="Close window" ToolTip="Close"
+                MouseEnter="Close_MouseEnter" MouseLeave="Close_MouseLeave"/>
+    </Grid>
+</UserControl>
