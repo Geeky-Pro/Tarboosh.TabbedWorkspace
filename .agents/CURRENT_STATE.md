@@ -3,7 +3,7 @@
 Last reviewed against repository changes: 2026-12-03
 
 ## Overall status
-Early development — Core and browser-style WPF UI are implemented. Initial floating-window lifecycle is now implemented in the WPF layer: tear-off creates a logical window and host, tabs can be dropped onto tabs in another window, and closing a floating window reattaches its tabs to the primary window. Core remains WPF-independent.
+Early development — Core, browser-style WPF UI, initial floating-window lifecycle, and the first chromeless window host are implemented. The Demo now places tabs in the custom window caption row using WPF WindowChrome. Core remains WPF-independent.
 
 ## Verified implementation
 - [x] .NET solution and project boundaries.
@@ -14,7 +14,10 @@ Early development — Core and browser-style WPF UI are implemented. Initial flo
 - [x] Tear-off drag outside a host creates a floating window and transfers the logical tab.
 - [x] Cross-window drag/drop onto another tab header merges tabs without moving WPF visuals.
 - [x] Closing a floating window reattaches all tabs to the primary window; conflicting IDs cancel close.
-- [x] Tab context menu offers Move to main window; empty floating hosts close and are removed.
+- [x] Tab context menu offers Move to main window; re-attaching the final tab leaves its floating host open, and the user can close that host explicitly.
+- [x] Reusable ChromelessWindow based on WPF WindowChrome, retaining resize behavior.
+- [x] Reusable WindowChromeControls for minimize, maximize/restore, and close.
+- [x] Main Demo and floating hosts place the TabStrip in the custom caption row.
 - [x] Unit tests for core lifecycle and transfer behavior.
 - [x] Light and Dark theme resource dictionaries and runtime switching.
 - [x] Reusable WPF TabStrip and TabHeader controls.
@@ -39,7 +42,8 @@ Early development — Core and browser-style WPF UI are implemented. Initial flo
 - [x] Reopening preserves the WorkspaceTab instance/state, restores its approximate index, and enforces pinned-first ordering.
 - [x] Mouse-wheel tab navigation while pointer is over the TabStrip.
 - [x] Unit tests for property notifications, pinned ordering, transfer safety, close protection, async close confirmation, and recently closed history.
-- [x] STA WPF integration tests for TabHeader active-state tracking, drop-target setup, TabStrip collection/reopen synchronization, floating host creation, logical transfer, re-attach on close, and duplicate-ID close protection.
+- [x] STA WPF integration tests for TabHeader active-state tracking, drop-target setup, TabStrip collection/reopen synchronization, floating host creation, logical transfer, re-attach on close, duplicate-ID close protection, and ChromelessWindow configuration.
+- [x] TabHeader releases mouse capture before starting a drag to make the gesture consistent when the child tab button owns capture.
 
 ## UI API snapshot
 - `WorkspaceTheme`: Light and Dark.
@@ -64,17 +68,20 @@ Early development — Core and browser-style WPF UI are implemented. Initial flo
 - Floating-window lifecycle passed CI run #130 (40 Core tests and 6 WPF integration tests): https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46993335898
 - Windows CI run #132 passed 40 Core tests and 6 WPF integration tests without analyzer warnings: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46993690810
 - Windows CI run #146 passed 40 Core tests and 7 WPF integration tests, including explicit per-tab re-attach and empty floating-host cleanup: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46994256214
-- Manual floating-window tear-off, cross-window drop, multi-monitor placement, and close/re-attach validation remain outstanding.
+- Manual floating-window tear-off, active-tab dragging, cross-window drop, chromeless frame hit testing, multi-monitor placement, and close/re-attach validation remain outstanding.
+- CI for the chromeless-window branch has not yet been verified.
 
 ## Known limitations / not implemented
-- Initial floating WPF host lifecycle, tear-off, cross-window tab drop, close-to-primary re-attach, and explicit per-tab re-attach are implemented; manual runtime validation remains pending.
+- Initial floating WPF host lifecycle, tear-off, cross-window tab drop, close-to-primary re-attach, and explicit per-tab re-attach are implemented. Empty floating hosts now remain open after re-attach; manual runtime validation remains pending.
+- ChromelessWindow is an initial implementation; custom caption hit testing, maximize/restore behavior, resize borders, and Windows 10/11 behavior require manual validation.
 - Workspace layout serialization/restoration is not implemented.
 - RTL, accessibility, DPI, and multi-monitor validation remain pending.
 - Workspace-wide tab ID uniqueness is not enforced.
 
 ## Next actions
-1. Manually validate tear-off by dragging a tab outside its host window, then drop it onto a tab in another window to merge.
-2. Test the tab context-menu action Move to main window and closing a floating host with multiple tabs.
-3. Validate floating-window placement, ownership, DPI, and multi-monitor behavior.
-4. Add drop targets for empty tab-strip space and broaden WPF interaction tests.
-5. Proceed to versioned workspace layout persistence.
+1. Validate active and inactive tab tear-off on Windows, including mouse capture behavior.
+2. Validate chromeless caption dragging, resize borders, window controls, maximize/restore, and floating host behavior.
+3. Test re-attaching one or the last tab and confirm the empty floating host remains open until explicitly closed.
+4. Validate floating-window placement, ownership, DPI, and multi-monitor behavior.
+5. Add drop targets for empty tab-strip space and broaden WPF interaction tests.
+6. Proceed to versioned workspace layout persistence.
