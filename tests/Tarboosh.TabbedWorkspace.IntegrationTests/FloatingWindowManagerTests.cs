@@ -44,7 +44,7 @@ public sealed class FloatingWindowManagerTests
     }
 
     [Fact]
-    public void ReattachTab_MovesTabToPrimaryAndClosesEmptyFloatingHost()
+    public void ReattachTab_MovesTabToPrimaryAndKeepsEmptyFloatingHostOpen()
     {
         RunOnStaThread(() =>
         {
@@ -61,8 +61,14 @@ public sealed class FloatingWindowManagerTests
             Assert.True(manager.ReattachTab(floatingWorkspace.Id, tab.Id));
 
             Assert.Same(tab, Assert.Single(primary.TabManager.Tabs));
+            Assert.Empty(floatingWorkspace.TabManager.Tabs);
+            Assert.Contains(workspace.Windows, item => item.Id == floatingWorkspace.Id);
+            Assert.True(floatingHost.IsVisible);
+            Assert.Same(floatingHost, manager.GetWindow(floatingWorkspace.Id));
+
+            // The user may close the now-empty window explicitly.
+            floatingHost.Close();
             Assert.Single(workspace.Windows);
-            Assert.False(floatingHost.IsVisible);
             Assert.Null(manager.GetWindow(floatingWorkspace.Id));
         });
     }
