@@ -163,7 +163,7 @@ public sealed class FloatingWindowManagerTests
 
             using (manager.AcquireDragHold(sourceWindow.Id))
             {
-                var dragHost = manager.TearOffTab(sourceWindow.Id, tab.Id);
+                var dragHost = manager.TearOffTab(sourceWindow.Id, tab.Id, ownedBySource: false);
                 var dragWindow = workspace.Windows.Single(item =>
                     item.Id != primary.Id && item.Id != sourceWindow.Id);
 

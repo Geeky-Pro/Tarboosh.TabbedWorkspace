@@ -120,7 +120,7 @@ internal sealed class TabDragSession : IDisposable
     private void Detach(Point deviceScreenPosition)
     {
         var screenPosition = TabStrip.ConvertDeviceToDips(_originHost, deviceScreenPosition);
-        _floatingHost = _manager.TearOffTab(_originWindowId, _tabId, screenPosition, activate: false);
+        _floatingHost = _manager.TearOffTab(_originWindowId, _tabId, screenPosition, activate: false, ownedBySource: false);
         _floatingHost.Topmost = true;
         _currentWindowId = _manager.Windows.First(pair => ReferenceEquals(pair.Value, _floatingHost)).Key;
         _isDetached = true;

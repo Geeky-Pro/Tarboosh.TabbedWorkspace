@@ -123,7 +123,7 @@ public sealed class FloatingWindowManager
     /// The new logical window is removed again if host creation or transfer fails, so the source tab
     /// remains owned by its source.
     /// </summary>
-    public Window TearOffTab(string sourceWindowId, string tabId, Point? screenPosition = null, bool activate = true)
+    public Window TearOffTab(string sourceWindowId, string tabId, Point? screenPosition = null, bool activate = true, bool ownedBySource = true)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceWindowId);
         ArgumentException.ThrowIfNullOrWhiteSpace(tabId);
@@ -149,7 +149,7 @@ public sealed class FloatingWindowManager
                 throw new InvalidOperationException("The tab could not be transferred to the floating workspace.");
 
             RegisterFloatingWindow(logicalWindow, floatingWindow);
-            if (_windows.TryGetValue(sourceWindowId, out var owner) &&
+            if (ownedBySource && _windows.TryGetValue(sourceWindowId, out var owner) &&
                 !ReferenceEquals(owner, floatingWindow) && owner.IsVisible)
                 floatingWindow.Owner = owner;
 
