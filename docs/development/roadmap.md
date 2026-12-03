@@ -38,9 +38,12 @@
 - [x] Tear-off and floating host lifecycle (initial WPF host factory and registry).
 - [x] Re-attach all tabs to primary window when a floating window closes.
 - [x] Cross-window merge by dropping onto an existing tab header.
-- [x] Empty floating-window cleanup after successful re-attach.
+- [ ] Manual validation of chromeless caption hit testing, resize, and window commands.
 - [ ] Multi-monitor and DPI validation.
 - [x] Add an explicit per-tab re-attach command.
+- [x] Keep empty floating hosts open after individual tab re-attach.
+- [x] Add initial ChromelessWindow using WPF WindowChrome.
+- [x] Integrate TabStrip into the caption row for primary and floating hosts.
 - [ ] Support dropping onto empty tab-strip space.
 
 ## Phase 6 — Persistence and hardening
