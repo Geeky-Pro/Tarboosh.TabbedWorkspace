@@ -352,8 +352,7 @@ public partial class TabStrip : UserControl
             string.IsNullOrWhiteSpace(WorkspaceWindowId) ||
             !e.Data.GetDataPresent(TabHeader.TabDragDataFormat) ||
             e.Data.GetData(TabHeader.TabDragDataFormat) is not WorkspaceTabDragData payload ||
-            !ReferenceEquals(payload.Workspace, FloatingWindowManager.Workspace) ||
-            string.Equals(payload.SourceWindowId, WorkspaceWindowId, StringComparison.Ordinal))
+            !ReferenceEquals(payload.Workspace, FloatingWindowManager.Workspace))
             return false;
 
         var sourceWindow = FloatingWindowManager.Workspace.Windows.FirstOrDefault(window =>
@@ -385,12 +384,16 @@ public partial class TabStrip : UserControl
                 string.Equals(tab.Id, payload.TabId, StringComparison.Ordinal));
 
             // Empty strip space means append to the end of the matching pinned group.
-            var insertionIndex = sourceTab.IsPinned
-                ? Manager.Tabs.Count(tab => tab.IsPinned)
-                : Manager.Tabs.Count;
+            var sameWindow = string.Equals(payload.SourceWindowId, WorkspaceWindowId, StringComparison.Ordinal);
+            var pinnedCountAfterRemoval = Manager.Tabs.Count(tab => tab.IsPinned) -
+                (sameWindow && sourceTab.IsPinned ? 1 : 0);
+            var tabCountAfterRemoval = Manager.Tabs.Count - (sameWindow ? 1 : 0);
+            var insertionIndex = sourceTab.IsPinned ? pinnedCountAfterRemoval : tabCountAfterRemoval;
 
-            var moved = FloatingWindowManager.Workspace.TransferTab(
-                payload.SourceWindowId, WorkspaceWindowId, payload.TabId, insertionIndex);
+            var moved = sameWindow
+                ? Manager.Move(payload.TabId, insertionIndex)
+                : FloatingWindowManager.Workspace.TransferTab(
+                    payload.SourceWindowId, WorkspaceWindowId, payload.TabId, insertionIndex);
 
             e.Effects = moved ? DragDropEffects.Move : DragDropEffects.None;
         }
