@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Shell;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
 using Tarboosh.UI;
@@ -11,7 +12,7 @@ using Tarboosh.UI.Controls;
 
 namespace Tarboosh.TabbedWorkspace.Demo;
 
-public partial class MainWindow : Window
+public partial class MainWindow : ChromelessWindow
 {
     private readonly WorkspaceManager _workspaceManager = new();
     private readonly WorkspaceWindow _mainWorkspaceWindow;
@@ -54,7 +55,7 @@ public partial class MainWindow : Window
 
     private Window CreateFloatingWindow(WorkspaceWindow workspaceWindow)
     {
-        var window = new Window
+        var window = new ChromelessWindow
         {
             Title = "Tarboosh Workspace",
             Width = 980,
@@ -66,7 +67,7 @@ public partial class MainWindow : Window
         };
 
         var layout = new Grid();
-        layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(44) });
         layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
         var content = new ContentControl();
@@ -77,6 +78,17 @@ public partial class MainWindow : Window
             FloatingWindowManager = _floatingWindowManager,
             ConfirmUnsavedChangesAsync = ConfirmUnsavedChangesAsync
         };
+        WindowChrome.SetIsHitTestVisibleInChrome(tabStrip, true);
+
+        var captionBar = new DockPanel
+        {
+            Background = (Brush)Application.Current.FindResource("Workspace.TabSurface"),
+            LastChildFill = true
+        };
+        var windowControls = new WindowChromeControls();
+        DockPanel.SetDock(windowControls, Dock.Right);
+        captionBar.Children.Add(windowControls);
+        captionBar.Children.Add(tabStrip);
         tabStrip.NewTabRequested += (_, _) => AddSampleTab(workspaceWindow.TabManager);
         tabStrip.TabActivated += (_, tab) => ShowTab(tab, content, window);
         workspaceWindow.TabManager.ActiveTabChanged += (_, tab) =>
@@ -95,9 +107,9 @@ public partial class MainWindow : Window
             Child = content
         };
 
-        Grid.SetRow(tabStrip, 0);
+        Grid.SetRow(captionBar, 0);
         Grid.SetRow(contentBorder, 1);
-        layout.Children.Add(tabStrip);
+        layout.Children.Add(captionBar);
         layout.Children.Add(contentBorder);
         window.Content = layout;
         window.Title = $"Tarboosh Workspace — {workspaceWindow.Id[..Math.Min(8, workspaceWindow.Id.Length)]}";
