@@ -184,6 +184,8 @@ internal sealed class TabDragSession : IDisposable
                 _floatingHost.Opacity = 0.12;
             return;
         }
+
+        _autoScrollTimer.Stop();
     }
 
     private void ClearPreview()
