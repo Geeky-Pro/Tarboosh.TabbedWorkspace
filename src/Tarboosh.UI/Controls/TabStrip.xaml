@@ -13,7 +13,9 @@
             <Button shell:WindowChrome.IsHitTestVisibleInChrome="True" DockPanel.Dock="Right" Width="34" Height="30" Margin="6,0,0,7" Padding="0" Content="+" FontSize="20" FontWeight="Light"
                     Foreground="{DynamicResource Workspace.Foreground}" Background="Transparent" BorderThickness="0"
                     ToolTip="New tab" AutomationProperties.Name="New tab" Click="NewTab_Click"/>
-            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" CanContentScroll="True">
+            <ScrollViewer x:Name="TabDropSurface" shell:WindowChrome.IsHitTestVisibleInChrome="True" AllowDrop="True"
+                          DragEnter="TabStrip_DragEnter" DragOver="TabStrip_DragOver" DragLeave="TabStrip_DragLeave" Drop="TabStrip_Drop"
+                          Background="Transparent" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" CanContentScroll="True">
                 <ItemsControl ItemsSource="{Binding Tabs, RelativeSource={RelativeSource AncestorType=UserControl}}">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
