@@ -477,6 +477,33 @@ public partial class TabStrip : UserControl
         }
     }
 
+    internal bool IsNearHorizontalScrollEdge(Point deviceScreenPosition)
+    {
+        if (!IsVisible || !TabDropSurface.IsVisible || TabDropSurface.ScrollableWidth <= 0)
+            return false;
+
+        var point = TabDropSurface.PointFromScreen(deviceScreenPosition);
+        const double edgeThreshold = 26;
+        return point.X >= 0 && point.X <= TabDropSurface.ActualWidth &&
+               point.Y >= 0 && point.Y <= TabDropSurface.ActualHeight &&
+               (point.X <= edgeThreshold || point.X >= TabDropSurface.ActualWidth - edgeThreshold);
+    }
+
+    internal bool ScrollForDrag(Point deviceScreenPosition)
+    {
+        if (!IsNearHorizontalScrollEdge(deviceScreenPosition))
+            return false;
+
+        var point = TabDropSurface.PointFromScreen(deviceScreenPosition);
+        var previousOffset = TabDropSurface.HorizontalOffset;
+        if (point.X <= 26)
+            TabDropSurface.LineLeft();
+        else
+            TabDropSurface.LineRight();
+
+        return Math.Abs(TabDropSurface.HorizontalOffset - previousOffset) > 0.1;
+    }
+
     internal bool IsPointInsideDropSurface(Point deviceScreenPosition)
     {
         if (!IsVisible || !TabDropSurface.IsVisible)

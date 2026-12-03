@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Tarboosh.TabbedWorkspace.Models;
 using Tarboosh.UI.Controls;
 
@@ -20,6 +21,8 @@ internal sealed class TabDragSession : IDisposable
     private readonly Window _originHost;
     private readonly Point _pointerOffsetInHeader;
     private readonly IDisposable _originHold;
+    private readonly DispatcherTimer _autoScrollTimer;
+    private Point _lastPointerDevicePosition;
     private string _currentWindowId;
     private Window? _floatingHost;
     private TabStrip? _previewStrip;
@@ -48,11 +51,14 @@ internal sealed class TabDragSession : IDisposable
         _currentWindowId = originWindowId;
         _pointerOffsetInHeader = pointerOffsetInHeader;
         _originHold = manager.AcquireDragHold(originWindowId);
+        _autoScrollTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(90) };
+        _autoScrollTimer.Tick += AutoScrollTimer_Tick;
     }
 
     public void Update(Point deviceScreenPosition)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+        _lastPointerDevicePosition = deviceScreenPosition;
 
         if (!_isDetached && !_originStrip.IsPointInsideDropSurface(deviceScreenPosition))
             Detach(deviceScreenPosition);
@@ -170,6 +176,10 @@ internal sealed class TabDragSession : IDisposable
             _previewStrip = strip;
             _previewIndex = insertionIndex;
             strip.ShowDragPreview(targetHeader, dropAfter, emptyStrip);
+            if (strip.IsNearHorizontalScrollEdge(deviceScreenPosition))
+                _autoScrollTimer.Start();
+            else
+                _autoScrollTimer.Stop();
             if (_isDetached && _floatingHost is { IsVisible: true })
                 _floatingHost.Opacity = 0.12;
             return;
@@ -183,6 +193,18 @@ internal sealed class TabDragSession : IDisposable
             _floatingHost.Opacity = 1;
         _previewStrip = null;
         _previewIndex = null;
+    }
+
+    private void AutoScrollTimer_Tick(object? sender, EventArgs e)
+    {
+        var target = _previewStrip;
+        if (target is null || !target.ScrollForDrag(_lastPointerDevicePosition))
+        {
+            _autoScrollTimer.Stop();
+            return;
+        }
+
+        UpdatePreview(_lastPointerDevicePosition);
     }
 
     private bool ContainsWindow(string id) =>
@@ -234,6 +256,8 @@ internal sealed class TabDragSession : IDisposable
             return;
 
         _disposed = true;
+        _autoScrollTimer.Stop();
+        _autoScrollTimer.Tick -= AutoScrollTimer_Tick;
         ClearPreview();
         if (_floatingHost is { IsVisible: true } && ContainsTab(_currentWindowId))
         {
