@@ -10,8 +10,9 @@
 - Added STA integration tests for RTL tab order, New Tab placement, and close-button placement.
 
 ### Validation
-- Source and integration tests committed to `feature/live-tab-drag-rtl`.
-- Windows CI has not yet run for this branch; visual ordering and interaction still require execution in the Windows demo.
+- Windows CI run #177 passed Restore, Build, and Test: 40 Core unit tests and 13 WPF integration tests passed; build reported 0 warnings and 0 errors.
+- https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47015631013
+- Manual visual ordering and interaction validation in the Windows demo is still required.
 
 ### Remaining work
 - Implement live pointer-tracked drag, floating-window movement, cross-window merge preview, and safe cancellation.

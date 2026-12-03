@@ -75,6 +75,7 @@ Early development — Core, browser-style WPF UI, initial floating-window lifecy
 - GitHub Actions run #172 completed Restore and Build successfully, and passed all 40 Core tests plus 10 of 11 WPF integration tests. The remaining position test failed only because it compared fractional coordinates exactly (`640.5` expected vs `641` actual); the assertion now allows WPF's half-DIP rounding.
 - Manual validation of active/inactive tear-off and cursor-relative placement is confirmed by the owner. Caption hit testing, resize/window commands, multi-monitor DPI, cross-window merge, and close/re-attach still need broader manual validation.
 - Windows CI run #153 passed Restore, Build, and Test for the chromeless-window branch: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47002527511.
+- Windows CI run #177 passed Restore, Build, and Test after the initial RTL implementation: 40 Core unit tests and 13 WPF integration tests passed with 0 build warnings and 0 build errors: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47015631013.
 
 ## Known limitations / not implemented
 - Initial floating WPF host lifecycle, tear-off, cross-window tab drop, close-to-primary re-attach, and explicit per-tab re-attach are implemented. Floating hosts close automatically when their final tab is closed or transferred out; the owner has manually confirmed cursor-relative tear-off placement.
