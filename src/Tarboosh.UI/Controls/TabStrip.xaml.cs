@@ -20,6 +20,9 @@ public partial class TabStrip : UserControl
     private readonly ObservableCollection<WorkspaceTab> _tabs = [];
     private readonly HashSet<string> _closingTabs = [];
     private Window? _hostWindow;
+    private TabDragSession? _dragSession;
+    private TabHeader? _dragPreviewHeader;
+    private bool _endingDrag;
 
     public TabStrip()
     {
@@ -120,7 +123,11 @@ public partial class TabStrip : UserControl
 
     private void OnLoaded(object sender, RoutedEventArgs e) => AttachToHostWindow();
 
-    private void OnUnloaded(object sender, RoutedEventArgs e) => DetachFromHostWindow();
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        FinishDrag(commit: false);
+        DetachFromHostWindow();
+    }
 
     private void AttachToHostWindow()
     {
@@ -138,6 +145,9 @@ public partial class TabStrip : UserControl
 
     private void DetachFromHostWindow()
     {
+        if (_dragSession is not null)
+            FinishDrag(commit: false);
+
         if (_hostWindow is null)
             return;
 
@@ -239,6 +249,13 @@ public partial class TabStrip : UserControl
 
     private async void HostWindow_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (_dragSession is not null && e.Key == Key.Escape)
+        {
+            FinishDrag(commit: false);
+            e.Handled = true;
+            return;
+        }
+
         if (Manager is null || Manager.Tabs.Count == 0 ||
             (Keyboard.Modifiers & ModifierKeys.Control) == 0 ||
             (Keyboard.Modifiers & ModifierKeys.Alt) != 0)
@@ -299,6 +316,48 @@ public partial class TabStrip : UserControl
             !Manager.Tabs.Any(current => ReferenceEquals(current, tab)))
             return;
 
+        if (EnableTearOff && FloatingWindowManager is not null &&
+            !string.IsNullOrWhiteSpace(WorkspaceWindowId))
+        {
+            var hostWindow = _hostWindow ?? Window.GetWindow(this);
+            if (hostWindow is not null)
+            {
+                var devicePosition = GetCursorDevicePosition(hostWindow);
+                var pointerOffset = header.PointFromScreen(devicePosition);
+                var session = new TabDragSession(
+                    this,
+                    header,
+                    tab,
+                    FloatingWindowManager,
+                    WorkspaceWindowId,
+                    hostWindow,
+                    pointerOffset);
+
+                _dragSession = session;
+                if (Mouse.Capture(this, CaptureMode.SubTree))
+                {
+                    try
+                    {
+                        session.Update(devicePosition);
+                    }
+                    catch
+                    {
+                        FinishDrag(commit: false);
+                    }
+
+                    return;
+                }
+
+                _dragSession = null;
+                session.Cancel();
+            }
+        }
+
+        StartLegacyDrag(header, tab);
+    }
+
+    private void StartLegacyDrag(TabHeader header, WorkspaceTab tab)
+    {
         object dragPayload = FloatingWindowManager is not null && !string.IsNullOrWhiteSpace(WorkspaceWindowId)
             ? new WorkspaceTabDragData(FloatingWindowManager.Workspace, WorkspaceWindowId, tab.Id)
             : tab.Id;
@@ -327,8 +386,10 @@ public partial class TabStrip : UserControl
                 pointer.X <= hostWindow.ActualWidth && pointer.Y <= hostWindow.ActualHeight)
                 return;
 
-            var screenPosition = GetCursorScreenPosition(hostWindow);
-            FloatingWindowManager.TearOffTab(WorkspaceWindowId, tab.Id, screenPosition);
+            FloatingWindowManager.TearOffTab(
+                WorkspaceWindowId,
+                tab.Id,
+                GetCursorScreenPosition(hostWindow));
         }
         finally
         {
@@ -336,26 +397,229 @@ public partial class TabStrip : UserControl
         }
     }
 
-
-    private static Point GetCursorScreenPosition(Window hostWindow)
+    private void TabStrip_PreviewMouseMove(object sender, MouseEventArgs e)
     {
-        Point devicePosition;
-        if (GetCursorPos(out var cursorPosition))
+        if (_dragSession is null)
+            return;
+
+        if (e.LeftButton != MouseButtonState.Pressed)
         {
-            devicePosition = new Point(cursorPosition.X, cursorPosition.Y);
+            FinishDrag(commit: false);
+            return;
+        }
+
+        var hostWindow = _hostWindow ?? Window.GetWindow(this);
+        if (hostWindow is null)
+        {
+            FinishDrag(commit: false);
+            return;
+        }
+
+        try
+        {
+            _dragSession.Update(GetCursorDevicePosition(hostWindow));
+            e.Handled = true;
+        }
+        catch
+        {
+            FinishDrag(commit: false);
+        }
+    }
+
+    private void TabStrip_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (_dragSession is null)
+            return;
+
+        FinishDrag(commit: true);
+        e.Handled = true;
+    }
+
+    private void TabStrip_LostMouseCapture(object sender, MouseEventArgs e)
+    {
+        if (_dragSession is not null && !_endingDrag)
+            FinishDrag(commit: false);
+    }
+
+    private void FinishDrag(bool commit)
+    {
+        var session = _dragSession;
+        if (session is null)
+            return;
+
+        _dragSession = null;
+        _endingDrag = true;
+        try
+        {
+            if (commit)
+            {
+                var hostWindow = _hostWindow ?? Window.GetWindow(this);
+                if (hostWindow is not null)
+                    session.Complete(GetCursorDevicePosition(hostWindow));
+                else
+                    session.Cancel();
+            }
+            else
+            {
+                session.Cancel();
+            }
+        }
+        catch
+        {
+            session.Cancel();
+        }
+        finally
+        {
+            session.Dispose();
+            if (Mouse.Captured is not null)
+                Mouse.Capture(null);
+            _endingDrag = false;
+        }
+    }
+
+    internal bool IsPointInsideDropSurface(Point deviceScreenPosition)
+    {
+        if (!IsVisible || !TabDropSurface.IsVisible)
+            return false;
+
+        var point = TabDropSurface.PointFromScreen(deviceScreenPosition);
+        return point.X >= 0 && point.Y >= 0 &&
+               point.X <= TabDropSurface.ActualWidth &&
+               point.Y <= TabDropSurface.ActualHeight;
+    }
+
+    internal bool TryGetDropIndexFromScreen(
+        Point deviceScreenPosition,
+        string sourceWindowId,
+        string tabId,
+        out int insertionIndex,
+        out TabHeader? targetHeader,
+        out bool dropAfter,
+        out bool emptyStrip)
+    {
+        insertionIndex = -1;
+        targetHeader = null;
+        dropAfter = false;
+        emptyStrip = false;
+
+        if (Manager is null || FloatingWindowManager is null ||
+            string.IsNullOrWhiteSpace(WorkspaceWindowId))
+            return false;
+
+        var sourceWindow = FloatingWindowManager.Workspace.Windows.FirstOrDefault(window =>
+            string.Equals(window.Id, sourceWindowId, StringComparison.Ordinal));
+        var sourceTab = sourceWindow?.TabManager.Tabs.FirstOrDefault(tab =>
+            string.Equals(tab.Id, tabId, StringComparison.Ordinal));
+        if (sourceWindow is null || sourceTab is null)
+            return false;
+
+        var surfacePoint = TabDropSurface.PointFromScreen(deviceScreenPosition);
+        if (surfacePoint.X < 0 || surfacePoint.Y < 0 ||
+            surfacePoint.X > TabDropSurface.ActualWidth ||
+            surfacePoint.Y > TabDropSurface.ActualHeight)
+            return false;
+
+        var hit = System.Windows.Media.VisualTreeHelper.HitTest(TabDropSurface, surfacePoint)?.VisualHit as DependencyObject;
+        targetHeader = FindAncestor<TabHeader>(hit);
+        if (targetHeader is null && IsWithinButton(hit))
+            return false;
+
+        var sameWindow = string.Equals(sourceWindowId, WorkspaceWindowId, StringComparison.Ordinal);
+        var sourceIndex = sourceWindow.TabManager.Tabs.ToList().FindIndex(tab =>
+            string.Equals(tab.Id, tabId, StringComparison.Ordinal));
+        if (sourceIndex < 0)
+            return false;
+
+        var pinnedCountAfterRemoval = Manager.Tabs.Count(tab => tab.IsPinned) -
+            (sameWindow && sourceTab.IsPinned ? 1 : 0);
+        var maximumIndex = Manager.Tabs.Count - (sameWindow ? 1 : 0);
+
+        if (targetHeader?.Tab is { } targetTab)
+        {
+            var targetIndex = Manager.Tabs.ToList().FindIndex(tab => ReferenceEquals(tab, targetTab));
+            if (targetIndex < 0)
+                return false;
+
+            var headerPoint = targetHeader.PointFromScreen(deviceScreenPosition);
+            dropAfter = FlowDirection == FlowDirection.RightToLeft
+                ? headerPoint.X < targetHeader.ActualWidth / 2
+                : headerPoint.X >= targetHeader.ActualWidth / 2;
+            var requestedIndex = targetIndex + (dropAfter ? 1 : 0);
+            insertionIndex = sameWindow && sourceIndex < requestedIndex
+                ? requestedIndex - 1
+                : requestedIndex;
         }
         else
         {
-            devicePosition = hostWindow.PointToScreen(Mouse.GetPosition(hostWindow));
+            emptyStrip = true;
+            insertionIndex = sourceTab.IsPinned ? pinnedCountAfterRemoval : maximumIndex;
         }
 
-        // Win32 reports physical screen pixels, while WPF Window.Left/Top use DIPs.
-        // Convert before handing the position to FloatingWindowManager.
+        if (insertionIndex < 0 || insertionIndex > maximumIndex ||
+            (sameWindow && insertionIndex == sourceIndex))
+            return false;
+
+        if ((sourceTab.IsPinned && insertionIndex > pinnedCountAfterRemoval) ||
+            (!sourceTab.IsPinned && insertionIndex < pinnedCountAfterRemoval))
+            return false;
+
+        return true;
+    }
+
+    internal void ShowDragPreview(TabHeader? targetHeader, bool dropAfter, bool emptyStrip)
+    {
+        ClearDragPreview();
+        if (targetHeader is not null)
+        {
+            _dragPreviewHeader = targetHeader;
+            targetHeader.SetDragPreview(true, dropAfter);
+        }
+        else if (emptyStrip)
+        {
+            DropPreviewOverlay.Visibility = Visibility.Visible;
+        }
+    }
+
+    internal void ClearDragPreview()
+    {
+        _dragPreviewHeader?.SetDragPreview(false, false);
+        _dragPreviewHeader = null;
+        DropPreviewOverlay.Visibility = Visibility.Collapsed;
+    }
+
+    private static T? FindAncestor<T>(DependencyObject? element) where T : DependencyObject
+    {
+        while (element is not null)
+        {
+            if (element is T match)
+                return match;
+
+            element = element is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D
+                ? System.Windows.Media.VisualTreeHelper.GetParent(element)
+                : LogicalTreeHelper.GetParent(element);
+        }
+
+        return null;
+    }
+
+    private static Point GetCursorDevicePosition(Window hostWindow)
+    {
+        if (GetCursorPos(out var cursorPosition))
+            return new Point(cursorPosition.X, cursorPosition.Y);
+
+        return hostWindow.PointToScreen(Mouse.GetPosition(hostWindow));
+    }
+
+    internal static Point ConvertDeviceToDips(Window hostWindow, Point devicePosition)
+    {
         var presentationSource = PresentationSource.FromVisual(hostWindow);
         return presentationSource?.CompositionTarget is { } compositionTarget
             ? compositionTarget.TransformFromDevice.Transform(devicePosition)
             : devicePosition;
     }
+
+    private static Point GetCursorScreenPosition(Window hostWindow) =>
+        ConvertDeviceToDips(hostWindow, GetCursorDevicePosition(hostWindow));
 
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
