@@ -1,3 +1,24 @@
+## 2026-12-03 — Pointer-tracked Live Tab Drag Engine
+
+### Implemented
+- Added a WPF-only `TabDragSession` that takes over the left-button gesture after the Windows drag threshold, using mouse capture instead of the blocking OLE drag loop for workspace-managed TabStrips.
+- Kept local reorder in the same session and committed the logical reorder only on mouse release.
+- When the pointer leaves the source tab-strip surface, the dragged tab is transferred to a new floating host immediately; the host follows the pointer while preserving the pointer offset inside the tab header.
+- Added live target discovery across registered workspace hosts. Existing tab headers show the insertion marker, and empty tab-strip space shows a strip preview.
+- Made the floating drag host translucent while a valid destination preview is active so the target feedback remains visible beneath it.
+- A valid release commits the move; releasing outside a valid target leaves the tab in its floating host.
+- Escape, lost mouse capture, and source-strip unload trigger rollback.
+- Added reference-counted drag holds so an otherwise-empty floating source host remains alive until rollback/commit. Live drag hosts are not owned by the source host, preventing the source's later auto-close from closing the detached window.
+- Added integration coverage for holding an empty floating source, restoring its tab, and closing it after the hold is released.
+
+### Validation
+- Windows CI run #187 passed Restore, Build, and Test: 40 Core unit tests and 15 WPF integration tests passed; build reported 0 warnings and 0 errors.
+- https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47017249003
+
+### Remaining work
+- Add automatic horizontal scrolling when the pointer approaches tab-strip overflow edges.
+- Manually validate live capture, active/inactive tab dragging, cross-window preview, cancellation, and mixed-DPI monitor transitions in the Windows Demo.
+
 ## 2026-12-03 — RTL Browser Tab Strip Foundation
 
 ### Implemented

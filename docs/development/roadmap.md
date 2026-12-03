@@ -34,13 +34,20 @@
 - [x] Drag threshold and pointer feedback.
 - [x] Reorder and insertion indicator.
 - [x] Cancellation and invalid-drop recovery (no mutation until a valid drop).
+- [x] Pointer-tracked `TabDragSession` for local reorder and live tear-off without the blocking OLE drag loop.
+- [x] Move the floating host with the pointer while the left mouse button remains pressed.
+- [x] Preview valid cross-window insertion targets and commit only on release.
+- [x] Escape/lost-capture rollback, including drags originating from floating hosts.
+- [ ] Auto-scroll tab-strip overflow when dragging near its edges.
 
 ## Phase 5 — Floating windows
 - [x] Tear-off and floating host lifecycle (initial WPF host factory and registry).
 - [x] Re-attach all tabs to primary window when a floating window closes.
 - [x] Cross-window merge by dropping onto an existing tab header.
+- [x] Live cross-window merge preview for tab headers and empty tab-strip space.
 - [ ] Manual validation of chromeless caption hit testing, resize, and window commands.
-- [ ] Multi-monitor and DPI validation.
+- [ ] Manual validation of live drag capture, window movement, merge preview, and Escape rollback.
+- [ ] Multi-monitor and DPI validation, including live drag transitions.
 - [x] Add an explicit per-tab re-attach command.
 - [x] Keep empty floating hosts open after individual tab re-attach.
 - [x] Add initial ChromelessWindow using WPF WindowChrome.
