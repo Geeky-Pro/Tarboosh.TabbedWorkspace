@@ -44,7 +44,7 @@ public sealed class FloatingWindowManagerTests
     }
 
     [Fact]
-    public void ReattachTab_MovesTabToPrimaryAndKeepsEmptyFloatingHostOpen()
+    public void ReattachTab_LastTabMovesToPrimaryAndClosesFloatingHost()
     {
         RunOnStaThread(() =>
         {
@@ -62,14 +62,65 @@ public sealed class FloatingWindowManagerTests
 
             Assert.Same(tab, Assert.Single(primary.TabManager.Tabs));
             Assert.Empty(floatingWorkspace.TabManager.Tabs);
-            Assert.Contains(workspace.Windows, item => item.Id == floatingWorkspace.Id);
-            Assert.True(floatingHost.IsVisible);
-            Assert.Same(floatingHost, manager.GetWindow(floatingWorkspace.Id));
-
-            // The user may close the now-empty window explicitly.
-            floatingHost.Close();
-            Assert.Single(workspace.Windows);
+            Assert.DoesNotContain(workspace.Windows, item => item.Id == floatingWorkspace.Id);
+            Assert.False(floatingHost.IsVisible);
             Assert.Null(manager.GetWindow(floatingWorkspace.Id));
+            Assert.Single(workspace.Windows);
+        });
+    }
+
+
+    [Fact]
+    public void ClosingLastTabAutomaticallyClosesFloatingHost()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspace = new WorkspaceManager();
+            var primary = workspace.CreateWindow("main");
+            var tab = new WorkspaceTab("reports", "Reports", "reports");
+            primary.TabManager.Add(tab);
+            var manager = new FloatingWindowManager(workspace, _ => new Window());
+            manager.RegisterPrimaryWindow(primary.Id, new Window());
+
+            var floatingHost = manager.TearOffTab(primary.Id, tab.Id);
+            var floatingWorkspace = Assert.Single(workspace.Windows, item => item.Id != primary.Id);
+
+            Assert.True(floatingWorkspace.TabManager.Remove(tab.Id));
+
+            Assert.False(floatingHost.IsVisible);
+            Assert.Null(manager.GetWindow(floatingWorkspace.Id));
+            Assert.Single(workspace.Windows);
+            Assert.Empty(primary.TabManager.Tabs);
+        });
+    }
+
+    [Fact]
+    public void ReattachingOneOfMultipleTabsKeepsHostOpenUntilLastTabMoves()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspace = new WorkspaceManager();
+            var primary = workspace.CreateWindow("main");
+            var first = new WorkspaceTab("first", "First", "first");
+            var second = new WorkspaceTab("second", "Second", "second");
+            primary.TabManager.Add(first);
+            primary.TabManager.Add(second, activate: false);
+            var manager = new FloatingWindowManager(workspace, _ => new Window());
+            manager.RegisterPrimaryWindow(primary.Id, new Window());
+
+            var floatingHost = manager.TearOffTab(primary.Id, first.Id);
+            var floatingWorkspace = Assert.Single(workspace.Windows, item => item.Id != primary.Id);
+            Assert.True(workspace.TransferTab(primary.Id, floatingWorkspace.Id, second.Id));
+
+            Assert.True(manager.ReattachTab(floatingWorkspace.Id, first.Id));
+            Assert.True(floatingHost.IsVisible);
+            Assert.Same(second, Assert.Single(floatingWorkspace.TabManager.Tabs));
+
+            Assert.True(manager.ReattachTab(floatingWorkspace.Id, second.Id));
+            Assert.False(floatingHost.IsVisible);
+            Assert.Null(manager.GetWindow(floatingWorkspace.Id));
+            Assert.Single(workspace.Windows);
+            Assert.Equal(2, primary.TabManager.Tabs.Count);
         });
     }
 
