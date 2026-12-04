@@ -8,4 +8,14 @@
     <SolidColorBrush x:Key="Workspace.Muted" Color="#FF777B8C"/>
     <SolidColorBrush x:Key="Workspace.Accent" Color="#FF6B09EA"/>
     <SolidColorBrush x:Key="Workspace.DangerHover" Color="#FFFFE9E9"/>
+    <SolidColorBrush x:Key="Workspace.Focus" Color="#FF6B09EA"/>
+    <SolidColorBrush x:Key="Workspace.Disabled" Color="#FFB8BAC5"/>
+    <SolidColorBrush x:Key="Workspace.Success" Color="#FF16834A"/>
+    <SolidColorBrush x:Key="Workspace.Warning" Color="#FFB76A00"/>
+    <SolidColorBrush x:Key="Workspace.Danger" Color="#FFC62828"/>
+    <CornerRadius x:Key="Workspace.TabCornerRadius">8,8,0,0</CornerRadius>
+    <Thickness x:Key="Workspace.TabHeaderMargin">0,0,4,7</Thickness>
+    <Thickness x:Key="Workspace.TabHeaderPadding">12,8,12,8</Thickness>
+    <sys:Double x:Key="Workspace.TabHeaderMinWidth" xmlns:sys="clr-namespace:System;assembly=mscorlib">110</sys:Double>
+    <sys:Double x:Key="Workspace.TabHeaderMaxWidth" xmlns:sys="clr-namespace:System;assembly=mscorlib">230</sys:Double>
 </ResourceDictionary>
