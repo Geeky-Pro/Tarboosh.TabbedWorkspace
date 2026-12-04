@@ -17,7 +17,7 @@ public static class LocalizationManager
             _ => throw new ArgumentOutOfRangeException(nameof(language))
         };
 
-        var source = new Uri($"pack://application:,,,/Tarboosh.UI;component/Themes/{fileName}", UriKind.Absolute);
+        var source = new Uri($"/Tarboosh.UI;component/Themes/{fileName}", UriKind.Relative);
         var dictionaries = resources.MergedDictionaries;
 
         for (var index = dictionaries.Count - 1; index >= 0; index--)
