@@ -151,6 +151,29 @@ switch (result.Status)
 
 The policies are `AllowMultiple` (default), `ActivateExisting`, and `RejectDuplicate`. Direct `TabManager.Add` is intentionally a local Core operation and does not search other windows for duplicate keys. Transfers into a destination with a duplicate key are rejected under restrictive policies; `ActivateExisting` activates the destination match instead.
 
+## Workspace lifecycle events
+
+Subscribe once to the workspace manager to observe logical tab changes across all registered windows:
+
+```csharp
+workspaceManager.TabOpened += (_, e) =>
+    Log($"Opened {e.Tab.Id} in {e.Window.Id}");
+
+workspaceManager.TabClosed += (_, e) =>
+    Log($"Closed {e.Tab.Id} from {e.Window.Id}");
+
+workspaceManager.TabActivated += (_, e) =>
+    UpdateActiveDocument(e.Window, e.Tab);
+
+workspaceManager.TabOrderChanged += (_, e) =>
+    RefreshTabOrder(e.Window);
+
+workspaceManager.TabTransferred += (_, e) =>
+    Log($"Moved {e.Tab.Id} from {e.SourceWindow.Id} to {e.DestinationWindow.Id}");
+```
+
+The manager also exposes `WindowAdded`, `WindowRemoved`, and `ActiveWindowChanged`. Per-window event forwarding is detached when a logical window is removed, including after a workspace-wide close.
+
 ## Active-tab removal and atomic close
 
 Set `TabManager.ActiveTabRemovalBehavior` to `Next` (default), `Previous`, `First`, `MostRecentlyUsed`, or `None`.
