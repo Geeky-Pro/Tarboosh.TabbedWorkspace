@@ -5,6 +5,8 @@ namespace Tarboosh.TabbedWorkspace;
 /// </summary>
 public sealed class WorkspaceWindow
 {
+    private WorkspaceWindowPlacement? _placement;
+
     internal WorkspaceWindow(string id)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
@@ -19,7 +21,19 @@ public sealed class WorkspaceWindow
     public TabManager TabManager { get; }
 
     /// <summary>Optional normal/maximized placement metadata; it contains no WPF window reference.</summary>
-    public WorkspaceWindowPlacement? Placement { get; set; }
+    public WorkspaceWindowPlacement? Placement
+    {
+        get => _placement;
+        set
+        {
+            if (_placement == value)
+                return;
+            _placement = value;
+            PlacementChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    public event EventHandler? PlacementChanged;
 
     public override string ToString() => Id;
 }
