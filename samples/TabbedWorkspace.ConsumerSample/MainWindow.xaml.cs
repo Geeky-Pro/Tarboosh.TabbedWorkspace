@@ -2,10 +2,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using Tarboosh.TabbedWorkspace.Models;
+using Tarboosh.UI;
 
 namespace TabbedWorkspace.ConsumerSample;
 
-public partial class MainWindow : Window
+public partial class MainWindow : ChromelessWindow
 {
     private readonly MainWindowViewModel _viewModel;
 
@@ -17,7 +18,6 @@ public partial class MainWindow : Window
         Workspace.ConfirmUnsavedChangesAsync = ConfirmUnsavedChangesAsync;
     }
 
-    private void AddDocument_Click(object sender, RoutedEventArgs e) => _viewModel.AddDocument();
     private void Workspace_NewTabRequested(object? sender, System.EventArgs e) => _viewModel.AddDocument();
 
     private ValueTask<bool> ConfirmUnsavedChangesAsync(WorkspaceTab tab, CancellationToken cancellationToken)
