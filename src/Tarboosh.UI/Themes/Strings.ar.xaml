@@ -1,0 +1,15 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <sys:String x:Key="Workspace.String.TabClose" xmlns:sys="clr-namespace:System;assembly=mscorlib">إغلاق التبويبة</sys:String>
+    <sys:String x:Key="Workspace.String.TabNew" xmlns:sys="clr-namespace:System;assembly=mscorlib">تبويبة جديدة</sys:String>
+    <sys:String x:Key="Workspace.String.TabAll" xmlns:sys="clr-namespace:System;assembly=mscorlib">كل التبويبات</sys:String>
+    <sys:String x:Key="Workspace.String.TabActivate" xmlns:sys="clr-namespace:System;assembly=mscorlib">تنشيط</sys:String>
+    <sys:String x:Key="Workspace.String.TabPin" xmlns:sys="clr-namespace:System;assembly=mscorlib">تثبيت التبويبة</sys:String>
+    <sys:String x:Key="Workspace.String.TabUnpin" xmlns:sys="clr-namespace:System;assembly=mscorlib">إلغاء تثبيت التبويبة</sys:String>
+    <sys:String x:Key="Workspace.String.TabMoveToMain" xmlns:sys="clr-namespace:System;assembly=mscorlib">نقل إلى النافذة الرئيسية</sys:String>
+    <sys:String x:Key="Workspace.String.WindowClose" xmlns:sys="clr-namespace:System;assembly=mscorlib">إغلاق</sys:String>
+    <sys:String x:Key="Workspace.String.WindowMaximizeRestore" xmlns:sys="clr-namespace:System;assembly=mscorlib">تكبير أو استعادة النافذة</sys:String>
+    <sys:String x:Key="Workspace.String.WindowMinimize" xmlns:sys="clr-namespace:System;assembly=mscorlib">تصغير النافذة</sys:String>
+    <sys:String x:Key="Workspace.String.ContentLoading" xmlns:sys="clr-namespace:System;assembly=mscorlib">جارٍ التحميل…</sys:String>
+    <sys:String x:Key="Workspace.String.ContentError" xmlns:sys="clr-namespace:System;assembly=mscorlib">تعذر تحميل محتوى هذه التبويبة.</sys:String>
+    <sys:String x:Key="Workspace.String.ContentEmpty" xmlns:sys="clr-namespace:System;assembly=mscorlib">لا توجد تبويبة محددة.</sys:String>
+</ResourceDictionary>
