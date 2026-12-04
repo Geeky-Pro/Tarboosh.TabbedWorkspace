@@ -54,7 +54,7 @@ public sealed class TabbedWorkspaceControlTests
             manager.Add(first);
             manager.Add(second, activate: false);
 
-            var workspace = new TabbedWorkspace { Manager = manager };
+            var workspace = new TabbedWorkspaceControl { Manager = manager };
             workspace.SelectedItem = second;
 
             Assert.Same(second, manager.ActiveTab);
