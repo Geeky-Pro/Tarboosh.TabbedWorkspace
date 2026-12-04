@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
 using Tarboosh.UI.Adapters;
@@ -62,6 +63,39 @@ public partial class TabbedWorkspace : UserControl
             typeof(TabManager),
             typeof(TabbedWorkspace),
             new FrameworkPropertyMetadata(null, OnManagerChanged));
+
+    /// <summary>Optional command invoked by the new-tab button and Ctrl+T; parameter is the TabManager.</summary>
+    public ICommand? NewTabCommand
+    {
+        get => (ICommand?)GetValue(NewTabCommandProperty);
+        set => SetValue(NewTabCommandProperty, value);
+    }
+
+    public static readonly DependencyProperty NewTabCommandProperty =
+        DependencyProperty.Register(nameof(NewTabCommand), typeof(ICommand), typeof(TabbedWorkspace),
+            new PropertyMetadata(null, OnNewTabCommandChanged));
+
+    /// <summary>Optional command invoked when the user reopens a recently closed tab; parameter is the TabManager.</summary>
+    public ICommand? ReopenLastClosedCommand
+    {
+        get => (ICommand?)GetValue(ReopenLastClosedCommandProperty);
+        set => SetValue(ReopenLastClosedCommandProperty, value);
+    }
+
+    public static readonly DependencyProperty ReopenLastClosedCommandProperty =
+        DependencyProperty.Register(nameof(ReopenLastClosedCommand), typeof(ICommand), typeof(TabbedWorkspace),
+            new PropertyMetadata(null, OnReopenLastClosedCommandChanged));
+
+    /// <summary>Optional command for the close-all-tabs action; parameter is the TabManager.</summary>
+    public ICommand? CloseAllTabsCommand
+    {
+        get => (ICommand?)GetValue(CloseAllTabsCommandProperty);
+        set => SetValue(CloseAllTabsCommandProperty, value);
+    }
+
+    public static readonly DependencyProperty CloseAllTabsCommandProperty =
+        DependencyProperty.Register(nameof(CloseAllTabsCommand), typeof(ICommand), typeof(TabbedWorkspace),
+            new PropertyMetadata(null, OnCloseAllTabsCommandChanged));
 
     /// <summary>Consumer-owned observable collection adapted into the Core tab manager.</summary>
     public IEnumerable? ItemsSource
@@ -322,6 +356,19 @@ public partial class TabbedWorkspace : UserControl
     /// <summary>Closes a tab through the Core close guard and mirrors a successful close to ItemsSource.</summary>
     public ValueTask<bool> CloseTabAsync(string tabId, CancellationToken cancellationToken = default) =>
         Manager.CloseAsync(tabId, ConfirmUnsavedChangesAsync, cancellationToken);
+
+    /// <summary>Closes every tab through the workspace close guards without partially mutating the collection.</summary>
+    public ValueTask<bool> CloseAllTabsAsync(CancellationToken cancellationToken = default) =>
+        Manager.CloseAllAsync(ConfirmUnsavedChangesAsync, cancellationToken);
+
+    private static void OnNewTabCommandChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e) =>
+        ((TabbedWorkspace)dependencyObject).PART_TabStrip.NewTabCommand = e.NewValue as ICommand;
+
+    private static void OnReopenLastClosedCommandChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e) =>
+        ((TabbedWorkspace)dependencyObject).PART_TabStrip.ReopenLastClosedCommand = e.NewValue as ICommand;
+
+    private static void OnCloseAllTabsCommandChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e) =>
+        ((TabbedWorkspace)dependencyObject).PART_TabStrip.CloseAllTabsCommand = e.NewValue as ICommand;
 
     private static void OnConfirmUnsavedChangesAsyncChanged(
         DependencyObject dependencyObject,
