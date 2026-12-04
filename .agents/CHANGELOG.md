@@ -10,7 +10,8 @@
 ### Validation
 - Windows CI run #47249625030 passed Restore, Build, and Test: 40 Core unit tests and 26 WPF integration tests; 0 build warnings and 0 errors.
 - https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47249625030
-- A follow-up integration test specifically covering template/selector/style propagation is running in the latest CI.
+- Follow-up Windows CI run #47249968151 passed with 40 Core unit tests and 27 WPF integration tests; build reported 0 warnings and 0 errors.
+- https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47249968151
 
 ## 2026-12-04 — Consumer ItemsSource Adapter Foundation
 
