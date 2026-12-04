@@ -66,3 +66,7 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 1. Validate the consumer sample with Windows CI and address any compile/runtime issues.
 2. Harden resolver cancellation and stale-completion behavior with deterministic delayed-resolution tests, including cross-window transfer and dispatcher/lifetime edge cases.
 3. Continue refining the public API with tests before freezing NuGet compatibility.
+
+- The consumer sample now composes a shared `WorkspaceManager` and `FloatingWindowManager`, registers its primary chromeless host, and supplies `WorkspaceWindowId` plus the shared floating manager to the public `TabbedWorkspace` control. This enables the existing pointer-tracked `TabDragSession` path in the consumer sample rather than falling back to the non-workspace legacy drag path.
+- Floating sample windows are created as chromeless hosts containing the public `TabbedWorkspace` control, using the transferred tab's retained `WorkspaceTab.State` for content. The primary consumer collection remains the source of truth for its host; the floating host deliberately does not attach a second ItemsSource bridge to the same logical tabs.
+- The sample wiring is committed and its Windows CI validation is pending; manual interaction validation on the owner's machine is still required before calling drag/tear-off behavior fully verified in the consumer sample.
