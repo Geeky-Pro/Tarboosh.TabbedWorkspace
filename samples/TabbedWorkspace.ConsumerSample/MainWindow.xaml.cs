@@ -51,7 +51,7 @@ public partial class MainWindow : ChromelessWindow
             FlowDirection = FlowDirection.RightToLeft
         };
 
-        var workspace = new TabbedWorkspace
+        var workspace = new Tarboosh.UI.Controls.TabbedWorkspace
         {
             Manager = workspaceWindow.TabManager,
             WorkspaceWindowId = workspaceWindow.Id,
