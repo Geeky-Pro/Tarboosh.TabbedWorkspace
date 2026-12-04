@@ -224,6 +224,111 @@ public sealed class TabManagerTests
         Assert.Same(normal, manager.Tabs[2]);
     }
 
+    [Fact]
+    public void ActiveTabRemovalBehavior_PreviousSelectsPreviousThenFallsForward()
+    {
+        var manager = new TabManager
+        {
+            ActiveTabRemovalBehavior = ActiveTabRemovalBehavior.Previous
+        };
+        var first = CreateTab("first");
+        var second = CreateTab("second");
+        var third = CreateTab("third");
+        manager.Add(first);
+        manager.Add(second);
+        manager.Add(third);
+
+        Assert.True(manager.Remove("third"));
+        Assert.Same(second, manager.ActiveTab);
+        Assert.True(manager.Remove("second"));
+        Assert.Same(first, manager.ActiveTab);
+        Assert.True(manager.Remove("first"));
+        Assert.Null(manager.ActiveTab);
+    }
+
+    [Fact]
+    public void ActiveTabRemovalBehavior_FirstAndNoneAreRespected()
+    {
+        var firstManager = new TabManager { ActiveTabRemovalBehavior = ActiveTabRemovalBehavior.First };
+        var first = CreateTab("first");
+        var second = CreateTab("second");
+        firstManager.Add(first);
+        firstManager.Add(second);
+        Assert.True(firstManager.Remove(second.Id));
+        Assert.Same(first, firstManager.ActiveTab);
+
+        var noneManager = new TabManager { ActiveTabRemovalBehavior = ActiveTabRemovalBehavior.None };
+        noneManager.Add(CreateTab("one"));
+        noneManager.Add(CreateTab("two"));
+        Assert.True(noneManager.Remove("two"));
+        Assert.Null(noneManager.ActiveTab);
+    }
+
+    [Fact]
+    public void ActiveTabRemovalBehavior_MostRecentlyUsedSelectsLastActivatedRemainingTab()
+    {
+        var manager = new TabManager
+        {
+            ActiveTabRemovalBehavior = ActiveTabRemovalBehavior.MostRecentlyUsed
+        };
+        var first = CreateTab("first");
+        var second = CreateTab("second");
+        var third = CreateTab("third");
+        manager.Add(first);
+        manager.Add(second, activate: false);
+        manager.Add(third, activate: false);
+        manager.Activate(second.Id);
+        manager.Activate(first.Id);
+
+        Assert.True(manager.Remove(first.Id));
+        Assert.Same(second, manager.ActiveTab);
+    }
+
+    [Fact]
+    public async Task CloseAllAsync_RequiresEveryDirtyGuardBeforeRemovingAnyTab()
+    {
+        var manager = new TabManager();
+        var clean = CreateTab("clean");
+        var dirty = CreateTab("dirty");
+        dirty.HasUnsavedChanges = true;
+        manager.Add(clean);
+        manager.Add(dirty, activate: false);
+
+        var declined = await manager.CloseAllAsync((tab, _) =>
+            ValueTask.FromResult(!ReferenceEquals(tab, dirty)));
+
+        Assert.False(declined);
+        Assert.Equal(2, manager.Tabs.Count);
+        Assert.Same(clean, manager.Tabs[0]);
+        Assert.Same(dirty, manager.Tabs[1]);
+
+        var accepted = await manager.CloseAllAsync((_, _) => ValueTask.FromResult(true));
+        Assert.True(accepted);
+        Assert.Empty(manager.Tabs);
+        Assert.Null(manager.ActiveTab);
+        Assert.False(dirty.HasUnsavedChanges);
+        Assert.Equal(2, manager.RecentlyClosedTabs.Count);
+    }
+
+    [Fact]
+    public async Task CloseAllAsync_RevalidatesCollectionAfterGuardAwaits()
+    {
+        var manager = new TabManager();
+        var dirty = CreateTab("dirty");
+        dirty.HasUnsavedChanges = true;
+        manager.Add(dirty);
+
+        var closed = await manager.CloseAllAsync((_, _) =>
+        {
+            manager.Add(CreateTab("added-during-confirmation"));
+            return ValueTask.FromResult(true);
+        });
+
+        Assert.False(closed);
+        Assert.Equal(2, manager.Tabs.Count);
+        Assert.Contains(dirty, manager.Tabs);
+    }
+
     private static WorkspaceTab CreateTab(string id) => new(id, id, $"demo.{id}");
     [Fact]
     public async Task CloseAsync_ClosesCleanTabWithoutConfirmation()
