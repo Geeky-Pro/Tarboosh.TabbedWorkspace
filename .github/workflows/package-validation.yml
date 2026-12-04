@@ -76,6 +76,18 @@ jobs:
             $archive.Dispose()
           }
 
+      - name: Create local NuGet feed
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "artifacts/local-feed" | Out-Null
+          Copy-Item "artifacts/*.nupkg" "artifacts/local-feed/"
+
+      - name: Restore package-reference consumer sample
+        run: dotnet restore samples/TabbedWorkspace.PackageConsumerSample/TabbedWorkspace.PackageConsumerSample.csproj --source artifacts/local-feed
+
+      - name: Build package-reference consumer sample
+        run: dotnet build samples/TabbedWorkspace.PackageConsumerSample/TabbedWorkspace.PackageConsumerSample.csproj --configuration Release --no-restore
+
       - name: Upload preview packages
         uses: actions/upload-artifact@v4
         with:
