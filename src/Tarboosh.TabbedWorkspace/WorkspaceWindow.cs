@@ -18,5 +18,8 @@ public sealed class WorkspaceWindow
     /// <summary>Tabs and active-tab state owned by this logical window.</summary>
     public TabManager TabManager { get; }
 
+    /// <summary>Optional normal/maximized placement metadata; it contains no WPF window reference.</summary>
+    public WorkspaceWindowPlacement? Placement { get; set; }
+
     public override string ToString() => Id;
 }
