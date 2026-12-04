@@ -71,22 +71,22 @@ public partial class TabbedWorkspace : UserControl
     /// <summary>Template used to present the active tab's State object.</summary>
     public DataTemplate? ActiveContentTemplate
     {
-        get => (DataTemplate?)GetValue(ActiveActiveContentTemplateProperty);
-        set => SetValue(ActiveActiveContentTemplateProperty, value);
+        get => (DataTemplate?)GetValue(ActiveContentTemplateProperty);
+        set => SetValue(ActiveContentTemplateProperty, value);
     }
 
-    public static readonly DependencyProperty ActiveActiveContentTemplateProperty =
+    public static readonly DependencyProperty ActiveContentTemplateProperty =
         DependencyProperty.Register(nameof(ActiveContentTemplate), typeof(DataTemplate), typeof(TabbedWorkspace));
 
     /// <summary>Selector used to choose a template for the active tab's State object.</summary>
-    public DataTemplateSelector? ActiveActiveContentTemplateSelector
+    public DataTemplateSelector? ActiveContentTemplateSelector
     {
-        get => (DataTemplateSelector?)GetValue(ActiveActiveActiveContentTemplateSelectorProperty);
-        set => SetValue(ActiveActiveActiveContentTemplateSelectorProperty, value);
+        get => (DataTemplateSelector?)GetValue(ActiveContentTemplateSelectorProperty);
+        set => SetValue(ActiveContentTemplateSelectorProperty, value);
     }
 
-    public static readonly DependencyProperty ActiveActiveActiveContentTemplateSelectorProperty =
-        DependencyProperty.Register(nameof(ActiveActiveContentTemplateSelector), typeof(DataTemplateSelector), typeof(TabbedWorkspace));
+    public static readonly DependencyProperty ActiveContentTemplateSelectorProperty =
+        DependencyProperty.Register(nameof(ActiveContentTemplateSelector), typeof(DataTemplateSelector), typeof(TabbedWorkspace));
 
     public string? WorkspaceWindowId
     {
