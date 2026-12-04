@@ -345,22 +345,26 @@ public partial class TabHeader : UserControl
     private ContextMenu BuildContextMenu()
     {
         var menu = new ContextMenu();
-        var activate = new MenuItem { Header = "Activate" };
+        var activate = new MenuItem();
+        activate.SetResourceReference(MenuItem.HeaderProperty, "Workspace.String.TabActivate");
         activate.Click += (_, _) => ActivateRequested?.Invoke(this, new RoutedEventArgs());
-        var pin = new MenuItem { Header = "Pin tab" };
+        var pin = new MenuItem();
+        pin.SetResourceReference(MenuItem.HeaderProperty, "Workspace.String.TabPin");
         pin.Click += (_, _) =>
         {
             if (Tab is { } tab)
                 Manager?.SetPinned(tab.Id, !tab.IsPinned);
             RefreshContextMenu();
         };
-        _moveToPrimaryMenuItem = new MenuItem { Header = "Move to main window" };
+        _moveToPrimaryMenuItem = new MenuItem();
+        _moveToPrimaryMenuItem.SetResourceReference(MenuItem.HeaderProperty, "Workspace.String.TabMoveToMain");
         _moveToPrimaryMenuItem.Click += (_, _) =>
         {
             if (Tab is { } tab && !string.IsNullOrWhiteSpace(WorkspaceWindowId))
                 FloatingWindowManager?.ReattachTab(WorkspaceWindowId, tab.Id);
         };
-        _closeMenuItem = new MenuItem { Header = "Close tab" };
+        _closeMenuItem = new MenuItem();
+        _closeMenuItem.SetResourceReference(MenuItem.HeaderProperty, "Workspace.String.TabClose");
         _closeMenuItem.Click += (_, _) => Close_Click(this, new RoutedEventArgs());
         _moveToPrimarySeparator = new Separator();
         menu.Items.Add(activate);
@@ -375,7 +379,8 @@ public partial class TabHeader : UserControl
     {
         if (ContextMenu?.Items.Count >= 5 && ContextMenu.Items[1] is MenuItem pin && Tab is { } tab)
         {
-            pin.Header = tab.IsPinned ? "Unpin tab" : "Pin tab";
+            pin.SetResourceReference(MenuItem.HeaderProperty,
+                tab.IsPinned ? "Workspace.String.TabUnpin" : "Workspace.String.TabPin");
             _closeMenuItem!.IsEnabled = tab.CanClose;
 
             var canReattach = FloatingWindowManager is not null &&
