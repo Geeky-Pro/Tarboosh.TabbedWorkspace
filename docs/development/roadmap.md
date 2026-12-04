@@ -41,9 +41,9 @@
 - [x] Add runtime theme and localization tests.
 
 ## Phase 4 — Workspace lifecycle
-- [ ] Add workspace-wide TabKey uniqueness and configurable duplicate policies.
-- [ ] Add configurable active-tab removal behavior.
-- [ ] Add two-phase close orchestration for window/workspace shutdown.
+- [x] Add logical TabKey identity and workspace-level duplicate policies (`AllowMultiple`, `ActivateExisting`, `RejectDuplicate`).
+- [x] Add configurable active-tab removal behavior (`Next`, `Previous`, `First`, `MostRecentlyUsed`, `None`).
+- [x] Add two-phase close orchestration for tab-manager, window, and workspace shutdown.
 - [ ] Add lifecycle commands/events, badges, and diagnostics hooks.
 - [ ] Add regression tests for cancellation, reentrancy, and callback failures.
 
