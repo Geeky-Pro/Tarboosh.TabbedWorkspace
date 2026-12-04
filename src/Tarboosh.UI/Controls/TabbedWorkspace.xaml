@@ -1,0 +1,26 @@
+<UserControl x:Class="Tarboosh.UI.Controls.TabbedWorkspace"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:Tarboosh.UI.Controls">
+    <Grid Background="{DynamicResource Workspace.Surface}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <controls:TabStrip x:Name="PART_TabStrip"
+            Grid.Row="0"
+            Manager="{Binding Manager, RelativeSource={RelativeSource AncestorType={x:Type controls:TabbedWorkspace}}}"
+            WorkspaceWindowId="{Binding WorkspaceWindowId, RelativeSource={RelativeSource AncestorType={x:Type controls:TabbedWorkspace}}}"
+            FloatingWindowManager="{Binding FloatingWindowManager, RelativeSource={RelativeSource AncestorType={x:Type controls:TabbedWorkspace}}}"
+            EnableTearOff="{Binding EnableTearOff, RelativeSource={RelativeSource AncestorType={x:Type controls:TabbedWorkspace}}}"
+            EnableWindowShortcuts="{Binding EnableWindowShortcuts, RelativeSource={RelativeSource AncestorType={x:Type controls:TabbedWorkspace}}}"
+            NewTabRequested="TabStrip_NewTabRequested"
+            TabActivated="TabStrip_TabActivated"
+            CloseFailed="TabStrip_CloseFailed"/>
+        <ContentPresenter x:Name="PART_ContentPresenter"
+            Grid.Row="1"
+            Content="{Binding SelectedContent, RelativeSource={RelativeSource AncestorType={x:Type controls:TabbedWorkspace}}}"
+            ContentTemplate="{Binding ContentTemplate, RelativeSource={RelativeSource AncestorType={x:Type controls:TabbedWorkspace}}}"
+            ContentTemplateSelector="{Binding ContentTemplateSelector, RelativeSource={RelativeSource AncestorType={x:Type controls:TabbedWorkspace}}}"/>
+    </Grid>
+</UserControl>
