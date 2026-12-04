@@ -117,13 +117,52 @@ The control composes the existing `TabStrip`; it does not duplicate Core lifecyc
 
 Tear-off is enabled only when the host supplies both a workspace window ID and the shared `FloatingWindowManager`. The manager must be shared by participating WPF hosts.
 
+## Themes, design tokens, and localization
+
+Apply a built-in theme and a language dictionary independently to application resources:
+
+```csharp
+using Tarboosh.UI;
+
+ThemeManager.ApplyTheme(Application.Current.Resources, WorkspaceTheme.System);
+LocalizationManager.ApplyLanguage(Application.Current.Resources, WorkspaceLanguage.Arabic);
+```
+
+Available theme modes are `Light`, `Dark`, `System`, and `HighContrast`. System mode honors Windows High Contrast and otherwise follows the system window appearance. To override selected tokens while retaining a built-in base:
+
+```csharp
+var customTokens = new ResourceDictionary
+{
+    ["Workspace.Accent"] = new SolidColorBrush(Color.FromRgb(0x6B, 0x09, 0xEA)),
+    ["Workspace.TabCornerRadius"] = new CornerRadius(10, 10, 0, 0)
+};
+ThemeManager.ApplyCustomTheme(
+    Application.Current.Resources,
+    customTokens,
+    WorkspaceTheme.Light);
+```
+
+Published token families currently include:
+
+| Token | Purpose |
+|---|---|
+| `Workspace.Surface`, `TabSurface`, `TabHover`, `TabActive` | Workspace and tab surfaces |
+| `Workspace.Border`, `Foreground`, `Muted` | Borders and text |
+| `Workspace.Accent`, `Focus`, `Disabled` | Interaction and focus states |
+| `Workspace.Success`, `Warning`, `Danger`, `DangerHover` | Semantic status colors |
+| `Workspace.TabCornerRadius`, `TabHeaderMargin`, `TabHeaderPadding` | Tab geometry |
+| `Workspace.TabHeaderMinWidth`, `TabHeaderMaxWidth` | Header sizing |
+
+Built-in strings are available in English and Arabic through `WorkspaceLanguage.English` and `WorkspaceLanguage.Arabic`. Language switching updates DynamicResource-based labels and context-menu commands. The host controls layout direction separately; set `FlowDirection="RightToLeft"` for Arabic layouts. Application-specific date/number formatting and translations remain the consumer's responsibility.
+
 ## Current prototype boundaries
 
 This remains an evolving public API before the first stable NuGet release:
 
-- The active content template receives `WorkspaceTab.State`; a separate asynchronous `ContentKey` resolver and per-host view lifetime contract are not implemented.
-- The optional `TabbedWindow` façade and a full standalone MVVM consumer sample are not implemented.
-- Public API names may evolve before the first stable release.
+- The asynchronous `IWorkspaceContentResolver`, explicit consumer/host ownership, and per-host cache contract are implemented; see the section below.
+- A standalone MVVM consumer sample is available, but it still uses project references until NuGet packages are produced.
+- The optional `TabbedWindow` façade and final stable public API review remain outstanding.
+- Public API names may evolve before the first stable NuGet release.
 
 See [the public API specification](../specifications/product-requirements-and-public-api.md) and [ADR-0004](../architecture/decisions/0004-public-api-composition-and-mvvm.md).
 
