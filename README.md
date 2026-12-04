@@ -2,7 +2,7 @@
 
 A custom, modern browser-style tabbed workspace engine for WPF applications.
 
-**Status: Early development — Core, browser-style UI, and initial floating-window lifecycle are implemented.** APIs may evolve until the first stable release.
+**Status: Early development — Core, browser-style UI, floating-window lifecycle, and the first embeddable `TabbedWorkspace` control prototype are implemented.** The consumer `ItemsSource` adapter and stable MVVM API are still in progress; APIs may evolve until the first stable release.
 
 ## Product direction
 - Horizontal browser-style tabs; vertical tabs are out of scope.
@@ -25,7 +25,9 @@ IDE-style docking panels and split-pane layouts are intentionally out of scope.
 ## Implemented so far
 - Framework-independent `WorkspaceTab`, `TabManager`, `WorkspaceWindow`, and `WorkspaceManager`.
 - Cross-window logical tab transfer that preserves tab instance and state.
-- Reusable WPF `TabStrip` and `TabHeader` controls.
+- Reusable WPF `TabStrip`, `TabHeader`, and the initial embeddable `TabbedWorkspace` composition control.
+- `TabbedWorkspace` dependency properties for `Manager`, two-way `SelectedItem`/`SelectedIndex`, read-only `SelectedContent`, and active content templates/selectors.
+- Initial STA integration tests for selection synchronization, including selected-index updates after tab reorder.
 - Light and Dark themes with runtime switching.
 - Active/hover states, pinned and unsaved-change indicators.
 - Per-tab Activate, Pin/Unpin, and Close context menu.
@@ -78,7 +80,7 @@ dotnet run --project src/Tarboosh.TabbedWorkspace.Demo
 5. Protect tabs with explicit close guards and host confirmation for unsaved changes.
 6. Implement floating-window workflows after core tab lifecycle stability.
 
-See docs/architecture/overview.md, docs/architecture/decisions/0001-project-scope-and-architecture.md, and docs/architecture/decisions/0002-floating-window-host-lifecycle.md.
+Embedding guide: [docs/guides/embedding-tabbed-workspace.md](docs/guides/embedding-tabbed-workspace.md). See docs/architecture/overview.md, docs/architecture/decisions/0001-project-scope-and-architecture.md, and docs/architecture/decisions/0002-floating-window-host-lifecycle.md.
 
 ## Roadmap
 - [x] Repository and solution foundation
