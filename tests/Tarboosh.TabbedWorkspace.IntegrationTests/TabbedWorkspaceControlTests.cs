@@ -37,6 +37,9 @@ public sealed class TabbedWorkspaceControlTests
             Assert.Same(first, workspace.SelectedItem);
             Assert.Equal(0, workspace.SelectedIndex);
             Assert.Same(firstState, workspace.SelectedContent);
+
+            Assert.True(manager.Move(first.Id, 1));
+            Assert.Equal(1, workspace.SelectedIndex);
         });
     }
 
