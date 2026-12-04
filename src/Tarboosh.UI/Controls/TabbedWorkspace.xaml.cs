@@ -136,10 +136,12 @@ public partial class TabbedWorkspace : UserControl
         var control = (TabbedWorkspace)dependencyObject;
         if (e.OldValue is TabManager oldManager)
             oldManager.ActiveTabChanged -= control.Manager_ActiveTabChanged;
+            oldManager.TabOrderChanged -= control.Manager_TabOrderChanged;
 
         if (e.NewValue is TabManager newManager)
         {
             newManager.ActiveTabChanged += control.Manager_ActiveTabChanged;
+            newManager.TabOrderChanged += control.Manager_TabOrderChanged;
             control.SynchronizeSelection(newManager.ActiveTab);
         }
         else
@@ -183,6 +185,9 @@ public partial class TabbedWorkspace : UserControl
 
     private void Manager_ActiveTabChanged(object? sender, WorkspaceTab? activeTab) =>
         SynchronizeSelection(activeTab);
+
+    private void Manager_TabOrderChanged(object? sender, EventArgs e) =>
+        SynchronizeSelection(Manager.ActiveTab);
 
     private static int GetTabIndex(TabManager manager, WorkspaceTab tab)
     {
