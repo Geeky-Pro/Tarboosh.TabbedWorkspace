@@ -474,3 +474,19 @@ For each future implementation task, add date, changed files/features, decisions
 
 ### Validation
 - Windows CI run #352 passed Restore, Build, and Test for commit `e0e7b6123d4be5a144a1bf72b4f9fc89226b5e9e`: 53 Core tests and 38 WPF integration tests passed, with 0 build warnings and 0 errors. See https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47267329516.
+
+
+## 2026-12-04 — Versioned Layout Persistence and Window Placement
+
+### Added
+- Added Core layout DTOs and schema v1 serializer/validator for logical windows, active selection, tab instance IDs, TabKeys, ContentKeys, titles, pinned/closable state, and optional window placement.
+- Added restore with an optional consumer tab factory so applications can rehydrate their own state; `WorkspaceTab.State`, business data, and WPF visuals are never serialized.
+- Added `WorkspaceLayoutFileStore` with same-directory temporary writes, previous-layout `.bak` copy, structured load status, and recovery from a valid backup when the primary file is missing or malformed.
+- Added `WorkspaceWindowPlacementTracker` and integrated it with primary/floating hosts to capture and restore DIP bounds and maximized state, with an off-screen fallback to the primary work area.
+- Added Core round-trip/schema/backup recovery tests and WPF placement restore/tracking tests.
+
+### Remaining
+- Debounced autosave, schema migration handlers, missing-content resolver placeholders, and full mixed-DPI/multi-monitor manual validation remain open.
+
+### Validation
+- Windows CI run #375 passed Restore, Build, and Test for commit `92a003008452c2fac711e471ea56724977907f12`: 58 Core tests and 40 WPF integration tests, 0 build warnings and 0 errors. See https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47268412417.
