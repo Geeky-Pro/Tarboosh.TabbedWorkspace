@@ -490,3 +490,15 @@ For each future implementation task, add date, changed files/features, decisions
 
 ### Validation
 - Windows CI run #375 passed Restore, Build, and Test for commit `92a003008452c2fac711e471ea56724977907f12`: 58 Core tests and 40 WPF integration tests, 0 build warnings and 0 errors. See https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47268412417.
+
+
+## 2026-12-04 — Debounced Layout Autosave
+
+### Added
+- Added `WorkspaceLayoutAutoSave` to observe window add/remove/activation, tab add/remove/activation/order, tab title/pinned/closable metadata, and WPF window placement changes.
+- Added configurable debounce delay, immutable JSON snapshot capture on the mutation thread, background atomic persistence, `FlushAsync`, async disposal/cancellation, and `Saved`/`SaveFailed` events.
+- Hardened backup preservation: saving while the primary layout is malformed or uses an unsupported schema no longer overwrites the last known-good `.bak` file.
+- Added tests for debounced coalescing, explicit flush, cancellation on disposal, tab metadata updates, and preserving a valid backup when the primary is corrupt.
+
+### Validation
+- Windows CI run #391 passed Restore, Build, and Test for commit `50d613c3071eb6fd78aef660bf54b865c920e627`: 60 Core tests and 40 WPF integration tests, 0 build warnings and 0 errors. See https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47269140331.
