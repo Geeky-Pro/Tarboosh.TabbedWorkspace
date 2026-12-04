@@ -434,4 +434,4 @@ For each future implementation task, add date, changed files/features, decisions
 
 ### Validation
 - Added an integration test for the single-tab floating-host decision, including primary-window and multi-tab exclusions.
-- Windows build, WPF integration tests, and manual pointer-drag validation are pending.
+- Windows GitHub Actions run #295 passed Restore, Build, and Test for commit `9a15d1f7beb511407c761fa4fbdc98f2f8e110ae`; see https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47263542351. The owner still needs to manually validate whole-window pointer movement and the single-add UI behavior in the running sample.
