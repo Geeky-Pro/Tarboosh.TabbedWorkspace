@@ -9,7 +9,7 @@ namespace Tarboosh.TabbedWorkspace;
 public sealed class WorkspaceManager
 {
     private readonly List<WorkspaceWindow> _windows = [];
-    private readonly Dictionary<WorkspaceWindow, WindowSubscriptions> _windowSubscriptions = [];
+    private readonly Dictionary<WorkspaceWindow, WindowSubscriptions> _windowSubscriptions = new();
 
     public IReadOnlyList<WorkspaceWindow> Windows => _windows;
     public WorkspaceWindow? ActiveWindow { get; private set; }
