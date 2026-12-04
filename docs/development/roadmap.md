@@ -45,7 +45,8 @@
 - [x] Add configurable active-tab removal behavior (`Next`, `Previous`, `First`, `MostRecentlyUsed`, `None`).
 - [x] Add two-phase close orchestration for tab-manager, window, and workspace shutdown.
 - [x] Add workspace-wide tab opened/closed/activated/order and transfer events with window-scoped event forwarding.
-- [ ] Add ICommand integration, badges, and diagnostics hooks.
+- [x] Add `ICommand` hooks for New Tab, Reopen Last Closed, and Close All Tabs on the public WPF control.
+- [ ] Add tab badges/progress indicators and diagnostics hooks.
 - [ ] Add regression tests for cancellation, reentrancy, and callback failures.
 
 ## Phase 5 — Persistence
