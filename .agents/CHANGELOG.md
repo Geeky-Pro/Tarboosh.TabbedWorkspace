@@ -537,3 +537,9 @@ For each future implementation task, add date, changed files/features, decisions
 
 ### Validation
 - NuGet package validation run #14 passed for commit `85b0ddde53b1d0ff2e5f31a6cfa44141f311765a`: 63 Core tests, 42 WPF integration tests, 0 build warnings/errors; both `.nupkg` and `.snupkg` packages were created and metadata checks passed. See https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47270779805.
+
+
+### Package-reference consumer smoke test follow-up
+- Added `samples/TabbedWorkspace.PackageConsumerSample`, intentionally outside the solution so normal project-reference development builds do not require published packages.
+- Extended the Windows pack workflow to create a local feed from the freshly packed `.nupkg` files, restore the sample using only that feed, and build the sample against the actual NuGet package contents.
+- Latest NuGet package validation run #41 passed the local-feed restore and package-reference consumer build for commit `3d437acdc484f96d330b0f5a732af4ca5c67269a`: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47271364777.
