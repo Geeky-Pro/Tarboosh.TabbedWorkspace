@@ -1,8 +1,12 @@
 using System.Threading;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
 using TabbedWorkspaceControl = Tarboosh.UI.Controls.TabbedWorkspace;
+using TabStripControl = Tarboosh.UI.Controls.TabStrip;
+using TabHeaderControl = Tarboosh.UI.Controls.TabHeader;
 using Xunit;
 
 namespace Tarboosh.TabbedWorkspace.IntegrationTests;
@@ -60,6 +64,36 @@ public sealed class TabbedWorkspaceControlTests
             Assert.Same(second, manager.ActiveTab);
             Assert.Equal(1, workspace.SelectedIndex);
         });
+    }
+
+    [Fact]
+    public void Control_ForwardsHeaderTemplateSelectorAndContainerStyle()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspace = new TabbedWorkspaceControl();
+            var template = new DataTemplate();
+            var selector = new SampleHeaderTemplateSelector();
+            var style = new Style(typeof(TabHeaderControl));
+
+            workspace.ItemTemplate = template;
+            workspace.ItemTemplateSelector = selector;
+            workspace.ItemContainerStyle = style;
+
+            var strip = Assert.IsType<TabStripControl>(workspace.FindName("PART_TabStrip"));
+            strip.GetBindingExpression(TabStripControl.ItemTemplateProperty)?.UpdateTarget();
+            strip.GetBindingExpression(TabStripControl.ItemTemplateSelectorProperty)?.UpdateTarget();
+            strip.GetBindingExpression(TabStripControl.ItemContainerStyleProperty)?.UpdateTarget();
+
+            Assert.Same(template, strip.ItemTemplate);
+            Assert.Same(selector, strip.ItemTemplateSelector);
+            Assert.Same(style, strip.ItemContainerStyle);
+        });
+    }
+
+    private sealed class SampleHeaderTemplateSelector : DataTemplateSelector
+    {
+        public override DataTemplate? SelectTemplate(object item, DependencyObject container) => null;
     }
 
     private static void RunOnStaThread(Action action)
