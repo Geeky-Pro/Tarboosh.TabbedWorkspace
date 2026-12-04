@@ -12,6 +12,7 @@ This file indexes durable project decisions. Full rationale belongs in numbered 
 | ADR-0005 | Async content resolution belongs to the WPF host, with explicit consumer/host ownership and opt-in per-host caching; transferred tabs resolve fresh content in the destination host | Accepted | [ADR 0005](../docs/architecture/decisions/0005-content-resolution-and-host-lifetime.md) |
 | ADR-0006 | Stable DynamicResource tokens, independent Light/Dark/System/High Contrast/Custom themes, and independently switchable English/Arabic resources | Accepted | [ADR 0006](../docs/architecture/decisions/0006-theme-tokens-and-localization.md) |
 | ADR-0007 | Separate tab instance ID from logical TabKey; workspace duplicate policies; configurable active-tab fallback; atomic two-phase tab/window/workspace close | Accepted | [ADR 0007](../docs/architecture/decisions/0007-workspace-identity-and-lifecycle.md) |
+| ADR-0008 | Versioned JSON layout-only persistence, Core serializer/restore, atomic file store with backup recovery, and WPF monitor-aware placement tracking | Accepted | [ADR 0008](../docs/architecture/decisions/0008-layout-only-persistence.md) |
 
 ## Explicit constraints
 - Do not introduce vertical tabs, docking panels, or split layouts.
