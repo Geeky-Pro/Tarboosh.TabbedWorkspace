@@ -514,3 +514,14 @@ For each future implementation task, add date, changed files/features, decisions
 
 ### Validation
 - Windows CI run #404 passed Restore, Build, and Test: 60 Core tests and 42 WPF integration tests, 0 build warnings and 0 errors. See https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47269632844.
+
+
+## 2026-12-04 — Workspace-Wide Tab Lifecycle Events
+
+### Added
+- Added workspace-level `TabOpened`, `TabClosed`, `TabActivated`, and `TabOrderChanged` event forwarding, carrying the logical window and tab context.
+- Preserved existing window lifecycle and transfer events; forwarding subscriptions are detached when a window is removed or all windows are closed.
+- Added tests for event forwarding across tabs/windows, transfer behavior, and event subscription cleanup.
+
+### Validation
+- Windows CI run #414 passed Restore, Build, and Test for commit `4521f7c2c3781c2fee12d908c5ddbed42754b692`: 63 Core tests and 42 WPF integration tests, 0 build warnings and 0 errors. See https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47270098429.
