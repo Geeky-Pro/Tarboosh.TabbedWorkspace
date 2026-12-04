@@ -169,7 +169,7 @@ workspaceManager.TabOrderChanged += (_, e) =>
     RefreshTabOrder(e.Window);
 
 workspaceManager.TabTransferred += (_, e) =>
-    Log($"Moved {e.Tab.Id} from {e.SourceWindow.Id} to {e.DestinationWindow.Id}");
+    Log($"Moved {e.Tab.Id} from {e.Source.Id} to {e.Destination.Id}");
 ```
 
 The manager also exposes `WindowAdded`, `WindowRemoved`, and `ActiveWindowChanged`. Per-window event forwarding is detached when a logical window is removed, including after a workspace-wide close.
