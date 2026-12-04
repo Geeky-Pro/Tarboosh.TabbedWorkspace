@@ -291,6 +291,22 @@ public sealed class WorkspaceManager
         return true;
     }
 
+    internal void SetActiveWindowForRestore(string? windowId)
+    {
+        WorkspaceWindow? requested = null;
+        if (windowId is not null)
+        {
+            requested = FindWindow(windowId)
+                ?? throw new ArgumentException($"Workspace window '{windowId}' does not exist.", nameof(windowId));
+        }
+
+        if (ReferenceEquals(ActiveWindow, requested))
+            return;
+
+        ActiveWindow = requested;
+        ActiveWindowChanged?.Invoke(this, ActiveWindow);
+    }
+
     private (WorkspaceWindow Window, WorkspaceTab Tab)? FindByTabKey(string tabKey)
     {
         foreach (var window in _windows)
