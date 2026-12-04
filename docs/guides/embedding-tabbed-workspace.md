@@ -130,7 +130,7 @@ The sample currently uses project references to the source projects. Once packag
 
 ## Asynchronous content resolution and lifetime
 
-When a host needs to create views asynchronously, implement `IWorkspaceContentResolver` in the WPF application and assign it to `ContentResolver`. The resolver receives the logical tab and optional workspace-window ID, plus a cancellation token. If no resolver is configured, the control continues to present `WorkspaceTab.State` as before.
+When a host needs to create views asynchronously, implement `IWorkspaceContentResolver` in the WPF application and assign it to `ContentResolver`. The resolver receives the logical tab, optional workspace-window ID, the owning WPF `HostDispatcher`, and a cancellation token. Use the supplied dispatcher when creating WPF visuals after asynchronous work; do not construct dispatcher-bound views on a background thread. If no resolver is configured, the control continues to present `WorkspaceTab.State` as before.
 
 ```csharp
 using Tarboosh.UI.Content;
