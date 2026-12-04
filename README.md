@@ -152,6 +152,8 @@ Run the consumer sample:
 dotnet run --project samples/TabbedWorkspace.ConsumerSample/TabbedWorkspace.ConsumerSample.csproj
 ```
 
+`TabbedWorkspace.PackageConsumerSample` is a separate package-reference smoke test. It is intentionally not included in the solution because it restores preview packages from the temporary local feed produced by the package-validation workflow.
+
 ## Remaining before a stable release
 
 - Finalize the remaining public command surface and optional `TabbedWindow` facade.
