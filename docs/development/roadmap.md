@@ -75,7 +75,7 @@
 - [x] Add Windows CI restore/build/test/pack validation and preview artifact upload (no publishing).
 - [ ] Decide license metadata with owner approval; no license files were changed.
 - [ ] Add release notes and migration guidance.
-- [ ] Convert the consumer sample to package references and test installation from a local NuGet feed.
+- [x] Add a separate package-reference WPF consumer smoke-test project and build it against the generated local NuGet feed in CI.
 - [ ] Add opt-in GitHub Packages/nuget.org release workflows after approval.
 
 ## Release gates
