@@ -26,7 +26,8 @@ IDE-style docking panels and split-pane layouts are intentionally out of scope.
 - Framework-independent `WorkspaceTab`, `TabManager`, `WorkspaceWindow`, and `WorkspaceManager`.
 - Cross-window logical tab transfer that preserves tab instance and state.
 - Reusable WPF `TabStrip`, `TabHeader`, and the initial embeddable `TabbedWorkspace` composition control.
-- `TabbedWorkspace` dependency properties for `Manager`, consumer-owned `ItemsSource`/`ItemAdapter`, two-way `SelectedItem`/`SelectedIndex`, read-only `SelectedContent`, active content templates/selectors, tab header templates/selectors, item-container styles, and host close confirmation.
+- `TabbedWorkspace` dependency properties for `Manager`, consumer-owned `ItemsSource`/`ItemAdapter`, two-way `SelectedItem`/`SelectedIndex`, read-only `SelectedContent`, active/loading/error templates, tab header templates/selectors, item-container styles, and host close confirmation.
+- WPF-side `IWorkspaceContentResolver` for asynchronous content creation with cancellation, loading/error feedback, stale-result protection, explicit consumer/host ownership, and opt-in per-host caching. Host-owned disposable content is released by its owning control; cross-window transfer always resolves a new destination-host view.
 - Bidirectional `ObservableCollection<T>` synchronization for Add/Remove/Move/Replace/Reset, with pinned-order validation and dirty/non-closable removal protection.
 - `IWorkspaceTabItemAdapter` and `DelegateWorkspaceTabItemAdapter<T>` for adapting application view models without inheritance requirements.
 - Item `INotifyPropertyChanged` notifications can update logical tab metadata through the adapter; successful manager/UI closes and reorder operations are reflected back into the consumer collection.
