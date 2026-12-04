@@ -18,7 +18,7 @@ Applications need to restore open workspace windows and tabs after restart witho
 - `WorkspaceLayoutFileStore` writes a same-directory temporary file, preserves the previous primary file as `.bak`, and replaces the primary file only after the temporary write completes.
 - Load attempts the primary file first and can return a recovered workspace from the backup with a structured result that retains the primary error.
 - The WPF UI layer uses `WorkspaceWindowPlacementTracker` to capture and restore bounds, clamp placements to the virtual screen, and fall back to the primary work area when a saved monitor is unavailable.
-- Debounced autosave and automatic missing-content resolver placeholders remain follow-up work; the current store exposes explicit save/load operations.
+- `WorkspaceLayoutAutoSave` provides debounced autosave from immutable JSON snapshots and explicit `FlushAsync`; automatic missing-content resolver placeholders remain follow-up work.
 
 ## Consequences
 
