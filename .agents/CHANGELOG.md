@@ -409,3 +409,17 @@ For each future implementation task, add date, changed files/features, decisions
 ### Validation
 - Windows CI run #47259987968 passed Restore, Build, and Test for commit `dc32115887263f2e46eadbc0e7b7189b4c26069a`: 40 Core unit tests and 31 WPF integration tests passed; 0 build warnings and 0 errors. https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47259987968
 - This validates compilation and the optional caption-control API test. The consumer sample still needs a manual launch on Windows to visually verify the full window layout and drag interactions.
+
+
+## 2026-12-04 — Enable Workspace Drag in Consumer Sample
+
+### Corrected
+- The consumer sample previously supplied only a standalone `TabManager` to `TabbedWorkspace`. Because the live `TabDragSession` path requires a shared `FloatingWindowManager` and a registered logical workspace-window ID, the sample could not enter the browser-style drag workflow.
+- Rebased the sample's primary tab manager on a `WorkspaceManager`-owned logical window and registered its `ChromelessWindow` as the primary host.
+- Wired `WorkspaceWindowId` and the shared `FloatingWindowManager` into the primary public control.
+- Added floating chromeless hosts that also compose the public `TabbedWorkspace` control and resolve the transferred logical tab's retained state; no live WPF visual is moved between windows.
+- Kept the consumer-owned primary `ObservableCollection` adapter and documented why floating hosts do not attach a competing ItemsSource collection.
+
+### Validation status
+- Source and documentation changes are committed. Windows CI is running for the latest sample wiring; no build/test success is claimed until that run completes.
+- Manual testing of reorder, tear-off, re-attach, and cross-window merge remains required on Windows.
