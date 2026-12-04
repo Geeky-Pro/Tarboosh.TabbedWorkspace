@@ -26,11 +26,11 @@
 - [x] Add a standalone consumer-style MVVM sample using the public API (project-reference equivalent until NuGet packages exist).
 
 ## Phase 2 — Content resolver and lifetime
-- [ ] Define host content resolver/factory contract.
-- [ ] Support asynchronous view creation and cancellation.
-- [ ] Define per-host view caching and disposal ownership.
-- [ ] Preserve logical/view-model state across cross-window transfers without moving WPF visuals.
-- [ ] Add loading/error/empty content states and tests.
+- [x] Define host content resolver contract (`IWorkspaceContentResolver` in the WPF layer).
+- [x] Support asynchronous view creation and cancellation (initial implementation; delayed/stale completion tests remain).
+- [x] Define per-host view caching and explicit consumer/host disposal ownership.
+- [x] Preserve logical/view-model state across cross-window transfers without moving WPF visuals; destination hosts resolve their own content.
+- [x] Add configurable loading/error content and resolver-failure integration coverage (empty-state customization remains future refinement).
 
 ## Phase 3 — Design system and localization
 - [ ] Publish stable DynamicResource design-token keys.
