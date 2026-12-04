@@ -124,8 +124,18 @@ public partial class TabbedWorkspace : UserControl
     public static readonly DependencyProperty EnableWindowShortcutsProperty =
         DependencyProperty.Register(nameof(EnableWindowShortcuts), typeof(bool), typeof(TabbedWorkspace), new PropertyMetadata(true));
 
-    /// <summary>The data presented by the active tab's ActiveContentTemplate. Defaults to WorkspaceTab.State.</summary>
-    public object? SelectedContent => SelectedItem?.State;
+    /// <summary>The active tab's State object, presented by the active content template.</summary>
+    public object? SelectedContent => GetValue(SelectedContentProperty);
+
+    private static readonly DependencyPropertyKey SelectedContentPropertyKey =
+        DependencyProperty.RegisterReadOnly(
+            nameof(SelectedContent),
+            typeof(object),
+            typeof(TabbedWorkspace),
+            new PropertyMetadata(null));
+
+    public static readonly DependencyProperty SelectedContentProperty =
+        SelectedContentPropertyKey.DependencyProperty;
 
     public event EventHandler? NewTabRequested;
     public event EventHandler<WorkspaceTab>? TabActivated;
@@ -209,6 +219,7 @@ public partial class TabbedWorkspace : UserControl
         {
             SetCurrentValue(SelectedItemProperty, activeTab);
             SetCurrentValue(SelectedIndexProperty, activeTab is null ? -1 : GetTabIndex(Manager, activeTab));
+            SetValue(SelectedContentPropertyKey, activeTab?.State);
         }
         finally
         {
