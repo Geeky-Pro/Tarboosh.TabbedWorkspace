@@ -318,6 +318,85 @@ public sealed class WorkspaceManagerTests
         Assert.Empty(second.TabManager.Tabs);
     }
 
+    [Fact]
+    public void WorkspaceLifecycleEvents_ForwardTabOpenCloseActivationAndOrderChanges()
+    {
+        var workspace = new WorkspaceManager();
+        var window = workspace.CreateWindow("main");
+        var opened = new List<WorkspaceTabEventArgs>();
+        var closed = new List<WorkspaceTabEventArgs>();
+        var activated = new List<WorkspaceTabActivationChangedEventArgs>();
+        var orderChanges = new List<WorkspaceTabOrderChangedEventArgs>();
+        workspace.TabOpened += (_, args) => opened.Add(args);
+        workspace.TabClosed += (_, args) => closed.Add(args);
+        workspace.TabActivated += (_, args) => activated.Add(args);
+        workspace.TabOrderChanged += (_, args) => orderChanges.Add(args);
+
+        var first = CreateTab("first");
+        var second = CreateTab("second");
+        window.TabManager.Add(first);
+        window.TabManager.Add(second, activate: false);
+        window.TabManager.Activate(second.Id);
+        window.TabManager.Remove(second.Id);
+
+        Assert.Equal(2, opened.Count);
+        Assert.All(opened, args => Assert.Same(window, args.Window));
+        Assert.Contains(activated, args => ReferenceEquals(args.Tab, first));
+        Assert.Contains(activated, args => ReferenceEquals(args.Tab, second));
+        Assert.Single(closed);
+        Assert.Same(second, closed[0].Tab);
+        Assert.Same(window, closed[0].Window);
+        Assert.Equal(3, orderChanges.Count);
+        Assert.All(orderChanges, args => Assert.Same(window, args.Window));
+    }
+
+    [Fact]
+    public void WorkspaceLifecycleEvents_ForwardTransferAndUnsubscribeRemovedWindows()
+    {
+        var workspace = new WorkspaceManager();
+        var source = workspace.CreateWindow("source");
+        var destination = workspace.CreateWindow("destination", activate: false);
+        var tab = CreateTab("moving");
+        source.TabManager.Add(tab);
+
+        var opened = new List<WorkspaceTabEventArgs>();
+        var closed = new List<WorkspaceTabEventArgs>();
+        var transfers = 0;
+        workspace.TabOpened += (_, args) => opened.Add(args);
+        workspace.TabClosed += (_, args) => closed.Add(args);
+        workspace.TabTransferred += (_, _) => transfers++;
+
+        Assert.True(workspace.TransferTab(source.Id, destination.Id, tab.Id));
+        Assert.Contains(closed, args => ReferenceEquals(args.Window, source) && ReferenceEquals(args.Tab, tab));
+        Assert.Contains(opened, args => ReferenceEquals(args.Window, destination) && ReferenceEquals(args.Tab, tab));
+        Assert.Equal(1, transfers);
+
+        Assert.True(workspace.RemoveWindow(source.Id));
+        source.TabManager.Add(CreateTab("local-only"));
+        Assert.DoesNotContain(opened, args => args.Window.Id == source.Id && args.Tab.Id == "local-only");
+    }
+
+    [Fact]
+    public async Task CloseAllWindowsAsync_PublishesTabClosedEventsBeforeWindowRemoval()
+    {
+        var workspace = new WorkspaceManager();
+        var window = workspace.CreateWindow("main");
+        var tab = CreateTab("tab");
+        window.TabManager.Add(tab);
+        var closed = new List<WorkspaceTabEventArgs>();
+        var removedWindows = new List<WorkspaceWindow>();
+        workspace.TabClosed += (_, args) => closed.Add(args);
+        workspace.WindowRemoved += (_, removed) => removedWindows.Add(removed);
+
+        Assert.True(await workspace.CloseAllWindowsAsync());
+
+        Assert.Single(closed);
+        Assert.Same(window, closed[0].Window);
+        Assert.Same(tab, closed[0].Tab);
+        Assert.Single(removedWindows);
+        Assert.Same(window, removedWindows[0]);
+    }
+
     private static WorkspaceTab CreateTab(string id) => new(id, id, $"demo.{id}");
     [Fact]
     public void TransferTab_InvalidPinnedInsertion_DoesNotDetachSourceTab()
