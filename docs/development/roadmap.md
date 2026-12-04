@@ -52,7 +52,7 @@
 - [x] Serialize logical windows, tabs, TabKeys, ordering, active selection, and optional window placement metadata.
 - [x] Restore logical state before WPF hosts resolve views; consumers can rehydrate state through a tab factory.
 - [x] Add atomic writes, backup recovery, and structured load failures.
-- [ ] Add debounced autosave and missing-content resolver placeholders.
+- [x] Add debounced autosave and explicit flush/disposal lifecycle.\n- [ ] Add missing-content resolver placeholders.
 - [x] Add round-trip, schema validation, and backup recovery tests.
 - [ ] Add schema migration tests.
 
