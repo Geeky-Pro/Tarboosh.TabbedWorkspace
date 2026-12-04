@@ -30,6 +30,8 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Embedding usage is documented in `docs/guides/embedding-tabbed-workspace.md`.
 - Light/Dark resource dictionaries and runtime theme switching are implemented.
 - Floating WPF hosts, tear-off, re-attach, cross-window merge, and chromeless WindowChrome foundation are implemented.
+- Dragging the only tab in a floating host now moves the existing host window itself; dragging from a floating host with multiple tabs continues to create a separate floating drag host. A successful drop closes the now-empty original host after the drag hold is released.
+- Consumer sample New Tab is wired through one code-behind subscription only; removed the duplicate XAML event hookup that caused two tabs to be added per click.
 - RTL layout and direction-aware insertion/navigation are implemented.
 - Latest live-drag CI evidence: Windows run #191 passed 40 Core unit tests and 15 WPF integration tests with zero build warnings/errors.
 - Owner manually validated the latest live-drag experience on 2026-12-04.
