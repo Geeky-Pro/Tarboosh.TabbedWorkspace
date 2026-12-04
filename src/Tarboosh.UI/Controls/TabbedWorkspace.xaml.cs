@@ -62,6 +62,35 @@ public partial class TabbedWorkspace : UserControl
         DependencyProperty.Register(nameof(ItemAdapter), typeof(IWorkspaceTabItemAdapter), typeof(TabbedWorkspace),
             new FrameworkPropertyMetadata(WorkspaceTabItemAdapter.Instance, OnItemAdapterChanged));
 
+    /// <summary>Template for the tab header content. The built-in TabHeader container and its interactions remain active.</summary>
+    public DataTemplate? ItemTemplate
+    {
+        get => (DataTemplate?)GetValue(ItemTemplateProperty);
+        set => SetValue(ItemTemplateProperty, value);
+    }
+
+    public static readonly DependencyProperty ItemTemplateProperty =
+        DependencyProperty.Register(nameof(ItemTemplate), typeof(DataTemplate), typeof(TabbedWorkspace));
+
+    public DataTemplateSelector? ItemTemplateSelector
+    {
+        get => (DataTemplateSelector?)GetValue(ItemTemplateSelectorProperty);
+        set => SetValue(ItemTemplateSelectorProperty, value);
+    }
+
+    public static readonly DependencyProperty ItemTemplateSelectorProperty =
+        DependencyProperty.Register(nameof(ItemTemplateSelector), typeof(DataTemplateSelector), typeof(TabbedWorkspace));
+
+    /// <summary>Style applied to each built-in TabHeader container.</summary>
+    public Style? ItemContainerStyle
+    {
+        get => (Style?)GetValue(ItemContainerStyleProperty);
+        set => SetValue(ItemContainerStyleProperty, value);
+    }
+
+    public static readonly DependencyProperty ItemContainerStyleProperty =
+        DependencyProperty.Register(nameof(ItemContainerStyle), typeof(Style), typeof(TabbedWorkspace));
+
     /// <summary>The active logical tab. Supports two-way binding.</summary>
     public WorkspaceTab? SelectedItem
     {
