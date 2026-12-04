@@ -36,7 +36,7 @@
 ## Phase 3 — Design system and localization
 - [x] Publish stable DynamicResource design-token keys for semantic colors and tab geometry.
 - [x] Add System/Custom theme modes and High Contrast behavior.
-- [ ] Expose supported control templates and styles.
+- [ ] Expose the remaining supported control templates and command/context-menu styles (header templates and item-container styling are already available).
 - [x] Add English and Arabic resource dictionaries for built-in control labels.
 - [x] Add runtime theme and localization tests.
 
