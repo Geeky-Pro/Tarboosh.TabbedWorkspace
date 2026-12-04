@@ -39,14 +39,41 @@ jobs:
       - name: Pack WPF UI
         run: dotnet pack src/Tarboosh.UI/Tarboosh.UI.csproj --configuration Release --no-build --no-restore --output artifacts
 
-      - name: Verify package outputs
+      - name: Verify package outputs and dependency metadata
         shell: pwsh
         run: |
-          $core = Test-Path "artifacts/Tarboosh.TabbedWorkspace.0.1.0-preview.1.nupkg"
-          $ui = Test-Path "artifacts/Tarboosh.UI.0.1.0-preview.1.nupkg"
-          if (-not $core -or -not $ui) {
-            Get-ChildItem artifacts -ErrorAction SilentlyContinue | Format-Table Name, Length
-            throw "Expected Core and WPF UI NuGet packages were not produced."
+          $corePackage = "artifacts/Tarboosh.TabbedWorkspace.0.1.0-preview.1.nupkg"
+          $uiPackage = "artifacts/Tarboosh.UI.0.1.0-preview.1.nupkg"
+          $coreSymbols = "artifacts/Tarboosh.TabbedWorkspace.0.1.0-preview.1.snupkg"
+          $uiSymbols = "artifacts/Tarboosh.UI.0.1.0-preview.1.snupkg"
+
+          foreach ($path in @($corePackage, $uiPackage, $coreSymbols, $uiSymbols)) {
+            if (-not (Test-Path $path)) {
+              Get-ChildItem artifacts -ErrorAction SilentlyContinue | Format-Table Name, Length
+              throw "Expected package artifact was not produced: $path"
+            }
+          }
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $uiPackage))
+          try {
+            $readme = $archive.GetEntry("README.md")
+            $nuspecEntry = $archive.Entries | Where-Object { $_.FullName -like "*.nuspec" } | Select-Object -First 1
+            if ($null -eq $readme -or $null -eq $nuspecEntry) {
+              throw "WPF UI package is missing README.md or its nuspec."
+            }
+
+            $reader = [System.IO.StreamReader]::new($nuspecEntry.Open())
+            try { [xml]$nuspec = $reader.ReadToEnd() }
+            finally { $reader.Dispose() }
+
+            $coreDependency = $nuspec.SelectSingleNode("//*[local-name()='dependency' and @id='Tarboosh.TabbedWorkspace']")
+            if ($null -eq $coreDependency) {
+              throw "Tarboosh.UI nuspec does not declare its Tarboosh.TabbedWorkspace dependency."
+            }
+          }
+          finally {
+            $archive.Dispose()
           }
 
       - name: Upload preview packages
