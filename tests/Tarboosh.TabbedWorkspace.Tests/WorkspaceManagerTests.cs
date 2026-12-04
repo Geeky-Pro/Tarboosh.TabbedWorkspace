@@ -251,6 +251,73 @@ public sealed class WorkspaceManagerTests
         Assert.Empty(secondary.TabManager.Tabs);
     }
 
+    [Fact]
+    public async Task CloseWindowAsync_DeclinedGuardLeavesWindowAndTabsUntouched()
+    {
+        var workspace = new WorkspaceManager();
+        var window = workspace.CreateWindow("main");
+        var dirty = CreateTab("dirty");
+        dirty.HasUnsavedChanges = true;
+        window.TabManager.Add(dirty);
+
+        var closed = await workspace.CloseWindowAsync(
+            window.Id,
+            (_, _) => ValueTask.FromResult(false));
+
+        Assert.False(closed);
+        Assert.Contains(window, workspace.Windows);
+        Assert.Same(dirty, Assert.Single(window.TabManager.Tabs));
+    }
+
+    [Fact]
+    public async Task CloseAllWindowsAsync_IsAtomicWhenAnyWindowDeclines()
+    {
+        var workspace = new WorkspaceManager();
+        var first = workspace.CreateWindow("first");
+        var second = workspace.CreateWindow("second", activate: false);
+        var firstDirty = CreateTab("first-dirty");
+        var secondDirty = CreateTab("second-dirty");
+        firstDirty.HasUnsavedChanges = true;
+        secondDirty.HasUnsavedChanges = true;
+        first.TabManager.Add(firstDirty);
+        second.TabManager.Add(secondDirty, activate: false);
+
+        var calls = 0;
+        var closed = await workspace.CloseAllWindowsAsync((tab, _) =>
+        {
+            calls++;
+            return ValueTask.FromResult(!ReferenceEquals(tab, secondDirty));
+        });
+
+        Assert.False(closed);
+        Assert.Equal(2, calls);
+        Assert.Equal(2, workspace.Windows.Count);
+        Assert.Same(firstDirty, Assert.Single(first.TabManager.Tabs));
+        Assert.Same(secondDirty, Assert.Single(second.TabManager.Tabs));
+    }
+
+    [Fact]
+    public async Task CloseAllWindowsAsync_CommitsAllWindowsAfterEveryGuardPasses()
+    {
+        var workspace = new WorkspaceManager();
+        var first = workspace.CreateWindow("first");
+        var second = workspace.CreateWindow("second", activate: false);
+        var firstDirty = CreateTab("first-dirty");
+        var secondDirty = CreateTab("second-dirty");
+        firstDirty.HasUnsavedChanges = true;
+        secondDirty.HasUnsavedChanges = true;
+        first.TabManager.Add(firstDirty);
+        second.TabManager.Add(secondDirty, activate: false);
+
+        var closed = await workspace.CloseAllWindowsAsync((_, _) => ValueTask.FromResult(true));
+
+        Assert.True(closed);
+        Assert.Empty(workspace.Windows);
+        Assert.Null(workspace.ActiveWindow);
+        Assert.Empty(first.TabManager.Tabs);
+        Assert.Empty(second.TabManager.Tabs);
+    }
+
     private static WorkspaceTab CreateTab(string id) => new(id, id, $"demo.{id}");
     [Fact]
     public void TransferTab_InvalidPinnedInsertion_DoesNotDetachSourceTab()
