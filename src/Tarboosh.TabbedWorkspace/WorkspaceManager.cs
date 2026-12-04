@@ -13,6 +13,9 @@ public sealed class WorkspaceManager
     public IReadOnlyList<WorkspaceWindow> Windows => _windows;
     public WorkspaceWindow? ActiveWindow { get; private set; }
 
+    /// <summary>Default policy used by workspace-level tab opens. Direct TabManager operations remain local operations.</summary>
+    public DuplicateTabPolicy DuplicateTabPolicy { get; set; } = DuplicateTabPolicy.AllowMultiple;
+
     public event EventHandler<WorkspaceWindow>? WindowAdded;
     public event EventHandler<WorkspaceWindow>? WindowRemoved;
     public event EventHandler<WorkspaceWindow?>? ActiveWindowChanged;
@@ -33,6 +36,45 @@ public sealed class WorkspaceManager
             SetActiveWindow(window);
 
         return window;
+    }
+
+    /// <summary>
+    /// Opens a logical tab in a registered window while applying the workspace-wide duplicate-key policy.
+    /// Use this method when single-instance behavior is required; direct TabManager.Add calls are intentionally local.
+    /// </summary>
+    public WorkspaceTabOpenResult OpenTab(
+        string windowId,
+        WorkspaceTab tab,
+        int? index = null,
+        bool activate = true)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(windowId);
+        ArgumentNullException.ThrowIfNull(tab);
+
+        var target = FindWindow(windowId)
+            ?? throw new ArgumentException($"Workspace window '{windowId}' is not registered.", nameof(windowId));
+
+        if (_windows.Any(window => window.TabManager.Tabs.Any(existing => ReferenceEquals(existing, tab))))
+            throw new InvalidOperationException("The same tab instance cannot belong to multiple workspace windows.");
+
+        var duplicate = FindByTabKey(tab.TabKey);
+        if (duplicate is not null && DuplicateTabPolicy != DuplicateTabPolicy.AllowMultiple)
+        {
+            if (DuplicateTabPolicy == DuplicateTabPolicy.ActivateExisting)
+            {
+                duplicate.Value.Window.TabManager.Activate(duplicate.Value.Tab.Id);
+                SetActiveWindow(duplicate.Value.Window);
+                return new WorkspaceTabOpenResult(
+                    WorkspaceTabOpenStatus.ActivatedExisting,
+                    duplicate.Value.Window,
+                    duplicate.Value.Tab);
+            }
+
+            return new WorkspaceTabOpenResult(WorkspaceTabOpenStatus.Rejected, target, tab);
+        }
+
+        target.TabManager.Add(tab, index, activate);
+        return new WorkspaceTabOpenResult(WorkspaceTabOpenStatus.Added, target, tab);
     }
 
     /// <summary>Activates a registered window. Returns false when the ID is not registered.</summary>
@@ -111,6 +153,20 @@ public sealed class WorkspaceManager
                 string.Equals(existing.Id, tab.Id, StringComparison.Ordinal)))
             return false;
 
+        var duplicateKey = destinationTabs.Tabs.FirstOrDefault(existing =>
+            !ReferenceEquals(existing, tab) &&
+            string.Equals(existing.TabKey, tab.TabKey, StringComparison.Ordinal));
+        if (duplicateKey is not null && DuplicateTabPolicy != DuplicateTabPolicy.AllowMultiple)
+        {
+            if (DuplicateTabPolicy == DuplicateTabPolicy.ActivateExisting)
+            {
+                destinationTabs.Activate(duplicateKey.Id);
+                SetActiveWindow(destination);
+            }
+
+            return false;
+        }
+
         var insertionIndex = destinationIndex ?? destinationTabs.GetInsertionIndexFor(tab);
         destinationTabs.ValidateTransferInsertion(tab, insertionIndex);
 
@@ -131,6 +187,19 @@ public sealed class WorkspaceManager
             new TabTransferredEventArgs(source, destination, removed, sourceIndex, insertionIndex));
 
         return true;
+    }
+
+    private (WorkspaceWindow Window, WorkspaceTab Tab)? FindByTabKey(string tabKey)
+    {
+        foreach (var window in _windows)
+        {
+            var tab = window.TabManager.Tabs.FirstOrDefault(existing =>
+                string.Equals(existing.TabKey, tabKey, StringComparison.Ordinal));
+            if (tab is not null)
+                return (window, tab);
+        }
+
+        return null;
     }
 
     private WorkspaceWindow? FindWindow(string id) =>
