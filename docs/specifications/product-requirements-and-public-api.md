@@ -94,7 +94,7 @@ The Core tab descriptor stores metadata and serializable identity/state only. It
 
 The UI layer provides an explicit content resolution contract, now prototyped through `IWorkspaceContentResolver`:
 
-- Resolve a tab's `ContentKey` and state into a view or data context using `WorkspaceContentRequest`.
+- Resolve a tab's `ContentKey` and state into a view or data context using `WorkspaceContentRequest`, which exposes the owning host dispatcher for WPF thread-affinity.
 - Support asynchronous content creation with cancellation.
 - Prevent stale async completions from replacing content after a tab has been closed or superseded; stale host-owned results are released. An integration test covers cancellation after activation changes and late-result disposal.
 - Provide configurable `LoadingContent` and `ErrorContent` placeholders and a `ContentResolutionFailed` diagnostic event.
