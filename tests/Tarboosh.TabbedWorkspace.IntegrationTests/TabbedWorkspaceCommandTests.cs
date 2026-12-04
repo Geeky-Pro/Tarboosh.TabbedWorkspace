@@ -68,22 +68,25 @@ public sealed class TabbedWorkspaceCommandTests
     }
 
     [Fact]
-    public async Task CloseAllTabsAsync_UsesExistingUnsavedChangeGuard()
+    public void CloseAllTabsAsync_UsesExistingUnsavedChangeGuard()
     {
-        var manager = new TabManager();
-        var clean = new WorkspaceTab("clean", "Clean", "screen.clean");
-        var dirty = new WorkspaceTab("dirty", "Dirty", "screen.dirty") { HasUnsavedChanges = true };
-        manager.Add(clean);
-        manager.Add(dirty, activate: false);
-        var control = new TabbedWorkspace { Manager = manager };
-        control.ConfirmUnsavedChangesAsync = (_, _) => ValueTask.FromResult(false);
+        RunOnStaThread(() =>
+        {
+            var manager = new TabManager();
+            var clean = new WorkspaceTab("clean", "Clean", "screen.clean");
+            var dirty = new WorkspaceTab("dirty", "Dirty", "screen.dirty") { HasUnsavedChanges = true };
+            manager.Add(clean);
+            manager.Add(dirty, activate: false);
+            var control = new TabbedWorkspace { Manager = manager };
+            control.ConfirmUnsavedChangesAsync = (_, _) => ValueTask.FromResult(false);
 
-        var closed = await control.CloseAllTabsAsync();
+            var closed = control.CloseAllTabsAsync().AsTask().GetAwaiter().GetResult();
 
-        Assert.False(closed);
-        Assert.Equal(2, manager.Tabs.Count);
-        Assert.Contains(clean, manager.Tabs);
-        Assert.Contains(dirty, manager.Tabs);
+            Assert.False(closed);
+            Assert.Equal(2, manager.Tabs.Count);
+            Assert.Contains(clean, manager.Tabs);
+            Assert.Contains(dirty, manager.Tabs);
+        });
     }
 
     private sealed class RecordingCommand : ICommand
