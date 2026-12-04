@@ -9,6 +9,7 @@ namespace Tarboosh.TabbedWorkspace;
 public sealed class WorkspaceManager
 {
     private readonly List<WorkspaceWindow> _windows = [];
+    private readonly Dictionary<WorkspaceWindow, WindowSubscriptions> _windowSubscriptions = [];
 
     public IReadOnlyList<WorkspaceWindow> Windows => _windows;
     public WorkspaceWindow? ActiveWindow { get; private set; }
@@ -20,6 +21,10 @@ public sealed class WorkspaceManager
     public event EventHandler<WorkspaceWindow>? WindowRemoved;
     public event EventHandler<WorkspaceWindow?>? ActiveWindowChanged;
     public event EventHandler<TabTransferredEventArgs>? TabTransferred;
+    public event EventHandler<WorkspaceTabEventArgs>? TabOpened;
+    public event EventHandler<WorkspaceTabEventArgs>? TabClosed;
+    public event EventHandler<WorkspaceTabActivationChangedEventArgs>? TabActivated;
+    public event EventHandler<WorkspaceTabOrderChangedEventArgs>? TabOrderChanged;
 
     /// <summary>Creates and registers a logical window. IDs are unique within this workspace.</summary>
     public WorkspaceWindow CreateWindow(string? id = null, bool activate = true)
@@ -30,6 +35,7 @@ public sealed class WorkspaceManager
 
         var window = new WorkspaceWindow(windowId);
         _windows.Add(window);
+        SubscribeWindow(window);
         WindowAdded?.Invoke(this, window);
 
         if (activate || ActiveWindow is null)
@@ -112,6 +118,7 @@ public sealed class WorkspaceManager
             return false;
 
         _windows.RemoveAt(index);
+        UnsubscribeWindow(window);
         var wasActive = ReferenceEquals(ActiveWindow, window);
         if (wasActive)
         {
@@ -201,15 +208,18 @@ public sealed class WorkspaceManager
             .ToArray();
 
         var previousActive = ActiveWindow;
-        _windows.Clear();
-        ActiveWindow = null;
-
         List<Exception>? failures = null;
         foreach (var item in commits)
         {
             try { item.Window.TabManager.PublishCloseAll(item.Commit); }
             catch (Exception exception) { (failures ??= []).Add(exception); }
         }
+
+        foreach (var item in commits)
+            UnsubscribeWindow(item.Window);
+
+        _windows.Clear();
+        ActiveWindow = null;
 
         foreach (var item in commits)
         {
@@ -310,6 +320,42 @@ public sealed class WorkspaceManager
 
         ActiveWindow = requested;
         ActiveWindowChanged?.Invoke(this, ActiveWindow);
+    }
+
+    private sealed record WindowSubscriptions(
+        EventHandler<WorkspaceTab> TabAdded,
+        EventHandler<WorkspaceTab> TabRemoved,
+        EventHandler<WorkspaceTab?> ActiveTabChanged,
+        EventHandler TabOrderChanged);
+
+    private void SubscribeWindow(WorkspaceWindow window)
+    {
+        EventHandler<WorkspaceTab> added = (_, tab) =>
+            TabOpened?.Invoke(this, new WorkspaceTabEventArgs(window, tab));
+        EventHandler<WorkspaceTab> removed = (_, tab) =>
+            TabClosed?.Invoke(this, new WorkspaceTabEventArgs(window, tab));
+        EventHandler<WorkspaceTab?> activated = (_, tab) =>
+            TabActivated?.Invoke(this, new WorkspaceTabActivationChangedEventArgs(window, tab));
+        EventHandler orderChanged = (_, _) =>
+            TabOrderChanged?.Invoke(this, new WorkspaceTabOrderChangedEventArgs(window));
+
+        window.TabManager.TabAdded += added;
+        window.TabManager.TabRemoved += removed;
+        window.TabManager.ActiveTabChanged += activated;
+        window.TabManager.TabOrderChanged += orderChanged;
+        _windowSubscriptions.Add(window,
+            new WindowSubscriptions(added, removed, activated, orderChanged));
+    }
+
+    private void UnsubscribeWindow(WorkspaceWindow window)
+    {
+        if (!_windowSubscriptions.Remove(window, out var subscriptions))
+            return;
+
+        window.TabManager.TabAdded -= subscriptions.TabAdded;
+        window.TabManager.TabRemoved -= subscriptions.TabRemoved;
+        window.TabManager.ActiveTabChanged -= subscriptions.ActiveTabChanged;
+        window.TabManager.TabOrderChanged -= subscriptions.TabOrderChanged;
     }
 
     private (WorkspaceWindow Window, WorkspaceTab Tab)? FindByTabKey(string tabKey)
