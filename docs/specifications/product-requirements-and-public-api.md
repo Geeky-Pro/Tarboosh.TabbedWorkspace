@@ -98,6 +98,7 @@ The UI layer provides an explicit content resolution contract, now prototyped th
 - Support asynchronous content creation with cancellation.
 - Prevent stale async completions from replacing content after a tab has been closed or superseded; stale host-owned results are released. An integration test covers cancellation after activation changes and late-result disposal.
 - Provide configurable `LoadingContent` and `ErrorContent` placeholders and a `ContentResolutionFailed` diagnostic event.
+- Provide a dedicated empty-workspace presentation through `EmptyContent` and `EmptyContentTemplate`, separate from loading, active, and error states.
 - Return `WorkspaceContentResolution` with explicit `Consumer` or `Host` ownership. Host-owned `IDisposable` / `IAsyncDisposable` content is released when its host lifetime ends.
 - `WorkspaceContentCachePolicy.None` recreates on activation; opt-in `PerHost` caching is local to one control and never shared across windows. The default behavior without a resolver remains `WorkspaceTab.State`.
 
