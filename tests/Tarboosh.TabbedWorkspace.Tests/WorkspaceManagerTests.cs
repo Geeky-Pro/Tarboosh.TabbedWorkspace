@@ -338,6 +338,7 @@ public sealed class WorkspaceManagerTests
         window.TabManager.Add(first);
         window.TabManager.Add(second, activate: false);
         window.TabManager.Activate(second.Id);
+        window.TabManager.SetPinned(second.Id, true);
         window.TabManager.Remove(second.Id);
 
         Assert.Equal(2, opened.Count);
@@ -347,7 +348,7 @@ public sealed class WorkspaceManagerTests
         Assert.Single(closed);
         Assert.Same(second, closed[0].Tab);
         Assert.Same(window, closed[0].Window);
-        Assert.Equal(3, orderChanges.Count);
+        Assert.Equal(2, orderChanges.Count);
         Assert.All(orderChanges, args => Assert.Same(window, args.Window));
     }
 
