@@ -1,4 +1,5 @@
 using Tarboosh.TabbedWorkspace.Models;
+using System.Windows.Threading;
 
 namespace Tarboosh.UI.Content;
 
@@ -11,7 +12,10 @@ public interface IWorkspaceContentResolver
 }
 
 /// <summary>Context supplied to a resolver. The request never contains a WPF visual.</summary>
-public sealed record WorkspaceContentRequest(WorkspaceTab Tab, string? WorkspaceWindowId);
+public sealed record WorkspaceContentRequest(
+    WorkspaceTab Tab,
+    string? WorkspaceWindowId,
+    Dispatcher HostDispatcher);
 
 /// <summary>Describes the resolved content and who is responsible for releasing it.</summary>
 public sealed class WorkspaceContentResolution
