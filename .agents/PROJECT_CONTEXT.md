@@ -22,7 +22,7 @@ This is a focused tabbed workspace—not a general-purpose IDE docking framework
 - Active, inactive, hover, pinned, and modified/unsaved states.
 - Add, activate, close, reopen, pin, unpin, and reorder tabs.
 - Overflow handling, context menus, keyboard shortcuts, and mouse-wheel navigation.
-- Light/Dark themes and customizable design tokens/templates.
+- Light/Dark/System/Custom/High Contrast themes, customizable design tokens/templates, and English/Arabic localization resources.
 - Drag-to-reorder, tear-off, re-attach, and cross-window tab merging.
 - Per-tab and workspace-level asynchronous close guards.
 - MVVM-friendly ItemsSource/selection/template integration.
@@ -64,7 +64,7 @@ This is a focused tabbed workspace—not a general-purpose IDE docking framework
 ## 6. Accepted decisions
 - Custom .NET 10 WPF engine using C#.
 - Horizontal browser-style tabs only.
-- Original Tarboosh visual language; Light/Dark and later System/Custom/High Contrast support.
+- Original Tarboosh visual language; Light/Dark/System/Custom/High Contrast support and independently switchable English/Arabic UI resources.
 - Core/UI separation and logical-only cross-window transfer.
 - Floating workflows and live drag are implemented foundations; mixed-DPI/multi-monitor validation remains.
 - Primary public API will be an embeddable control with an optional Window façade.
