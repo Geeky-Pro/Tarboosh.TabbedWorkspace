@@ -22,8 +22,9 @@
         <Border Margin="18" CornerRadius="10" Background="White"
                 BorderBrush="#DCE1EA" BorderThickness="1">
             <controls:TabbedWorkspace x:Name="Workspace"
-                Manager="{Binding TabManager}" ItemsSource="{Binding OpenTabs}"
+                Manager="{Binding TabManager}"
                 ItemAdapter="{Binding TabItemAdapter}"
+                ItemsSource="{Binding OpenTabs}"
                 SelectedItem="{Binding ActiveTab, Mode=TwoWay}"
                 ItemTemplate="{StaticResource DocumentHeaderTemplate}"
                 ActiveContentTemplate="{StaticResource DocumentContentTemplate}"

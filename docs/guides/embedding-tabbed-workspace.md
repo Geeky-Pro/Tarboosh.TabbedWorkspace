@@ -13,8 +13,8 @@ Use a mutable `ObservableCollection<T>` and an item adapter to map application v
     <controls:TabbedWorkspace
         x:Name="Workspace"
         Manager="{Binding TabManager}"
-        ItemsSource="{Binding OpenTabs}"
         ItemAdapter="{Binding TabItemAdapter}"
+        ItemsSource="{Binding OpenTabs}"
         SelectedItem="{Binding ActiveTab, Mode=TwoWay}"
         ActiveContentTemplate="{StaticResource WorkspaceContentTemplate}"
         ItemTemplate="{StaticResource WorkspaceTabHeaderTemplate}"

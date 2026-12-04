@@ -21,6 +21,7 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Embedding guide now documents adapter setup, collection ownership, synchronization semantics, close behavior, and the runnable consumer sample.
 - Added `samples/TabbedWorkspace.ConsumerSample`, a standalone WPF application that consumes the public `TabbedWorkspace` control using an application-owned `ObservableCollection<DocumentTabViewModel>` and `DelegateWorkspaceTabItemAdapter<TItem>`.
 - The consumer sample demonstrates two-way logical tab selection, custom header/content templates, adapter-driven title/dirty-state updates, collection additions, and host-provided dirty-close confirmation. It uses project references until NuGet packages are available and does not depend on `TabStrip` internals.
+- The consumer sample and embedding guide declare `ItemAdapter` before `ItemsSource` so initial reconciliation has the consumer-item mapping available; debugger validation confirmed the custom adapter is active before the first consumer item is mapped.
 - Added the consumer sample project to the solution and documented its run instructions in the repository README and embedding guide.
 - Initial embeddable `TabbedWorkspace` UserControl composes `TabStrip` and exposes `Manager`, two-way `SelectedItem`/`SelectedIndex`, read-only `SelectedContent`, `ActiveContentTemplate`/`ActiveContentTemplateSelector`, and floating/shortcut options.
 - Selection synchronization tracks both active-tab changes and tab-order changes; the content presenter receives the active tab's `State` object.

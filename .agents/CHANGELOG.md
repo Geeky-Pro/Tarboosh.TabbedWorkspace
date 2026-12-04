@@ -13,6 +13,17 @@
 - Follow-up Windows CI run #47249968151 passed with 40 Core unit tests and 27 WPF integration tests; build reported 0 warnings and 0 errors.
 - https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47249968151
 
+## 2026-12-04 — Consumer Sample Adapter Binding Order
+
+### Corrected
+- Declared the sample's `ItemAdapter` binding before `ItemsSource`, so initial collection reconciliation uses the consumer-item adapter rather than the default `WorkspaceTab`-only adapter.
+- Updated the embedding guide example to use the same binding order.
+
+### Validation
+- Reproduced the original startup exception under the debugger: four `DocumentTabViewModel` items reached the bridge while `WorkspaceTabItemAdapter` was active, despite the consumer adapter being available on the window view model.
+- After the correction, the debugger confirmed `DelegateWorkspaceTabItemAdapter<DocumentTabViewModel>` was active at initial reconciliation and the sample exited normally with code 0.
+- Consumer sample build succeeded; all 9 `TabbedWorkspaceItemsSourceTests` passed.
+
 ## 2026-12-04 — Consumer ItemsSource Adapter Foundation
 
 ### Implemented
