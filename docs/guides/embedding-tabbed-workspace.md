@@ -202,7 +202,19 @@ The v1 JSON schema stores window IDs/order, active window/tab, tab instance IDs,
 
 For WPF hosts, `WorkspaceWindowPlacementTracker` keeps `WorkspaceWindow.Placement` synchronized with the host window and restores saved bounds using device-independent coordinates. It clamps placements to the current virtual screen and falls back to the primary work area when the saved monitor is no longer available.
 
-Debounced autosave and automatic missing-content resolver placeholders are not yet included; call `SaveAsync` explicitly after relevant layout changes until the autosave service is added.
+For debounced autosave, create a `WorkspaceLayoutAutoSave` for the workspace and dispose it when the host lifetime ends:
+
+```csharp
+await using var autoSave = new WorkspaceLayoutAutoSave(
+    workspaceManager,
+    "workspace-layout.json",
+    TimeSpan.FromMilliseconds(500));
+
+// Optional: persist the current snapshot immediately before a controlled shutdown.
+await autoSave.FlushAsync();
+```
+
+The service observes window, tab, selection, ordering, and placement changes, coalesces rapid changes, and reports failures through `SaveFailed`. Automatic missing-content resolver placeholders and schema migration handlers remain follow-up work.
 
 ## Themes, design tokens, and localization
 
