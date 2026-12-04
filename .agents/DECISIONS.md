@@ -13,6 +13,7 @@ This file indexes durable project decisions. Full rationale belongs in numbered 
 | ADR-0006 | Stable DynamicResource tokens, independent Light/Dark/System/High Contrast/Custom themes, and independently switchable English/Arabic resources | Accepted | [ADR 0006](../docs/architecture/decisions/0006-theme-tokens-and-localization.md) |
 | ADR-0007 | Separate tab instance ID from logical TabKey; workspace duplicate policies; configurable active-tab fallback; atomic two-phase tab/window/workspace close | Accepted | [ADR 0007](../docs/architecture/decisions/0007-workspace-identity-and-lifecycle.md) |
 | ADR-0008 | Versioned JSON layout-only persistence, Core serializer/restore, atomic file store with backup recovery, and WPF monitor-aware placement tracking | Accepted | [ADR 0008](../docs/architecture/decisions/0008-layout-only-persistence.md) |
+| ADR-0009 | WPF UI Automation exposes the tab strip as Tab and each header as an invokable TabItem, while Core remains automation-independent | Accepted | [ADR 0009](../docs/architecture/decisions/0009-ui-automation-tabs.md) |
 
 ## Explicit constraints
 - Do not introduce vertical tabs, docking panels, or split layouts.
