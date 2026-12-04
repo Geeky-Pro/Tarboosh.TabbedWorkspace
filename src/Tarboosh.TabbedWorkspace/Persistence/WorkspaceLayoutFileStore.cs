@@ -1,0 +1,108 @@
+using System.Text;
+using System.Text.Json;
+
+namespace Tarboosh.TabbedWorkspace.Persistence;
+
+/// <summary>Stores layout-only JSON snapshots using same-directory temporary files and a backup copy.</summary>
+public sealed class WorkspaceLayoutFileStore
+{
+    public async Task SaveAsync(
+        string filePath,
+        WorkspaceManager workspace,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+        ArgumentNullException.ThrowIfNull(workspace);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var fullPath = Path.GetFullPath(filePath);
+        var directory = Path.GetDirectoryName(fullPath)
+            ?? throw new ArgumentException("The workspace layout path must include a directory.", nameof(filePath));
+        Directory.CreateDirectory(directory);
+
+        var temporaryPath = $"{fullPath}.{Guid.NewGuid():N}.tmp";
+        var backupPath = fullPath + ".bak";
+        var json = WorkspaceLayoutSerializer.Serialize(workspace);
+
+        try
+        {
+            await File.WriteAllTextAsync(
+                temporaryPath,
+                json,
+                new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
+                cancellationToken);
+
+            cancellationToken.ThrowIfCancellationRequested();
+            if (File.Exists(fullPath))
+                File.Copy(fullPath, backupPath, overwrite: true);
+
+            File.Move(temporaryPath, fullPath, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(temporaryPath))
+                File.Delete(temporaryPath);
+        }
+    }
+
+    public async Task<WorkspaceLayoutLoadResult> LoadAsync(
+        string filePath,
+        Func<WorkspaceTabLayout, Models.WorkspaceTab>? tabFactory = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var fullPath = Path.GetFullPath(filePath);
+        var backupPath = fullPath + ".bak";
+        Exception? primaryError = null;
+
+        if (File.Exists(fullPath))
+        {
+            try
+            {
+                var json = await File.ReadAllTextAsync(fullPath, cancellationToken);
+                var document = WorkspaceLayoutSerializer.Deserialize(json);
+                return new WorkspaceLayoutLoadResult(
+                    WorkspaceLayoutLoadStatus.Loaded,
+                    WorkspaceLayoutSerializer.Restore(document, tabFactory));
+            }
+            catch (Exception exception) when (IsRecoverableLayoutError(exception))
+            {
+                primaryError = exception;
+            }
+        }
+        else
+        {
+            primaryError = new FileNotFoundException("The workspace layout file does not exist.", fullPath);
+        }
+
+        if (File.Exists(backupPath))
+        {
+            try
+            {
+                var backupJson = await File.ReadAllTextAsync(backupPath, cancellationToken);
+                var backupDocument = WorkspaceLayoutSerializer.Deserialize(backupJson);
+                return new WorkspaceLayoutLoadResult(
+                    WorkspaceLayoutLoadStatus.RecoveredFromBackup,
+                    WorkspaceLayoutSerializer.Restore(backupDocument, tabFactory),
+                    primaryError: primaryError);
+            }
+            catch (Exception exception) when (IsRecoverableLayoutError(exception))
+            {
+                return new WorkspaceLayoutLoadResult(
+                    WorkspaceLayoutLoadStatus.Failed,
+                    error: exception,
+                    primaryError: primaryError);
+            }
+        }
+
+        return primaryError is FileNotFoundException
+            ? new WorkspaceLayoutLoadResult(WorkspaceLayoutLoadStatus.NotFound, primaryError: primaryError)
+            : new WorkspaceLayoutLoadResult(WorkspaceLayoutLoadStatus.Failed, error: primaryError);
+    }
+
+    private static bool IsRecoverableLayoutError(Exception exception) =>
+        exception is JsonException or InvalidDataException or NotSupportedException or
+            ArgumentException or InvalidOperationException;
+}
