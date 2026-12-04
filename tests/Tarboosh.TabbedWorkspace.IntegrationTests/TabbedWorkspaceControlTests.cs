@@ -89,6 +89,22 @@ public sealed class TabbedWorkspaceControlTests
         });
     }
 
+    [Fact]
+    public void Control_OptionallyShowsWindowChromeCommandsForChromelessHosts()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspace = new TabbedWorkspaceControl();
+
+            Assert.False(workspace.ShowWindowChromeControls);
+            workspace.ShowWindowChromeControls = true;
+
+            Assert.True(workspace.ShowWindowChromeControls);
+            Assert.IsType<Tarboosh.UI.Controls.WindowChromeControls>(
+                workspace.FindName("PART_WindowChromeControls"));
+        });
+    }
+
     private sealed class SampleHeaderTemplateSelector : DataTemplateSelector
     {
         public override DataTemplate? SelectTemplate(object item, DependencyObject container) => null;
