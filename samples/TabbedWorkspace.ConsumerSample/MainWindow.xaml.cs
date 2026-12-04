@@ -66,9 +66,11 @@ public partial class MainWindow : ChromelessWindow
         workspace.NewTabRequested += (_, _) =>
         {
             var number = workspaceWindow.TabManager.Tabs.Count + 1;
+            var id = $"floating-{Guid.NewGuid():N}";
+            var title = $"New document {number}";
             workspaceWindow.TabManager.Add(new WorkspaceTab(
-                $"floating-{Guid.NewGuid():N}", $"New document {number}", "New document",
-                state: new DocumentTabViewModel($"floating-{Guid.NewGuid():N}", $"New document {number}",
+                id, title, "New document",
+                state: new DocumentTabViewModel(id, title,
                     "New document", "Created in a floating workspace window.")));
         };
 
