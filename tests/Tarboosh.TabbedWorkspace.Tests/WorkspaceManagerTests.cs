@@ -1,5 +1,6 @@
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
+using Tarboosh.TabbedWorkspace.Events;
 using Xunit;
 
 namespace Tarboosh.TabbedWorkspace.Tests;
