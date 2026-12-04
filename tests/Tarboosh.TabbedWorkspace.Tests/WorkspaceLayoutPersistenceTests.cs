@@ -41,8 +41,8 @@ public sealed class WorkspaceLayoutPersistenceTests
         Assert.Equal(new[] { "main", "floating" }, restored.Windows.Select(window => window.Id));
         Assert.Equal("floating", restored.ActiveWindow!.Id);
         Assert.Equal("tab-customer", restored.Windows[0].TabManager.ActiveTab!.Id);
-        Assert.Equal("customer:42", restored.Windows[0].TabManager.ActiveTab.TabKey);
-        Assert.Null(restored.Windows[0].TabManager.ActiveTab.State);
+        Assert.Equal("customer:42", restored.Windows[0].TabManager.ActiveTab!.TabKey);
+        Assert.Null(restored.Windows[0].TabManager.ActiveTab!.State);
         Assert.Equal(new WorkspaceWindowPlacement(10, 20, 1200, 800, true), restored.Windows[0].Placement);
         Assert.True(restored.Windows[0].TabManager.Tabs[0].IsPinned);
         Assert.Equal("tab-report", restored.Windows[1].TabManager.ActiveTab!.Id);
