@@ -435,3 +435,14 @@ For each future implementation task, add date, changed files/features, decisions
 ### Validation
 - Added an integration test for the single-tab floating-host decision, including primary-window and multi-tab exclusions.
 - Windows GitHub Actions run #295 passed Restore, Build, and Test for commit `9a15d1f7beb511407c761fa4fbdc98f2f8e110ae`; see https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47263542351. The owner still needs to manually validate whole-window pointer movement and the single-add UI behavior in the running sample.
+
+
+## 2026-12-04 — Resolver Lifecycle Regression Coverage and Empty Content State
+
+### Added
+- Added a dedicated empty-workspace presentation contract to `TabbedWorkspace`: `EmptyContent` and `EmptyContentTemplate`, distinct from active, loading, and error content. The default empty message is “No tab selected.”
+- Added deterministic WPF integration coverage for closing a tab while its resolver is pending and for transferring a tab between hosts while source resolution is pending. Late host-owned results must be disposed and must never replace destination content.
+- Documented empty/loading/error presentation in the embedding guide and public API requirements.
+
+### Validation
+- Windows CI validation is pending for the new integration tests and API changes.
