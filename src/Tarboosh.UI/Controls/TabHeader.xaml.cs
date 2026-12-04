@@ -23,6 +23,11 @@ public partial class TabHeader : UserControl
     public TabHeader()
     {
         InitializeComponent();
+        if (TryFindResource("Workspace.String.TabClose") is not null)
+        {
+            CloseButton.SetResourceReference(ToolTipProperty, "Workspace.String.TabClose");
+            CloseButton.SetResourceReference(AutomationProperties.NameProperty, "Workspace.String.TabClose");
+        }
         ContextMenu = BuildContextMenu();
         ContextMenuOpening += (_, _) => RefreshContextMenu();
     }
