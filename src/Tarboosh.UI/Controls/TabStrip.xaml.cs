@@ -33,6 +33,33 @@ public partial class TabStrip : UserControl
 
     public ObservableCollection<WorkspaceTab> Tabs => _tabs;
 
+    public DataTemplate? ItemTemplate
+    {
+        get => (DataTemplate?)GetValue(ItemTemplateProperty);
+        set => SetValue(ItemTemplateProperty, value);
+    }
+
+    public static readonly DependencyProperty ItemTemplateProperty =
+        DependencyProperty.Register(nameof(ItemTemplate), typeof(DataTemplate), typeof(TabStrip));
+
+    public DataTemplateSelector? ItemTemplateSelector
+    {
+        get => (DataTemplateSelector?)GetValue(ItemTemplateSelectorProperty);
+        set => SetValue(ItemTemplateSelectorProperty, value);
+    }
+
+    public static readonly DependencyProperty ItemTemplateSelectorProperty =
+        DependencyProperty.Register(nameof(ItemTemplateSelector), typeof(DataTemplateSelector), typeof(TabStrip));
+
+    public Style? ItemContainerStyle
+    {
+        get => (Style?)GetValue(ItemContainerStyleProperty);
+        set => SetValue(ItemContainerStyleProperty, value);
+    }
+
+    public static readonly DependencyProperty ItemContainerStyleProperty =
+        DependencyProperty.Register(nameof(ItemContainerStyle), typeof(Style), typeof(TabStrip));
+
     public TabManager? Manager
     {
         get => (TabManager?)GetValue(ManagerProperty);
