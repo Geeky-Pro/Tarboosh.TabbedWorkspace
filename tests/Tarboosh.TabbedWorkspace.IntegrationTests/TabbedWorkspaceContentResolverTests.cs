@@ -1,0 +1,117 @@
+using System.Threading;
+using System.Windows;
+using Tarboosh.TabbedWorkspace;
+using Tarboosh.TabbedWorkspace.Models;
+using Tarboosh.UI.Content;
+using TabbedWorkspaceControl = Tarboosh.UI.Controls.TabbedWorkspace;
+using Xunit;
+
+namespace Tarboosh.TabbedWorkspace.IntegrationTests;
+
+public sealed class TabbedWorkspaceContentResolverTests
+{
+    [Fact]
+    public void Resolver_CachesPerHostAndDisposesHostOwnedContentWhenTabLeaves()
+    {
+        RunOnStaThread(() =>
+        {
+            var manager = new TabManager();
+            var first = new WorkspaceTab("first", "First", "screen.first");
+            var second = new WorkspaceTab("second", "Second", "screen.second");
+            manager.Add(first);
+            manager.Add(second, activate: false);
+
+            var resolutions = new Dictionary<string, DisposableContent>();
+            var resolver = new DelegateResolver((request, _) =>
+            {
+                var content = new DisposableContent(request.Tab.Id);
+                resolutions.Add(request.Tab.Id, content);
+                return ValueTask.FromResult(new WorkspaceContentResolution(
+                    content,
+                    WorkspaceContentOwnership.Host));
+            });
+
+            var workspace = new TabbedWorkspaceControl
+            {
+                ContentCachePolicy = WorkspaceContentCachePolicy.PerHost,
+                ContentResolver = resolver,
+                Manager = manager
+            };
+
+            Assert.Same(resolutions["first"], workspace.SelectedContent);
+
+            manager.Activate(second.Id);
+            Assert.Same(resolutions["second"], workspace.SelectedContent);
+
+            manager.Activate(first.Id);
+            Assert.Same(resolutions["first"], workspace.SelectedContent);
+            Assert.Equal(2, resolutions.Count);
+
+            Assert.True(manager.CloseAsync(first.Id).AsTask().GetAwaiter().GetResult());
+            Assert.True(resolutions["first"].IsDisposed);
+
+            workspace.Manager = new TabManager();
+            Assert.True(resolutions["second"].IsDisposed);
+        });
+    }
+
+    [Fact]
+    public void ResolverFailure_UsesErrorContentAndRaisesDiagnosticEvent()
+    {
+        RunOnStaThread(() =>
+        {
+            var manager = new TabManager();
+            var tab = new WorkspaceTab("broken", "Broken", "screen.broken");
+            manager.Add(tab);
+            var failure = new InvalidOperationException("Resolver failed.");
+            var resolver = new DelegateResolver((_, _) =>
+                ValueTask.FromException<WorkspaceContentResolution>(failure));
+
+            var workspace = new TabbedWorkspaceControl
+            {
+                ErrorContent = "Custom error",
+                ContentResolver = resolver,
+                Manager = manager
+            };
+            WorkspaceContentResolutionFailedEventArgs? reported = null;
+            workspace.ContentResolutionFailed += (_, args) => reported = args;
+
+            Assert.Equal("Custom error", workspace.SelectedContent);
+            Assert.NotNull(reported);
+            Assert.Same(tab, reported!.Tab);
+            Assert.Same(failure, reported.Exception);
+        });
+    }
+
+    private sealed class DelegateResolver(
+        Func<WorkspaceContentRequest, CancellationToken, ValueTask<WorkspaceContentResolution>> resolve)
+        : IWorkspaceContentResolver
+    {
+        public ValueTask<WorkspaceContentResolution> ResolveAsync(
+            WorkspaceContentRequest request,
+            CancellationToken cancellationToken) => resolve(request, cancellationToken);
+    }
+
+    private sealed class DisposableContent(string id) : IDisposable
+    {
+        public string Id { get; } = id;
+        public bool IsDisposed { get; private set; }
+        public void Dispose() => IsDisposed = true;
+    }
+
+    private static void RunOnStaThread(Action action)
+    {
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            try { action(); }
+            catch (Exception exception) { failure = exception; }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+
+        if (failure is not null)
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+    }
+}
