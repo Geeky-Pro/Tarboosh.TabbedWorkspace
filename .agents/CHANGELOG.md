@@ -407,4 +407,5 @@ For each future implementation task, add date, changed files/features, decisions
 - Updated the sample README, embedding guide, and repository README. Added a WPF integration test for the optional caption-control API.
 
 ### Validation
-- Source and XAML changes have been committed to `feature/public-api-productization`. Windows CI validation is pending; do not treat this correction as runtime-verified until the workflow passes and the sample is manually launched on Windows.
+- Windows CI run #47259987968 passed Restore, Build, and Test for commit `dc32115887263f2e46eadbc0e7b7189b4c26069a`: 40 Core unit tests and 31 WPF integration tests passed; 0 build warnings and 0 errors. https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47259987968
+- This validates compilation and the optional caption-control API test. The consumer sample still needs a manual launch on Windows to visually verify the full window layout and drag interactions.
