@@ -525,3 +525,15 @@ For each future implementation task, add date, changed files/features, decisions
 
 ### Validation
 - Windows CI run #414 passed Restore, Build, and Test for commit `4521f7c2c3781c2fee12d908c5ddbed42754b692`: 63 Core tests and 42 WPF integration tests, 0 build warnings and 0 errors. See https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47270098429.
+
+
+## 2026-12-04 — NuGet Preview Package Validation
+
+### Added
+- Added package metadata for `Tarboosh.TabbedWorkspace` (`net10.0`) and `Tarboosh.UI` (`net10.0-windows`) at `0.1.0-preview.1`, including repository metadata, tags/descriptions, XML documentation, README inclusion, and `.snupkg` generation.
+- Added Windows package-validation workflow: restore, build, test, pack both packages, verify both symbol packages and README inclusion, verify `Tarboosh.UI` declares its Core dependency, and upload artifacts.
+- Rewrote README for the current productization preview and linked the embedding guide and package validation workflow.
+- The workflow deliberately does not publish to NuGet.org and adds no publishing credentials or license files.
+
+### Validation
+- NuGet package validation run #14 passed for commit `85b0ddde53b1d0ff2e5f31a6cfa44141f311765a`: 63 Core tests, 42 WPF integration tests, 0 build warnings/errors; both `.nupkg` and `.snupkg` packages were created and metadata checks passed. See https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47270779805.
