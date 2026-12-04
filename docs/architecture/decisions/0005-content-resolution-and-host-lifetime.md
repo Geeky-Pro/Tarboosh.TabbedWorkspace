@@ -12,9 +12,10 @@ The initial embeddable `TabbedWorkspace` presents `WorkspaceTab.State` directly 
 ### Resolver boundary
 
 - Add `IWorkspaceContentResolver` to the WPF UI assembly, not Core.
-- The resolver receives a `WorkspaceContentRequest` containing the logical `WorkspaceTab` and optional `WorkspaceWindowId`.
+- The resolver receives a `WorkspaceContentRequest` containing the logical `WorkspaceTab`, optional `WorkspaceWindowId`, and the owning WPF `HostDispatcher` so view creation can respect dispatcher affinity.
 - It returns `WorkspaceContentResolution`, containing the content object and an explicit `WorkspaceContentOwnership`.
 - The resolver is asynchronous and receives a cancellation token.
+- Resolvers creating WPF visuals after asynchronous work must marshal creation to `HostDispatcher`.
 - When no resolver is configured, the control preserves the existing behavior and presents `WorkspaceTab.State`.
 
 ### Ownership
