@@ -460,3 +460,17 @@ For each future implementation task, add date, changed files/features, decisions
 
 ### Validation
 - Windows CI run #338 passed Restore, Build, and Test for commit `d7d8ae74d12f4e1b8f8a9408ac0c3bb34ddf0491`. The final run is at https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47266626519.
+
+
+## 2026-12-04 — Workspace Identity and Atomic Lifecycle
+
+### Added
+- Added `WorkspaceTab.TabKey` as logical identity distinct from instance `Id`; it defaults to `Id` to preserve existing behavior.
+- Added `WorkspaceManager.OpenTab` with typed outcomes and `DuplicatePolicy`: `AllowMultiple`, `ActivateExisting`, and `RejectDuplicate`. Restrictive duplicate policies are also honored for cross-window transfers.
+- Added configurable `TabManager.ActiveTabRemovalBehavior`: `Next`, `Previous`, `First`, `MostRecentlyUsed`, and `None`.
+- Added atomic `TabManager.CloseAllAsync`, `WorkspaceManager.CloseWindowAsync`, and `WorkspaceManager.CloseAllWindowsAsync` using snapshot, asynchronous guard, revalidation, commit, and notification phases.
+- Observer exceptions during batch close are aggregated after committed state changes; they do not interrupt the logical commit.
+- Added Core tests for duplicate policy behavior, TabKey identity, all active-tab fallback modes, close guard cancellation/decline, revalidation, and workspace-wide atomic shutdown.
+
+### Validation
+- Windows CI run #352 passed Restore, Build, and Test for commit `e0e7b6123d4be5a144a1bf72b4f9fc89226b5e9e`: 53 Core tests and 38 WPF integration tests passed, with 0 build warnings and 0 errors. See https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47267329516.
