@@ -169,6 +169,16 @@ Each operation snapshots the intended tabs, runs all required unsaved-change gua
 
 Tear-off is enabled only when the host supplies both a workspace window ID and the shared `FloatingWindowManager`. The manager must be shared by participating WPF hosts.
 
+## Accessibility and UI Automation
+
+The WPF layer exposes:
+- The horizontal tab strip as a UI Automation `Tab` control.
+- Each tab header as a `TabItem`, named from its current title.
+- An `Invoke` pattern on each tab item that activates it through the same path as a pointer click.
+- Independently named close, overflow, new-tab, and window command buttons, with English fallbacks and optional Arabic resources.
+
+This is the initial automation contract. The selection-item pattern, complete keyboard-only audit, and manual validation with screen readers remain part of the accessibility hardening phase.
+
 ## Workspace layout persistence
 
 The Core package captures and restores layout metadata without serializing application-owned state:
