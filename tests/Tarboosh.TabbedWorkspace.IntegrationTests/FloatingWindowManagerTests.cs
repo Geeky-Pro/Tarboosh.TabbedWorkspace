@@ -255,6 +255,36 @@ public sealed class FloatingWindowManagerTests
         });
     }
 
+    [Fact]
+    public void ShouldMoveFloatingHostWithSingleTab_OnlyForSingleTabFloatingWindows()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspace = new WorkspaceManager();
+            var primary = workspace.CreateWindow("main");
+            primary.TabManager.Add(new WorkspaceTab("primary-tab", "Primary", "primary"));
+            var manager = new FloatingWindowManager(workspace, _ => new Window());
+            manager.RegisterPrimaryWindow(primary.Id, new Window());
+
+            var floatingTab = new WorkspaceTab("floating-tab", "Floating", "floating");
+            primary.TabManager.Add(floatingTab);
+            var floatingHost = manager.TearOffTab(primary.Id, floatingTab.Id);
+            var floatingWindow = workspace.Windows.Single(item => item.Id != primary.Id);
+
+            Assert.True(manager.ShouldMoveFloatingHostWithSingleTab(floatingWindow.Id));
+            Assert.False(manager.ShouldMoveFloatingHostWithSingleTab(primary.Id));
+
+            var secondTab = new WorkspaceTab("second-floating-tab", "Second", "second");
+            floatingWindow.TabManager.Add(secondTab);
+            Assert.False(manager.ShouldMoveFloatingHostWithSingleTab(floatingWindow.Id));
+
+            Assert.True(floatingWindow.TabManager.Remove(secondTab.Id));
+            Assert.True(manager.ShouldMoveFloatingHostWithSingleTab(floatingWindow.Id));
+
+            floatingHost.Close();
+        });
+    }
+
     private static void RunOnStaThread(Action action)
     {
         Exception? failure = null;
