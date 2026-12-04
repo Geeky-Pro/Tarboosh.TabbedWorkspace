@@ -4,26 +4,32 @@
     xmlns:local="clr-namespace:TabbedWorkspace.ConsumerSample"
     StartupUri="MainWindow.xaml">
     <Application.Resources>
-        <BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
-        <DataTemplate x:Key="DocumentHeaderTemplate">
-            <StackPanel Orientation="Horizontal">
-                <TextBlock Text="{Binding Title}" />
-                <TextBlock Text=" •" Foreground="DarkOrange"
-                           Visibility="{Binding HasUnsavedChanges, Converter={StaticResource BoolToVisibility}}" />
-            </StackPanel>
-        </DataTemplate>
-        <DataTemplate x:Key="DocumentContentTemplate" DataType="{x:Type local:DocumentTabViewModel}">
-            <Border Padding="28" Margin="18" CornerRadius="10" BorderThickness="1"
-                    BorderBrush="#D7DCE5" Background="#FFFFFF">
-                <StackPanel>
-                    <TextBlock Text="{Binding Kind}" FontSize="11" FontWeight="Bold" Foreground="#6B09EA"/>
-                    <TextBlock Text="{Binding Title}" FontSize="25" FontWeight="SemiBold" Margin="0,8,0,0"/>
-                    <TextBlock Text="{Binding Description}" Margin="0,10,0,0"
-                               FontSize="14" TextWrapping="Wrap" Foreground="#596273"/>
-                    <TextBlock Text="{Binding Id, StringFormat='Document ID: {0}'}"
-                               Margin="0,18,0,0" FontSize="11" Foreground="#8992A2"/>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Tarboosh.UI;component/Themes/Light.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
+            <DataTemplate x:Key="DocumentHeaderTemplate">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{Binding Title}" />
+                    <TextBlock Text=" •" Foreground="DarkOrange"
+                               Visibility="{Binding HasUnsavedChanges, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>
-            </Border>
-        </DataTemplate>
+            </DataTemplate>
+            <DataTemplate x:Key="DocumentContentTemplate" DataType="{x:Type local:DocumentTabViewModel}">
+                <Border Padding="28" Margin="18" CornerRadius="10" BorderThickness="1"
+                        BorderBrush="{DynamicResource Workspace.Border}" Background="{DynamicResource Workspace.TabActive}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Kind}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource Workspace.Accent}"/>
+                        <TextBlock Text="{Binding Title}" FontSize="25" FontWeight="SemiBold" Margin="0,8,0,0"
+                                   Foreground="{DynamicResource Workspace.Foreground}"/>
+                        <TextBlock Text="{Binding Description}" Margin="0,10,0,0"
+                                   FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource Workspace.Muted}"/>
+                        <TextBlock Text="{Binding Id, StringFormat='Document ID: {0}'}"
+                                   Margin="0,18,0,0" FontSize="11" Foreground="{DynamicResource Workspace.Muted}"/>
+                    </StackPanel>
+                </Border>
+            </DataTemplate>
+        </ResourceDictionary>
     </Application.Resources>
 </Application>
