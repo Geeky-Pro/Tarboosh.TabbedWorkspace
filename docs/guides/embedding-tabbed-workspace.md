@@ -169,6 +169,41 @@ Each operation snapshots the intended tabs, runs all required unsaved-change gua
 
 Tear-off is enabled only when the host supplies both a workspace window ID and the shared `FloatingWindowManager`. The manager must be shared by participating WPF hosts.
 
+## Workspace layout persistence
+
+The Core package captures and restores layout metadata without serializing application-owned state:
+
+```csharp
+using Tarboosh.TabbedWorkspace.Persistence;
+
+var store = new WorkspaceLayoutFileStore();
+await store.SaveAsync("workspace-layout.json", workspaceManager);
+
+var load = await store.LoadAsync(
+    "workspace-layout.json",
+    tabLayout => new WorkspaceTab(
+        tabLayout.Id,
+        tabLayout.Title,
+        tabLayout.ContentKey,
+        state: RehydrateApplicationState(tabLayout),
+        isPinned: tabLayout.IsPinned,
+        canClose: tabLayout.CanClose,
+        tabKey: tabLayout.TabKey));
+
+if (load.Succeeded)
+    workspaceManager = load.Workspace!;
+else if (load.Status == WorkspaceLayoutLoadStatus.Failed)
+    LogWorkspaceRestoreFailure(load.Error, load.PrimaryError);
+```
+
+The v1 JSON schema stores window IDs/order, active window/tab, tab instance IDs, TabKeys, ContentKeys, titles, pinned/closable state, and optional normal bounds/maximized state. It never serializes `WorkspaceTab.State`, business records, credentials, arbitrary view models, or WPF visuals.
+
+`WorkspaceLayoutSerializer.Capture`, `Serialize`, `Deserialize`, and `Restore` are available when the application wants to own its storage mechanism. `WorkspaceLayoutFileStore` provides explicit asynchronous save/load, a same-directory temporary write, a `.bak` copy of the previous valid layout, and structured recovery results. Unknown schema versions or invalid layout references are rejected rather than silently repaired.
+
+For WPF hosts, `WorkspaceWindowPlacementTracker` keeps `WorkspaceWindow.Placement` synchronized with the host window and restores saved bounds using device-independent coordinates. It clamps placements to the current virtual screen and falls back to the primary work area when the saved monitor is no longer available.
+
+Debounced autosave and automatic missing-content resolver placeholders are not yet included; call `SaveAsync` explicitly after relevant layout changes until the autosave service is added.
+
 ## Themes, design tokens, and localization
 
 Apply a built-in theme and a language dictionary independently to application resources:
