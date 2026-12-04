@@ -445,4 +445,4 @@ For each future implementation task, add date, changed files/features, decisions
 - Documented empty/loading/error presentation in the embedding guide and public API requirements.
 
 ### Validation
-- Windows CI validation is pending for the new integration tests and API changes.
+- Windows CI run #302 passed Restore, Build, and Test for commit `3f3444a77151bdc5da7b41bbd6ace4c3bd2d091a`; see https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47264956660. The subsequent documentation-only commits were not part of this code-validation run.
