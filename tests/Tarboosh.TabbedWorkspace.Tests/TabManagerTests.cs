@@ -36,6 +36,27 @@ public sealed class TabManagerTests
     }
 
     [Fact]
+    public void ClearActiveTab_PreservesTabsAndRaisesOneNullableActiveChange()
+    {
+        var manager = new TabManager();
+        var first = CreateTab("first");
+        var second = CreateTab("second");
+        manager.Add(first);
+        manager.Add(second, activate: false);
+        var activeChanges = new List<WorkspaceTab?>();
+        manager.ActiveTabChanged += (_, activeTab) => activeChanges.Add(activeTab);
+
+        Assert.True(manager.ClearActiveTab());
+
+        Assert.Null(manager.ActiveTab);
+        Assert.Equal(new[] { first, second }, manager.Tabs);
+        Assert.Single(activeChanges);
+        Assert.Null(activeChanges[0]);
+        Assert.False(manager.ClearActiveTab());
+        Assert.Single(activeChanges);
+    }
+
+    [Fact]
     public void RemoveActiveTab_SelectsAdjacentTab()
     {
         var manager = new TabManager();

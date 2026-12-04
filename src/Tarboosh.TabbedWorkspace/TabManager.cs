@@ -82,6 +82,18 @@ public sealed class TabManager
         return true;
     }
 
+    /// <summary>Clears the active tab without removing it from this manager.</summary>
+    /// <returns><see langword="true"/> when an active tab was cleared; otherwise, <see langword="false"/>.</returns>
+    public bool ClearActiveTab()
+    {
+        if (ActiveTab is null)
+            return false;
+
+        ActiveTab = null;
+        ActiveTabChanged?.Invoke(this, null);
+        return true;
+    }
+
     /// <summary>
     /// Closes a tab, optionally asking the host to confirm discarding unsaved changes.
     /// </summary>

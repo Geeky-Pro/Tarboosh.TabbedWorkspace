@@ -17,6 +17,10 @@ The library is intended to be embedded in multiple WPF applications, some of whi
 - An optional `TabbedWindow` convenience façade may compose that control for applications that want a ready-made top-level host.
 - The embeddable control is the canonical implementation; the Window façade must not duplicate tab logic.
 - Chromeless presentation is optional and must not be imposed on applications using the embeddable control.
+- The default `TabbedWindow` creates its own `WorkspaceManager`, primary logical window, and floating-window coordinator. An injected manager receives a new primary logical window and defines the close scope for that façade.
+- The façade composes `TabbedWorkspace` and forwards its common bindable consumer API; it does not duplicate tab state or lifecycle logic.
+- `TabbedWindow` is code-defined and assigns the composed control as its content so consumer applications can use it as a XAML root.
+- Closing the façade uses atomic workspace-wide close guards before shutting down floating hosts; cancellation leaves the existing workspace and hosts intact.
 
 ### MVVM boundary
 

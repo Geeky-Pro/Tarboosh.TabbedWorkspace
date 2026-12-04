@@ -1,8 +1,10 @@
+using System.Collections.ObjectModel;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
+using Tarboosh.UI.Adapters;
 using TabbedWorkspaceControl = Tarboosh.UI.Controls.TabbedWorkspace;
 using TabStripControl = Tarboosh.UI.Controls.TabStrip;
 using TabHeaderControl = Tarboosh.UI.Controls.TabHeader;
@@ -66,6 +68,83 @@ public sealed class TabbedWorkspaceControlTests
     }
 
     [Fact]
+    public void Control_SelectionUsesConsumerItemsAndExposesLogicalSelectedTab()
+    {
+        RunOnStaThread(() =>
+        {
+            var manager = new TabManager();
+            var firstItem = new SelectionItem("first", "First");
+            var secondItem = new SelectionItem("second", "Second");
+            var items = new ObservableCollection<SelectionItem> { firstItem, secondItem };
+            var adapter = new DelegateWorkspaceTabItemAdapter<SelectionItem>(
+                item => new WorkspaceTab(item.Id, item.Title, "screen", state: item),
+                tab => (SelectionItem)tab.State!);
+            var workspace = new TabbedWorkspaceControl
+            {
+                Manager = manager,
+                ItemAdapter = adapter,
+                ItemsSource = items
+            };
+            var firstTab = manager.Tabs[0];
+            var secondTab = manager.Tabs[1];
+
+            Assert.Same(firstItem, workspace.SelectedItem);
+            Assert.Same(firstTab, workspace.SelectedTab);
+
+            workspace.SelectedItem = secondItem;
+
+            Assert.Same(secondTab, manager.ActiveTab);
+            Assert.Same(secondItem, workspace.SelectedItem);
+            Assert.Same(secondTab, workspace.SelectedTab);
+
+            workspace.SelectedTab = firstTab;
+
+            Assert.Same(firstTab, manager.ActiveTab);
+            Assert.Same(firstItem, workspace.SelectedItem);
+        });
+    }
+
+    [Fact]
+    public void Control_ClearsSelectionThroughNullAndMinusOneValues()
+    {
+        RunOnStaThread(() =>
+        {
+            var manager = new TabManager();
+            var first = new WorkspaceTab("first", "First", "screen.first");
+            var second = new WorkspaceTab("second", "Second", "screen.second");
+            manager.Add(first);
+            manager.Add(second, activate: false);
+            var workspace = new TabbedWorkspaceControl { Manager = manager };
+
+            workspace.SelectedItem = null;
+
+            Assert.Null(manager.ActiveTab);
+            Assert.Equal(2, manager.Tabs.Count);
+            Assert.Null(workspace.SelectedItem);
+            Assert.Null(workspace.SelectedTab);
+            Assert.Equal(-1, workspace.SelectedIndex);
+
+            workspace.SelectedTab = second;
+            Assert.Same(second, manager.ActiveTab);
+            workspace.SelectedTab = null;
+
+            Assert.Null(manager.ActiveTab);
+            Assert.Null(workspace.SelectedItem);
+            Assert.Null(workspace.SelectedTab);
+            Assert.Equal(-1, workspace.SelectedIndex);
+
+            workspace.SelectedIndex = 0;
+            Assert.Same(first, manager.ActiveTab);
+            workspace.SelectedIndex = -1;
+
+            Assert.Null(manager.ActiveTab);
+            Assert.Null(workspace.SelectedItem);
+            Assert.Null(workspace.SelectedTab);
+            Assert.Equal(-1, workspace.SelectedIndex);
+        });
+    }
+
+    [Fact]
     public void Control_ForwardsHeaderTemplateSelectorAndContainerStyle()
     {
         RunOnStaThread(() =>
@@ -104,6 +183,8 @@ public sealed class TabbedWorkspaceControlTests
                 workspace.FindName("PART_WindowChromeControls"));
         });
     }
+
+    private sealed record SelectionItem(string Id, string Title);
 
     private sealed class SampleHeaderTemplateSelector : DataTemplateSelector
     {

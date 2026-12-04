@@ -2,6 +2,26 @@
 
 The primary WPF entry point is `TabbedWorkspace`, an embeddable control for an existing application `Window`. It does not impose a custom or chromeless window frame by default. Hosts using `ChromelessWindow` can opt into integrated minimize/maximize/close commands in the browser tab caption row with `ShowWindowChromeControls="True"`.
 
+## Optional top-level window façade
+
+`TabbedWindow` composes the same public `TabbedWorkspace` control and provides a ready-made chromeless host. It is defined in C# (rather than XAML) so consuming applications can use it as the root of their own XAML window. Its default constructor creates a `WorkspaceManager`, one primary logical `WorkspaceWindow`, and a `FloatingWindowManager`; tear-off hosts are also `TabbedWindow` instances and receive newly resolved host content rather than reparented visuals.
+
+```xml
+<ui:TabbedWindow
+    xmlns:ui="clr-namespace:Tarboosh.UI;assembly=Tarboosh.UI"
+    ItemAdapter="{Binding TabItemAdapter}"
+    ItemsSource="{Binding OpenTabs}"
+    SelectedItem="{Binding ActiveItem, Mode=TwoWay}"
+    SelectedTab="{Binding ActiveTab, Mode=TwoWay}"
+    ItemTemplate="{StaticResource WorkspaceTabHeaderTemplate}"
+    ActiveContentTemplate="{StaticResource WorkspaceContentTemplate}"
+    ConfirmUnsavedChangesAsync="{Binding ConfirmCloseAsync}" />
+```
+
+Inject a `WorkspaceManager` through the constructor or the bindable `WorkspaceManager` property when the host belongs to an application-managed logical workspace. The façade creates a new primary logical window in that manager. The manager should represent the full workspace scope for this top-level host: closing the façade calls `CloseAllWindowsAsync` with the configured close guard, and a declined guard leaves tabs and floating hosts unchanged. `Workspace`, `WorkspaceWindow`, `TabManager`, and `FloatingWindowManager` are exposed for host-specific operations. Replace the manager only while this host has no tabs or floating windows.
+
+The façade forwards the common ItemsSource, adapter, selection, template, resolver, close-guard, command, tear-off, and keyboard-shortcut properties. Existing application shells can continue to use `TabbedWorkspace` directly and supply their own shared floating-window coordinator.
+
 ### Empty workspace, loading, and error presentation
 
 The control exposes separate presentation states so an application can customize each case without replacing the content host:
@@ -26,14 +46,15 @@ Use a mutable `ObservableCollection<T>` and an item adapter to map application v
         Manager="{Binding TabManager}"
         ItemAdapter="{Binding TabItemAdapter}"
         ItemsSource="{Binding OpenTabs}"
-        SelectedItem="{Binding ActiveTab, Mode=TwoWay}"
+        SelectedItem="{Binding ActiveItem, Mode=TwoWay}"
+        SelectedTab="{Binding ActiveTab, Mode=TwoWay}"
         ActiveContentTemplate="{StaticResource WorkspaceContentTemplate}"
         ItemTemplate="{StaticResource WorkspaceTabHeaderTemplate}"
         ConfirmUnsavedChangesAsync="{Binding ConfirmCloseAsync}" />
 </Window>
 ```
 
-`ItemsSource` must implement both mutable non-generic `IList` and `INotifyCollectionChanged`; `ObservableCollection<T>` is supported. The library keeps the consumer's collection instance and does not dispose it. It does update that collection when workspace UI actions close or reorder tabs, so the application and tab manager remain synchronized.
+`ItemsSource` must implement both mutable non-generic `IList` and `INotifyCollectionChanged`; `ObservableCollection<T>` is supported. The library keeps the consumer's collection instance and does not dispose it. It does update that collection when workspace UI actions close or reorder tabs, so the application and tab manager remain synchronized. Mutate the collection and mapped item properties on the WPF host's owning Dispatcher; marshal background updates to that Dispatcher before raising collection or property-change notifications.
 
 ## Map application view models
 
@@ -102,7 +123,10 @@ For simple hosts whose collection already contains `WorkspaceTab` objects, omit 
 ## Selection and content
 
 - `Manager`: Core `TabManager`, the logical source of truth.
-- `SelectedItem` / `SelectedIndex`: two-way selection dependency properties.
+- `SelectedItem`: two-way dependency property containing the consumer item mapped from the active tab by `ItemAdapter` (the default adapter returns the `WorkspaceTab`).
+- `SelectedTab`: two-way dependency property containing the active logical `WorkspaceTab`.
+- `SelectedIndex`: two-way dependency property containing the active tab's zero-based index.
+- Set `SelectedItem` or `SelectedTab` to `null`, or `SelectedIndex` to `-1`, to clear active selection while keeping all tabs open; the control shows its empty-workspace presentation.
 - `SelectedContent`: read-only dependency property containing the active tab's `State`.
 - `ItemTemplate` / `ItemTemplateSelector`: customizable content inside each built-in tab header.
 - `ItemContainerStyle`: style applied to each `TabHeader` container.

@@ -1,3 +1,13 @@
 using System.Windows;
+using Tarboosh.UI;
+
 namespace TabbedWorkspace.ConsumerSample;
-public partial class App : Application { }
+
+public partial class App : Application
+{
+    public App()
+    {
+        InitializeComponent();
+        ThemeManager.ApplyTheme(Resources, WorkspaceTheme.Light);
+    }
+}

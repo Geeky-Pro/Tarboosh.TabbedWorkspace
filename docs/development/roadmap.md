@@ -1,5 +1,7 @@
 # Development Roadmap
 
+For the current consumer-readiness assessment, priorities, and testable phase exit criteria, see the [Consumer-Ready Work Plan](consumer-ready-work-plan.md).
+
 ## Completed foundation
 - [x] .NET 10 solution and Core/WPF UI separation.
 - [x] Core logical tab model, per-window TabManager, WorkspaceWindow, and WorkspaceManager.
@@ -15,10 +17,10 @@
 ## Phase 1 — Public API and MVVM foundation
 - [x] Define the initial public control and host composition surface; optional `TabbedWindow` façade and final API freeze remain.
 - [x] Add the embeddable `TabbedWorkspace` composition control, selection/content-template dependency properties, and consumer `ItemsSource` adapter.
-- [ ] Implement optional `TabbedWindow` façade by composition.
+- [x] Implement optional `TabbedWindow` façade by composition, with standalone defaults, manager injection, guarded close, and floating-host lifecycle coverage.
 - [x] Define `IWorkspaceTabItemAdapter` and explicit consumer-owned ItemsSource collection ownership.
 - [x] Implement observable ItemsSource Add/Remove/Move/Replace/Reset synchronization, reverse synchronization from manager operations, and guarded removal behavior.
-- [x] Add two-way SelectedItem/SelectedIndex synchronization with the Core manager.
+- [x] Add two-way adapter-backed SelectedItem, logical SelectedTab, and SelectedIndex synchronization, including clearing active selection with null/-1.
 - [x] Add active-content template and selector dependency properties.
 - [x] Add tab header templates/selectors and item-container customization while retaining the built-in interactive TabHeader container.
 - [ ] Add public commands, lifecycle events, and API documentation.

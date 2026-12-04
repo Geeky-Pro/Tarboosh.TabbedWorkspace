@@ -21,6 +21,7 @@ public sealed class FloatingWindowManager
     private readonly Dictionary<string, int> _dragHoldCounts = new(StringComparer.Ordinal);
     private readonly Dictionary<string, WorkspaceWindowPlacementTracker> _placementTrackers = new(StringComparer.Ordinal);
     private bool _isShuttingDown;
+    private int _emptyFloatingWindowClosureDeferrals;
 
     public FloatingWindowManager(
         WorkspaceManager workspace,
@@ -90,6 +91,25 @@ public sealed class FloatingWindowManager
         _dragHoldCounts.TryGetValue(workspaceWindowId, out var count);
         _dragHoldCounts[workspaceWindowId] = count + 1;
         return new DragHoldLease(this, workspaceWindowId);
+    }
+
+    internal IDisposable DeferEmptyFloatingWindowClosure()
+    {
+        _emptyFloatingWindowClosureDeferrals++;
+        return new EmptyFloatingWindowClosureDeferral(this);
+    }
+
+    private void ReleaseEmptyFloatingWindowClosureDeferral() =>
+        _emptyFloatingWindowClosureDeferrals--;
+
+    private sealed class EmptyFloatingWindowClosureDeferral : IDisposable
+    {
+        private FloatingWindowManager? _owner;
+
+        public EmptyFloatingWindowClosureDeferral(FloatingWindowManager owner) => _owner = owner;
+
+        public void Dispose() =>
+            Interlocked.Exchange(ref _owner, null)?.ReleaseEmptyFloatingWindowClosureDeferral();
     }
 
     private void ReleaseDragHold(string workspaceWindowId)
@@ -313,7 +333,8 @@ public sealed class FloatingWindowManager
 
     private void OnFloatingTabRemoved(object? sender, WorkspaceTab tab)
     {
-        if (_isShuttingDown || sender is not TabManager tabManager || tabManager.Tabs.Count != 0)
+        if (_isShuttingDown || _emptyFloatingWindowClosureDeferrals > 0 ||
+            sender is not TabManager tabManager || tabManager.Tabs.Count != 0)
             return;
 
         var logicalWindow = _workspace.Windows.FirstOrDefault(item =>

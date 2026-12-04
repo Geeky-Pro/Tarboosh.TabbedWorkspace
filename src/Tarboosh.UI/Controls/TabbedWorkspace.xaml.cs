@@ -148,22 +148,39 @@ public partial class TabbedWorkspace : UserControl
     public static readonly DependencyProperty ItemContainerStyleProperty =
         DependencyProperty.Register(nameof(ItemContainerStyle), typeof(Style), typeof(TabbedWorkspace));
 
-    /// <summary>The active logical tab. Supports two-way binding.</summary>
-    public WorkspaceTab? SelectedItem
+    /// <summary>The consumer item represented by the active tab, mapped through <see cref="ItemAdapter"/>.</summary>
+    public object? SelectedItem
     {
-        get => (WorkspaceTab?)GetValue(SelectedItemProperty);
+        get => GetValue(SelectedItemProperty);
         set => SetValue(SelectedItemProperty, value);
     }
 
     public static readonly DependencyProperty SelectedItemProperty =
         DependencyProperty.Register(
             nameof(SelectedItem),
-            typeof(WorkspaceTab),
+            typeof(object),
             typeof(TabbedWorkspace),
             new FrameworkPropertyMetadata(
                 null,
                 FrameworkPropertyMetadataOptions.BindsTwoWayByDefault,
                 OnSelectedItemChanged));
+
+    /// <summary>The active logical workspace tab. Supports two-way binding.</summary>
+    public WorkspaceTab? SelectedTab
+    {
+        get => (WorkspaceTab?)GetValue(SelectedTabProperty);
+        set => SetValue(SelectedTabProperty, value);
+    }
+
+    public static readonly DependencyProperty SelectedTabProperty =
+        DependencyProperty.Register(
+            nameof(SelectedTab),
+            typeof(WorkspaceTab),
+            typeof(TabbedWorkspace),
+            new FrameworkPropertyMetadata(
+                null,
+                FrameworkPropertyMetadataOptions.BindsTwoWayByDefault,
+                OnSelectedTabChanged));
 
     /// <summary>The zero-based index of the active tab, or -1 when no tab is active.</summary>
     public int SelectedIndex
@@ -426,7 +443,10 @@ public partial class TabbedWorkspace : UserControl
         _itemsSourceBridge = null;
 
         if (ItemsSource is null || Manager is null)
+        {
+            SynchronizeSelection(Manager?.ActiveTab);
             return;
+        }
 
         var bridge = new WorkspaceItemsSourceBridge(Manager, ItemAdapter);
         bridge.SynchronizationFailed += ItemsSourceBridge_SynchronizationFailed;
@@ -434,6 +454,7 @@ public partial class TabbedWorkspace : UserControl
         {
             bridge.Attach(ItemsSource);
             _itemsSourceBridge = bridge;
+            SynchronizeSelection(Manager.ActiveTab);
         }
         catch
         {
@@ -452,18 +473,47 @@ public partial class TabbedWorkspace : UserControl
         if (control._updatingSelection || control.Manager is null)
             return;
 
-        var requested = e.NewValue as WorkspaceTab;
+        var requestedItem = e.NewValue;
+        var requestedTab = requestedItem is null ? null : control.FindTabForItem(requestedItem);
+        control.SelectTab(requestedTab);
+    }
+
+    private static void OnSelectedTabChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
+    {
+        var control = (TabbedWorkspace)dependencyObject;
+        if (control._updatingSelection || control.Manager is null)
+            return;
+
+        control.SelectTab(e.NewValue as WorkspaceTab);
+    }
+
+    private void SelectTab(WorkspaceTab? requested)
+    {
         if (requested is null)
         {
-            if (control.Manager.ActiveTab is { } active)
-                control.Manager.Activate(active.Id);
+            Manager.ClearActiveTab();
             return;
         }
 
-        if (control.Manager.Tabs.Contains(requested))
-            control.Manager.Activate(requested.Id);
+        if (Manager.Tabs.Contains(requested))
+            Manager.Activate(requested.Id);
         else
-            control.SynchronizeSelection(control.Manager.ActiveTab);
+            SynchronizeSelection(Manager.ActiveTab);
+    }
+
+    private WorkspaceTab? FindTabForItem(object item)
+    {
+        var bridgedTab = _itemsSourceBridge?.FindTab(item);
+        if (bridgedTab is not null)
+            return bridgedTab;
+
+        foreach (var tab in Manager.Tabs)
+        {
+            if (WorkspaceItemsSourceBridge.ItemsEqual(ItemAdapter.GetItem(tab), item))
+                return tab;
+        }
+
+        return null;
     }
 
     private static void OnSelectedIndexChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
@@ -473,7 +523,9 @@ public partial class TabbedWorkspace : UserControl
             return;
 
         var index = (int)e.NewValue;
-        if (index >= 0 && index < control.Manager.Tabs.Count)
+        if (index == -1)
+            control.Manager.ClearActiveTab();
+        else if (index >= 0 && index < control.Manager.Tabs.Count)
             control.Manager.Activate(control.Manager.Tabs[index].Id);
         else
             control.SynchronizeSelection(control.Manager.ActiveTab);
@@ -514,7 +566,8 @@ public partial class TabbedWorkspace : UserControl
         _updatingSelection = true;
         try
         {
-            SetCurrentValue(SelectedItemProperty, activeTab);
+            SetCurrentValue(SelectedItemProperty, GetConsumerItem(activeTab));
+            SetCurrentValue(SelectedTabProperty, activeTab);
             SetCurrentValue(SelectedIndexProperty, activeTab is null ? -1 : GetTabIndex(Manager, activeTab));
             if (activeTab is null)
                 SetSelectedContent(EmptyContent, ContentPresentationState.Empty);
@@ -526,7 +579,17 @@ public partial class TabbedWorkspace : UserControl
 
         ResolveContentForTab(activeTab);
         GetBindingExpression(SelectedItemProperty)?.UpdateSource();
+        GetBindingExpression(SelectedTabProperty)?.UpdateSource();
         GetBindingExpression(SelectedIndexProperty)?.UpdateSource();
+    }
+
+    private object? GetConsumerItem(WorkspaceTab? tab)
+    {
+        if (tab is null)
+            return null;
+        if (_itemsSourceBridge?.TryGetItem(tab, out var item) == true)
+            return item;
+        return ItemAdapter.GetItem(tab);
     }
 
     private enum ContentPresentationState

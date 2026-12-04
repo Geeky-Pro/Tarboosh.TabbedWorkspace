@@ -12,7 +12,8 @@
         Manager="{Binding TabManager}"
         ItemAdapter="{Binding TabItemAdapter}"
         ItemsSource="{Binding OpenTabs}"
-        SelectedItem="{Binding ActiveTab, Mode=TwoWay}"
+        SelectedItem="{Binding ActiveItem, Mode=TwoWay}"
+        SelectedTab="{Binding ActiveTab, Mode=TwoWay}"
         ItemTemplate="{StaticResource DocumentHeaderTemplate}"
         ActiveContentTemplate="{StaticResource DocumentContentTemplate}"
         ShowWindowChromeControls="True"/>

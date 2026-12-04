@@ -88,6 +88,10 @@ jobs:
       - name: Build package-reference consumer sample
         run: dotnet build samples/TabbedWorkspace.PackageConsumerSample/TabbedWorkspace.PackageConsumerSample.csproj --configuration Release --no-restore
 
+      - name: Smoke test consumer sample startup
+        shell: pwsh
+        run: ./scripts/smoke-test-consumer-samples.ps1 -Configuration Release
+
       - name: Upload preview packages
         uses: actions/upload-artifact@v4
         with:

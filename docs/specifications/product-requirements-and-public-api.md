@@ -43,6 +43,14 @@ Provide a reusable `TabbedWorkspace` WPF control (UserControl/custom control) th
 
 Provide a convenience `TabbedWindow` Window façade for applications that want a ready-made top-level host. It composes the same workspace control and may opt into the existing chromeless frame. It must not be the only way to use the library.
 
+The implemented façade contract is:
+
+- The default constructor creates a `WorkspaceManager`, one primary logical `WorkspaceWindow`, and a `FloatingWindowManager` whose factory creates façade-based floating hosts.
+- A supplied `WorkspaceManager` creates a new primary logical window in that manager; the manager is the lifecycle scope closed when the façade closes.
+- The façade exposes `WorkspaceManager`, `WorkspaceWindow`, `TabManager`, `Workspace`, and `FloatingWindowManager`, and forwards common ItemsSource, selection, template, content-resolution, command, close-guard, tear-off, and shortcut properties.
+- Closing uses the manager's atomic `CloseAllWindowsAsync` operation. Declined guards preserve logical tabs and floating hosts; accepted closes shut down the floating hosts after logical close commits.
+- Floating windows compose distinct `TabbedWorkspace` controls and resolve their own views. No WPF visual is transferred between hosts.
+
 ### Host responsibilities
 
 The consuming application owns application-specific content creation, navigation, commands, and view-model lifetimes. The library owns tab presentation, logical membership, activation, ordering, close orchestration, and optional workspace layout persistence.
@@ -52,7 +60,10 @@ The consuming application owns application-specific content creation, navigation
 The WPF public surface should support standard WPF binding patterns:
 
 - `ItemsSource`: bind application tab items without requiring the application to manually populate a library-owned collection.
-- `SelectedItem` and `SelectedIndex`: two-way selection synchronization.
+- `SelectedItem`: two-way binding to the consumer item mapped through `ItemAdapter`; the default adapter maps to the `WorkspaceTab` itself.
+- `SelectedTab`: two-way binding to the active logical `WorkspaceTab`.
+- `SelectedIndex`: two-way selection synchronization by tab index; `-1` clears active selection without removing tabs.
+- Setting `SelectedItem` or `SelectedTab` to `null` likewise clears active selection and presents the empty-workspace state.
 - `ItemTemplate` / `ItemTemplateSelector`: customize tab header presentation.
 - `ContentTemplate` / `ContentTemplateSelector`: customize active content presentation when the content is data-driven.
 - `ItemContainerStyle` and a documented container contract for per-tab state and commands.

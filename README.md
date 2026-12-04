@@ -7,7 +7,7 @@ A reusable browser-style tabbed workspace engine and WPF control library for .NE
 ## Product scope
 
 - Horizontal browser-style tabs; vertical tabs, docking panels, and split layouts are out of scope.
-- Embeddable `TabbedWorkspace` WPF control; optional `TabbedWindow` facade remains future work.
+- Embeddable `TabbedWorkspace` WPF control plus an optional `TabbedWindow` top-level façade.
 - Consumer-owned `ItemsSource` collections with adapter-based MVVM integration.
 - Logical tab identity, pinning, close guards, recently closed history, and configurable active-tab fallback.
 - Drag reorder, tear-off, reattach, and cross-window tab transfer without moving WPF visuals between hosts.
@@ -62,16 +62,28 @@ A minimal WPF host embeds the public control:
 ```xml
 <ui:TabbedWorkspace
     Manager="{Binding TabManager}"
-    ItemsSource="{Binding OpenTabs}"
     ItemAdapter="{Binding TabItemAdapter}"
-    SelectedItem="{Binding ActiveTab, Mode=TwoWay}"
+    ItemsSource="{Binding OpenTabs}"
+    SelectedItem="{Binding ActiveItem, Mode=TwoWay}"
+    SelectedTab="{Binding ActiveTab, Mode=TwoWay}"
     ItemTemplate="{StaticResource DocumentHeaderTemplate}"
     ActiveContentTemplate="{StaticResource DocumentContentTemplate}" />
 ```
 
-The host owns its `ObservableCollection<T>`; `IWorkspaceTabItemAdapter` or `DelegateWorkspaceTabItemAdapter<T>` maps consumer view models to Core tab metadata without requiring inheritance.
+For a ready-made top-level host, use `TabbedWindow`; omit `WorkspaceManager` to create a self-contained workspace, or inject one to place the window in an existing logical workspace:
 
-See [the embedding guide](docs/guides/embedding-tabbed-workspace.md) for collection synchronization, content resolution, theming, localization, persistence, and lifecycle examples.
+```xml
+<ui:TabbedWindow
+    ItemAdapter="{Binding TabItemAdapter}"
+    ItemsSource="{Binding OpenTabs}"
+    SelectedItem="{Binding ActiveItem, Mode=TwoWay}"
+    SelectedTab="{Binding ActiveTab, Mode=TwoWay}"
+    ActiveContentTemplate="{StaticResource DocumentContentTemplate}" />
+```
+
+The host owns its `ObservableCollection<T>`;
+
+See [the embedding guide]
 
 ## Core lifecycle example
 

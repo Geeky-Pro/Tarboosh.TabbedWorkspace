@@ -39,6 +39,7 @@ public sealed class MainWindowViewModel
     public TabManager TabManager => PrimaryWorkspaceWindow.TabManager;
     public ObservableCollection<DocumentTabViewModel> OpenTabs { get; } = [];
     public IWorkspaceTabItemAdapter TabItemAdapter { get; }
+    public DocumentTabViewModel? ActiveItem { get; set; }
     public WorkspaceTab? ActiveTab { get; set; }
 
     public void AddDocument()

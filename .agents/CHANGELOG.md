@@ -1,3 +1,48 @@
+## 2026-12-04 — Optional TabbedWindow façade
+
+### Implemented
+- Added `Tarboosh.UI.TabbedWindow` as a chromeless top-level façade that composes the public `TabbedWorkspace` control rather than duplicating tab behavior.
+- The default host creates its `WorkspaceManager`, primary logical window, and floating-window factory; constructor/property injection creates a primary logical window in the supplied manager.
+- Forwarded common ItemsSource, adapter, selection, template, resolver, close-guard, command, tear-off, and keyboard-shortcut properties; selection updates remain two-way without default null/-1 values clearing initial tabs.
+- Guarded window close with the manager's atomic workspace close operation. A scoped floating-host cleanup deferral preserves all tabs and hosts if a close guard cancels.
+- Updated the PackageReference sample and consumer documentation to demonstrate the façade.
+- Added STA integration tests for standalone composition, manager injection, adapter/selection binding, floating-host tear-off/reattach, and canceled/accepted window close.
+- Defined `TabbedWindow` in C# and composes `TabbedWorkspace` as its content, allowing the façade to be the root of consumer XAML; restored property forwarding with `ItemAdapter` bound before `ItemsSource`.
+
+### Validation
+- Full solution Debug build succeeded; all 64 Core tests and 50 WPF integration tests passed. NU1900 was reported because NuGet vulnerability data was unreachable.
+- Packed both libraries to a temporary local feed, restored and built the PackageReference sample with zero warnings/errors, and ran the Debug startup smoke check; both consumer windows were detected.
+- The GitHub Actions package-validation workflow has not yet run.
+
+## 2026-12-04 — MVVM Selection and Deselecting Tabs
+
+### Implemented
+- Changed `SelectedItem` to represent the active consumer object through `ItemAdapter` and introduced `SelectedTab` for the logical `WorkspaceTab`.
+- Kept the default adapter behavior compatible with imperative usage, where the source item is the `WorkspaceTab` itself.
+- Added `TabManager.ClearActiveTab`; setting `SelectedItem`/`SelectedTab` to null or `SelectedIndex` to -1 clears active selection without closing tabs.
+- Updated the ConsumerSample and documentation to bind both consumer and logical selection separately; added Core and WPF regression coverage.
+
+### Validation
+- Full solution Debug tests passed: 64 Core tests and 47 WPF integration tests; NU1900 warnings reported unreachable NuGet vulnerability data.
+- Full solution build succeeded.
+- Repacked both libraries to a temporary local feed, restored and built the PackageReference sample, and ran the Debug startup smoke check; both main windows were detected.
+- GitHub Actions has not yet run for these changes.
+
+## 2026-12-04 — Consumer Sample Theme Startup and Smoke Validation
+
+### Implemented
+- Replaced the ConsumerSample's missing theme pack URI with `ThemeManager.ApplyTheme` during application initialization; the PackageReference sample now uses the same public theme setup.
+- Added a Windows PowerShell smoke check that launches both consumer samples and verifies each expected main window is created.
+- Wired the smoke check into the NuGet package-validation workflow after the samples are built.
+- Corrected the root README adapter binding order and the architecture overview's persistence implementation status.
+- Reconciled current-state claims about TabKey duplicate policies, runtime themes/localization, and local-feed consumer validation.
+
+### Validation
+- `dotnet build Tarboosh.TabbedWorkspace.sln --configuration Release --no-restore` succeeded; NuGet emitted NU1900 because the vulnerability-data service was unreachable.
+- WPF integration tests passed 45/45.
+- Packed both libraries to a temporary local feed, restored/built the PackageReference sample, and ran `scripts/smoke-test-consumer-samples.ps1 -Configuration Release`; both sample main windows were detected.
+- The updated GitHub Actions workflow has not yet run.
+
 ## 2026-12-04 — Tab Header Template and Container Customization
 
 ### Implemented

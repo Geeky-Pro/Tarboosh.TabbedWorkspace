@@ -3,7 +3,7 @@ using Tarboosh.UI;
 
 namespace TabbedWorkspace.PackageConsumerSample;
 
-public partial class MainWindow : Window
+public partial class MainWindow : TabbedWindow
 {
     public MainWindow()
     {

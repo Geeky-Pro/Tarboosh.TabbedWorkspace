@@ -32,7 +32,7 @@ When a tab moves between windows, the destination WPF host must create/resolve i
 - `TabStrip` and `TabHeader`: browser-style horizontal tab presentation integrated into the caption row.
 - `FloatingWindowManager`: maps logical workspace windows to WPF hosts and coordinates tear-off, re-attach, and cross-window transfers.
 - The application host composes the caption row, tab strip, window controls, and active content view.
-- `WorkspaceSerializer` and `WorkspaceRestorer`: planned components for versioned workspace layout metadata only.
+- `WorkspaceSerializer` and `WorkspaceRestorer` capture and restore versioned workspace layout metadata only; business state and live views remain consumer-owned.
 
 ## Design constraints
 - Horizontal tabs only; vertical tabs are out of scope.

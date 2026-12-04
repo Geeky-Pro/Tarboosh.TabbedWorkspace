@@ -27,6 +27,20 @@ internal sealed class WorkspaceItemsSourceBridge : IDisposable
 
     public event EventHandler<Exception>? SynchronizationFailed;
 
+    public bool TryGetItem(WorkspaceTab tab, out object? item) =>
+        _itemsByTab.TryGetValue(tab, out item);
+
+    public WorkspaceTab? FindTab(object item)
+    {
+        foreach (var pair in _itemsByTab)
+        {
+            if (ItemsEqual(pair.Value, item))
+                return pair.Key;
+        }
+
+        return null;
+    }
+
     public void Attach(IEnumerable source)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -348,7 +362,7 @@ internal sealed class WorkspaceItemsSourceBridge : IDisposable
         return -1;
     }
 
-    private static bool ItemsEqual(object left, object right) =>
+    internal static bool ItemsEqual(object left, object right) =>
         ReferenceEquals(left, right) ||
         (left.GetType().IsValueType || left is string) && left.Equals(right);
 
