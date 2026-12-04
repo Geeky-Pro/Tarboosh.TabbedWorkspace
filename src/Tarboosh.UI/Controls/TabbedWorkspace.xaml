@@ -9,7 +9,7 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <DockPanel Grid.Row="0" LastChildFill="True" FlowDirection="LeftToRight">
-            <controls:WindowChromeControls DockPanel.Dock="Left"
+            <controls:WindowChromeControls x:Name="PART_WindowChromeControls" DockPanel.Dock="Left"
                 shell:WindowChrome.IsHitTestVisibleInChrome="True">
                 <controls:WindowChromeControls.Style>
                     <Style TargetType="{x:Type controls:WindowChromeControls}">
