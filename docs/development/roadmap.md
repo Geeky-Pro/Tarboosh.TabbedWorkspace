@@ -60,7 +60,7 @@
 ## Phase 6 — Hardening
 - [ ] Validate DPI scaling and mixed-DPI multi-monitor transitions.
 - [ ] Validate restore behavior when a monitor is disconnected.
-- [ ] Complete keyboard accessibility and UI Automation support.
+- [x] Add initial UI Automation roles and tab activation invoke pattern.\n- [ ] Complete selection-item semantics, keyboard-only audit, and screen-reader validation.
 - [ ] Profile tab creation, drag, switching, and large tab counts.
 - [ ] Verify event unsubscription and memory cleanup.
 - [ ] Validate chromeless resize, caption hit testing, and window commands.
