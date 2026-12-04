@@ -8,7 +8,7 @@ Last reviewed: 2026-12-04
 - **Owner namespace:** Geeky-Pro
 - **Product type:** Reusable, embeddable browser-style tabbed workspace library for WPF applications.
 - **Primary technology:** C#, .NET 10, WPF.
-- **Maturity:** Early development. Core lifecycle, browser UI, RTL foundation, live drag, and floating-window lifecycle are implemented. The consumer-facing MVVM API, persistence, hardening, and NuGet release workflow are not implemented yet.
+- **Maturity:** Early development. Core lifecycle, browser UI, RTL foundation, live drag, and floating-window lifecycle are implemented. The first consumer-facing ItemsSource adapter prototype is implemented; header customization, content lifetime contracts, persistence, hardening, and NuGet release workflow remain outstanding.
 
 ## 2. Vision and goal
 Build a polished, reusable browser-style tabbed workspace that can be embedded in independent WPF applications and distributed through NuGet. The interaction model should feel familiar to users of modern desktop browsers while using an original Tarboosh visual language.
@@ -52,7 +52,7 @@ This is a focused tabbed workspace—not a general-purpose IDE docking framework
 1. Core owns logical tab/workspace state; WPF UI resolves content into views.
 2. Core must not retain `Window`, `FrameworkElement`, `DispatcherObject`, or visual-tree objects.
 3. Cross-window transfer moves logical identity and state; destination host creates/resolves its own view.
-4. A consumer's bound ItemsSource remains consumer-owned; an adapter synchronizes it with the Core engine.
+4. A consumer's bound ItemsSource remains consumer-owned; a WPF-side adapter synchronizes it bidirectionally with the Core engine without replacing or disposing the collection.
 5. The embeddable WPF control is the primary public entry point; an optional Window façade composes it.
 6. Do not force application view models to inherit from a library base class.
 7. Tab instance ID and logical TabKey are distinct concepts.
@@ -96,6 +96,6 @@ The detailed requirements and proposed public contract are in `docs/specificatio
 - Report unverified build/CI status honestly.
 
 ## 9. Current starting point
-Core workspace coordination, browser-style WPF controls, close guards, keyboard navigation, drag reorder, RTL foundation, floating hosts, and live pointer-tracked tab drag are implemented. The owner manually validated the latest live-drag interaction on 2026-12-04; mixed-DPI and multi-monitor validation remain separate work.
+Core workspace coordination, browser-style WPF controls, close guards, keyboard navigation, drag reorder, RTL foundation, floating hosts, live pointer-tracked tab drag, the embeddable `TabbedWorkspace` control, and the first `ItemsSource` adapter foundation are implemented. The owner manually validated the latest live-drag interaction on 2026-12-04; mixed-DPI and multi-monitor validation remain separate work.
 
 Consult `.agents/CURRENT_STATE.md` for verified implementation details and remaining validation.
