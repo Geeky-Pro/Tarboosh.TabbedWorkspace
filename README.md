@@ -50,7 +50,8 @@ IDE-style docking panels and split-pane layouts are intentionally out of scope.
 ## Solution structure
 - src/Tarboosh.TabbedWorkspace — framework-independent workspace state and behavior.
 - src/Tarboosh.UI — WPF controls, styles, and themes.
-- src/Tarboosh.TabbedWorkspace.Demo — standalone WPF demonstration app.
+- src/Tarboosh.TabbedWorkspace.Demo — interactive engine/floating-window demonstration app.
+- samples/TabbedWorkspace.ConsumerSample — standalone consumer-style MVVM WPF application using the public embeddable control.
 - tests/Tarboosh.TabbedWorkspace.Tests — core unit tests.
 - tests/Tarboosh.TabbedWorkspace.IntegrationTests — STA WPF integration tests for reusable controls and tab synchronization.
 - docs — architecture, specifications, and development roadmap.
@@ -69,10 +70,16 @@ dotnet build Tarboosh.TabbedWorkspace.sln --configuration Release
 dotnet test Tarboosh.TabbedWorkspace.sln --configuration Release
 ```
 
-Run the demo on Windows:
+Run the engine demo on Windows:
 
 ```powershell
 dotnet run --project src/Tarboosh.TabbedWorkspace.Demo
+```
+
+Run the consumer MVVM sample on Windows:
+
+```powershell
+dotnet run --project samples/TabbedWorkspace.ConsumerSample/TabbedWorkspace.ConsumerSample.csproj
 ```
 
 ## Architecture principles
