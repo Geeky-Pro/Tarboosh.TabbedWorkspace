@@ -54,8 +54,13 @@ public sealed class WorkspaceManager
         var target = FindWindow(windowId)
             ?? throw new ArgumentException($"Workspace window '{windowId}' is not registered.", nameof(windowId));
 
-        if (_windows.Any(window => window.TabManager.Tabs.Any(existing => ReferenceEquals(existing, tab))))
+        if (_windows.Any(window => window.TabManager.Tabs.Any(existing =>
+                ReferenceEquals(existing, tab))))
             throw new InvalidOperationException("The same tab instance cannot belong to multiple workspace windows.");
+
+        if (_windows.Any(window => window.TabManager.Tabs.Any(existing =>
+                string.Equals(existing.Id, tab.Id, StringComparison.Ordinal))))
+            throw new InvalidOperationException($"A tab instance with id '{tab.Id}' already exists in this workspace.");
 
         var duplicate = FindByTabKey(tab.TabKey);
         if (duplicate is not null && DuplicatePolicy != DuplicateTabPolicy.AllowMultiple)
