@@ -52,7 +52,7 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47017877944
 - Owner manually confirmed the latest live-drag experience on 2026-12-04.
 - Windows CI run #47249101925 passed Restore, Build, and Test for commit `1f8b00a1062cdb0760fbc397ed2ae853833adc45`: 40 Core unit tests and 26 WPF integration tests passed; build reported 0 warnings and 0 errors.
-- Windows CI run #47249625030 passed Restore, Build, and Test for commit `68ba64c225a125e24fe534947dffdd5aef282043`: 40 Core unit tests and 26 WPF integration tests passed; build reported 0 warnings and 0 errors, including the header customization source changes.
+- Windows CI run #47249968151 passed Restore, Build, and Test for commit `a7bb31108e12e849734156930614ae48a63b1fac`: 40 Core unit tests and 27 WPF integration tests passed; build reported 0 warnings and 0 errors, including the header customization binding contract test.
 
 ## Next implementation action
 1. Build a standalone consumer-style MVVM sample that exercises application view models through `ItemsSource` and header templates.
