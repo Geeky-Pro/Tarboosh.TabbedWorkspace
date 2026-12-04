@@ -44,6 +44,7 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - `WorkspaceTab.Id` is currently the tab instance identity; workspace-wide uniqueness is not enforced.
 - No separate `TabKey` or configurable duplicate policy exists.
 - The WPF async content resolver now has regression coverage for close-during-load and cross-window transfer-during-load; late host-owned results are expected to be disposed without replacing destination content. Further hardening remains for dispatcher failure boundaries, async disposal ordering, and cache/lifetime edge cases.
+- Windows CI run #47264956660 passed Restore, Build, and Test for commit `3f3444a77151bdc5da7b41bbd6ace4c3bd2d091a`, covering resolver close/transfer race tests and the empty-content API.
 - `TabbedWorkspace` exposes separate `EmptyContent` and `EmptyContentTemplate` presentation settings, distinct from active, loading, and error states; default empty text is “No tab selected.”
 - Close protection exists per tab; atomic workspace-wide close orchestration does not.
 - Themes currently expose Light/Dark dictionaries; stable public token/customization contract and localization are incomplete.
