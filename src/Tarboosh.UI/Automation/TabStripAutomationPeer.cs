@@ -8,10 +8,10 @@ namespace Tarboosh.UI.Automation;
 internal sealed class TabStripAutomationPeer(TabStrip owner)
     : FrameworkElementAutomationPeer(owner)
 {
-    protected override AutomationControlType GetAutomationControlType() =>
+    protected override AutomationControlType GetAutomationControlTypeCore() =>
         AutomationControlType.Tab;
 
-    protected override string GetClassName() => nameof(TabStrip);
+    protected override string GetClassNameCore() => nameof(TabStrip);
 
     protected override string GetNameCore() =>
         owner.TryFindResource("Workspace.String.TabStrip") as string ?? "Workspace tabs";
