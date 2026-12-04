@@ -57,16 +57,14 @@ public sealed class WorkspaceLayoutFileStore
         var fullPath = Path.GetFullPath(filePath);
         var backupPath = fullPath + ".bak";
         Exception? primaryError = null;
+        WorkspaceLayoutDocument? primaryDocument = null;
 
         if (File.Exists(fullPath))
         {
             try
             {
                 var json = await File.ReadAllTextAsync(fullPath, cancellationToken);
-                var document = WorkspaceLayoutSerializer.Deserialize(json);
-                return new WorkspaceLayoutLoadResult(
-                    WorkspaceLayoutLoadStatus.Loaded,
-                    WorkspaceLayoutSerializer.Restore(document, tabFactory));
+                primaryDocument = WorkspaceLayoutSerializer.Deserialize(json);
             }
             catch (Exception exception) when (IsRecoverableLayoutError(exception))
             {
@@ -76,6 +74,13 @@ public sealed class WorkspaceLayoutFileStore
         else
         {
             primaryError = new FileNotFoundException("The workspace layout file does not exist.", fullPath);
+        }
+
+        if (primaryDocument is not null)
+        {
+            return new WorkspaceLayoutLoadResult(
+                WorkspaceLayoutLoadStatus.Loaded,
+                WorkspaceLayoutSerializer.Restore(primaryDocument, tabFactory));
         }
 
         if (File.Exists(backupPath))
@@ -104,6 +109,5 @@ public sealed class WorkspaceLayoutFileStore
     }
 
     private static bool IsRecoverableLayoutError(Exception exception) =>
-        exception is JsonException or InvalidDataException or NotSupportedException or
-            ArgumentException or InvalidOperationException;
+        exception is JsonException or InvalidDataException or NotSupportedException or ArgumentException;
 }
