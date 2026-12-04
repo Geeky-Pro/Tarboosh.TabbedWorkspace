@@ -11,12 +11,14 @@ public sealed class WorkspaceTab : INotifyPropertyChanged
     private bool _canClose;
     private bool _hasUnsavedChanges;
 
-    public WorkspaceTab(string id, string title, string contentKey, object? state = null, bool isPinned = false, bool canClose = true)
+    public WorkspaceTab(string id, string title, string contentKey, object? state = null, bool isPinned = false, bool canClose = true, string? tabKey = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
         ArgumentException.ThrowIfNullOrWhiteSpace(contentKey);
+        ArgumentException.ThrowIfNullOrWhiteSpace(tabKey ?? id);
         Id = id;
+        TabKey = tabKey ?? id;
         _title = title;
         ContentKey = contentKey;
         State = state;
@@ -25,6 +27,9 @@ public sealed class WorkspaceTab : INotifyPropertyChanged
     }
 
     public string Id { get; }
+
+    /// <summary>Logical identity used for workspace-wide single-instance behavior. Defaults to the tab instance ID.</summary>
+    public string TabKey { get; }
     public string Title
     {
         get => _title;
