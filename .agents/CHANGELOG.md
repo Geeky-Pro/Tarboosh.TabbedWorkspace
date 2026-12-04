@@ -3,7 +3,7 @@
 ### Added
 - Added `docs/specifications/product-requirements-and-public-api.md` as the product requirements and consumer-facing API baseline for the reusable WPF library.
 - Added ADR-0004 defining an embeddable `TabbedWorkspace` control as the primary public entry point, with an optional `TabbedWindow` façade.
-- Recorded the consumer-owned ItemsSource adapter boundary and preserved the existing Core `TabManager` as the lifecycle source of truth.
+- Defined the consumer-owned ItemsSource adapter boundary while retaining the existing Core `TabManager` as the lifecycle source of truth.
 - Defined requirements for identity/TabKey, content resolution and retention, asynchronous close orchestration, DynamicResource theming, RTL/localization/accessibility, JSON layout persistence, and NuGet release gates.
 - Updated project context, decision index, and roadmap to reflect productization phases.
 
@@ -15,7 +15,277 @@
 - Do not alter licensing as part of productization.
 
 ### Validation
-- Documentation and repository state were inspected on the `main` branch before creating this work branch.
-- No source implementation or tests were changed in this kickoff milestone.
-- No build or test was run; this commit contains documentation only.
+- Inspected repository instructions, current state, ADRs, roadmap, and existing Core/WPF API on `main`.
+- Documentation-only change; no source implementation or tests were changed.
+- No build or test was run for this documentation kickoff.
 
+## 2026-12-04 — Owner Validation of Live Tab Drag and RTL Interaction
+
+### Validated
+- The project owner tested the latest Windows Demo build after the pointer-tracked drag, floating-host movement, cross-window preview/merge, overflow auto-scroll, and RTL interaction work, and reported that the experience looked good.
+- This records successful owner-side manual validation of the live tab-drag milestone. It does not claim mixed-DPI or multi-monitor validation.
+- Windows CI run #191 passed Restore, Build, and Test: 40 Core unit tests and 15 WPF integration tests passed with 0 build warnings and 0 build errors.
+- https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47017877944
+
+### Remaining work
+- Validate floating-window behavior across monitors with different DPI scales.
+- Finish manual checks for chromeless caption hit testing, resize borders, window commands, accessibility, and performance.
+- Design versioned workspace layout persistence.
+
+## 2026-12-03 — Pointer-tracked Live Tab Drag Engine
+
+### Implemented
+- Added a WPF-only `TabDragSession` that takes over the left-button gesture after the Windows drag threshold, using mouse capture instead of the blocking OLE drag loop for workspace-managed TabStrips.
+- Kept local reorder in the same session and committed the logical reorder only on mouse release.
+- When the pointer leaves the source tab-strip surface, the dragged tab is transferred to a new floating host immediately; the host follows the pointer while preserving the pointer offset inside the tab header.
+- Added live target discovery across registered workspace hosts. Existing tab headers show the insertion marker, and empty tab-strip space shows a strip preview.
+- Made the floating drag host translucent while a valid destination preview is active so the target feedback remains visible beneath it.
+- A valid release commits the move; releasing outside a valid target leaves the tab in its floating host.
+- Escape, lost mouse capture, and source-strip unload trigger rollback.
+- Added reference-counted drag holds so an otherwise-empty floating source host remains alive until rollback/commit. Live drag hosts are not owned by the source host, preventing the source's later auto-close from closing the detached window.
+- Added integration coverage for holding an empty floating source, restoring its tab, and closing it after the hold is released.
+- Added a dispatcher-timer-driven horizontal auto-scroll while the pointer remains near the visible tab-strip edges; insertion feedback is recalculated after each scroll step.
+
+### Validation
+- Windows CI run #187 passed Restore, Build, and Test: 40 Core unit tests and 15 WPF integration tests passed; build reported 0 warnings and 0 errors.
+- https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47017249003
+- Windows CI run #190 passed with 40 Core unit tests and 15 WPF integration tests; build reported 0 warnings and 0 errors.
+- https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47017685401
+
+### Remaining work
+- Manually validate live capture, active/inactive tab dragging, cross-window preview, cancellation, and mixed-DPI monitor transitions in the Windows Demo.
+
+## 2026-12-03 — RTL Browser Tab Strip Foundation
+
+### Implemented
+- Moved the Demo's window commands to the physical left edge and configured its primary and floating hosts for RTL.
+- Made the reusable TabStrip inherit its host's FlowDirection while keeping the overflow control on the strip's physical left edge.
+- Moved New Tab into the horizontal tab sequence so it sits immediately to the left of the RTL tab group.
+- Right-aligned tab titles and changed the logical before/after hit-test so insertion feedback follows right-to-left visual order.
+- Reversed mouse-wheel tab navigation for RTL while preserving Ctrl+Tab logical sequence.
+- Fixed caption dragging to ignore clicks originating anywhere inside a Button, not only when the original source itself is a Button.
+- Added STA integration tests for RTL tab order, New Tab placement, and close-button placement.
+
+### Validation
+- Windows CI run #177 passed Restore, Build, and Test: 40 Core unit tests and 13 WPF integration tests passed; build reported 0 warnings and 0 errors.
+- https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47015631013
+- Manual visual ordering and interaction validation in the Windows demo is still required.
+
+### Remaining work
+- Implement live pointer-tracked drag, floating-window movement, cross-window merge preview, and safe cancellation.
+- Complete RTL validation for overflow scrolling, pinned/unpinned insertion, and keyboard accessibility.
+
+## 2026-12-03 — Cursor-relative Placement Manual Validation and CI Test Precision
+
+### Validated
+- The project owner manually tested the corrected tear-off flow on Windows and confirmed that a floating window opens at the cursor drop location.
+- GitHub Actions run #172 completed Restore and Build successfully; all 40 Core tests and 10 of 11 WPF integration tests passed.
+
+### Corrected
+- The remaining integration-test failure was an exact floating-point comparison (`640.5` expected, `641` actual), caused by WPF rounding the window coordinate to a whole device-independent pixel.
+- Changed the position assertion to allow at most 0.5 DIP difference, matching the observed WPF rounding behavior without masking a meaningful placement offset.
+
+### Validation
+- A new Windows CI run is required to verify the adjusted assertion.
+- Multi-monitor and mixed-DPI placement remain separate manual validation items.
+
+## 2026-12-03 — Fix Cursor Position P/Invoke Accessibility
+
+### Corrected
+- Moved the `GetCursorPos` P/Invoke declaration from a private nested helper to `TabStrip` itself. The caller can now access the declaration without violating C# accessibility rules.
+- Kept the physical-screen-pixel to WPF-DIP conversion and the fallback through `PointToScreen`.
+
+### Validation
+- Source correction committed; Windows CI and manual runtime validation are pending.
+- The previously reported local behavior is not marked resolved until the corrected build is tested.
+
+## 2026-12-03 — Cursor-relative Floating Window Placement
+
+### Implemented
+- Floating windows now use the actual desktop cursor position at the end of a tear-off drag instead of relying on a stale WPF-relative pointer coordinate.
+- Converted Win32 physical screen pixels to WPF device-independent coordinates before assigning the floating window's Left and Top, preventing DPI scaling from shifting its initial position.
+- Documented the coordinate contract on FloatingWindowManager.TearOffTab.
+- Added an STA integration test confirming that a supplied screen position is applied to the new floating host.
+
+### Validation
+- Source and test changes are committed to `feature/chromeless-tabbed-window`.
+- Windows CI and manual validation are pending.
+
+### Remaining limitations
+- Validate actual cursor placement when dragging left, right, above, and below the source window, especially across monitors with different DPI scales.
+
+## 2026-12-03 — Chromeless Window Foundation and Floating Re-attach Fix
+
+### Implemented
+- Added reusable `ChromelessWindow` based on WPF `WindowChrome`, with a custom caption region and resize border support.
+- Added reusable `WindowChromeControls` for minimize, maximize/restore, and close.
+- Updated the Demo main window so the browser-style `TabStrip` occupies the top caption row instead of sitting below a conventional title bar.
+- Updated floating hosts to use the same chromeless window frame and integrated tab caption row.
+- Updated floating-host lifecycle to match browser behavior: the host closes automatically when its final tab is closed or transferred to another window; it remains open while at least one tab remains.
+- Added STA integration coverage for last-tab close, last-tab re-attach, and preserving a host while other tabs remain.
+- Released mouse capture before starting a drag gesture to address inconsistent dragging when a tab's child button owns capture, including the active tab scenario.
+
+### Validation
+- Source and test changes are committed to `feature/chromeless-tabbed-window`.
+- GitHub Actions run #153 completed successfully (Windows Restore, Build, and Test): https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47002527511.
+- Manual validation is still required on Windows for active-tab tear-off, caption hit testing, resize, maximize/restore, and floating-window re-attach.
+
+### Remaining limitations
+- WindowChrome hit testing and DPI/multi-monitor behavior have not yet been manually validated.
+- Cross-window merge still requires dropping onto an existing tab header; empty-strip drop targets remain outstanding.
+
+# Project Changelog
+
+## 2026-12-03 — Initial Floating Window Lifecycle
+### Implemented
+- Added WPF-only `FloatingWindowManager` that maps logical workspace window IDs to WPF Window hosts; Core remains WPF-independent.
+- Added host registration and a host factory for creating a new WPF presentation for each logical workspace window.
+- Dragging a tab outside its source host window creates a new logical workspace window, transfers the tab through `WorkspaceManager.TransferTab`, positions the floating host at the pointer's screen location, and activates it.
+- Floating windows are owned by their source WPF host when the source is visible.
+- Added logical drag payloads (WorkspaceManager reference + source window ID + tab ID); no WPF visual is carried in the payload.
+- Dropping a tab on a tab header in another window transfers the same logical tab instance/state and respects pinned-first insertion rules.
+- Closing a floating window reattaches its tabs to the primary workspace; close is cancelled if a destination identity conflict prevents a safe transfer.
+- Main demo now uses one shared WorkspaceManager and creates a distinct WPF host/content view for each floating logical window.
+- Preserved standalone TabStrip local reorder when no floating manager is configured.
+
+### Validation
+- GitHub Actions run #130 passed: 40 Core unit tests and 6 WPF integration tests.
+- https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46993335898
+- Owner-window assignment and analyzer-warning cleanup also passed Windows CI run #132 (40 Core tests + 6 WPF integration tests; no analyzer warnings): https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46993690810
+- Manual floating-window interaction and multi-monitor validation remain outstanding.
+
+### Current limitations
+- Cross-window merge currently targets an existing tab header; dropping onto empty strip space is not yet supported.
+- Dropping onto empty tab-strip space is not yet supported; cross-window drop currently targets an existing tab header.
+- Workspace-wide tab ID uniqueness is not yet enforced.
+
+
+## 2026-12-03 — WPF UI Integration Tests
+### Implemented
+- Enabled WPF references in the Windows-targeted IntegrationTests project.
+- Added an STA test-thread helper so WPF controls could be instantiated safely in tests.
+- Added integration coverage for TabHeader active-state tracking and drop-target initialization.
+- Added integration coverage for TabStrip collection synchronization, close, and reopen behavior.
+- The IntegrationTests project now runs real tests instead of an empty placeholder.
+
+### Validation
+- GitHub Actions run #114 completed successfully: 40 Core unit tests and 3 WPF integration tests passed on Windows.
+- https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46989877990
+
+
+## 2026-12-03 — Drag-to-Reorder Tabs
+### Implemented
+- Added system-threshold drag initiation to TabHeader; the close button is excluded as a drag origin.
+- Added native WPF drag/drop using the logical tab ID as the drag payload; Core remains independent of WPF.
+- Added before/after insertion feedback on tab headers.
+- Validated insertion targets against the current tab collection and pinned/unpinned boundary before allowing a drop.
+- Reordered tabs through the existing `TabManager.Move` API, preserving tab identity and active state.
+- A cancelled drag or invalid drop leaves the collection unchanged.
+- Added no new packages.
+
+### Validation
+- GitHub Actions run #106 completed successfully (Windows Restore, Build, and Test; 40 Core unit tests): https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46989222062
+- The WPF IntegrationTests project currently has no discovered test cases; manual drag/drop validation in a Windows desktop runtime remains required.
+
+
+## 2026-12-03 — Recently Closed Tabs and Reopen
+### Implemented
+- Added bounded recently closed tab history to Core `TabManager` (default limit: 10; set `RecentlyClosedLimit` to zero to disable).
+- Added `RecentlyClosedTabs` and `ReopenLastClosed()`; reopening preserves the original logical tab instance/state and restores its prior index where possible.
+- Preserved pinned-first ordering when reopening tabs.
+- Invalidated stale history entries when a new tab reuses a closed tab ID.
+- A confirmed dirty-tab close now clears the unsaved-change flag before the tab enters recently closed history.
+- Added `Ctrl+Shift+T` and an Overflow menu action to reopen the most recently closed tab, including when the workspace currently has no open tabs.
+- Added Core tests for identity, ordering, dirty-close behavior, bounded history, disabling history, ID reuse, and pinned ordering.
+
+### Validation
+- GitHub Actions run #95 completed successfully (Windows Restore, Build, and Test; 40 Core unit tests): https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46988571777
+- Manual keyboard/focus validation in a Windows WPF runtime remains outstanding.
+
+## 2026-12-03 — Host-Window Keyboard Shortcuts
+### Implemented
+- Routed Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+W, Ctrl+T, and Ctrl+1…Ctrl+9 through the host Window preview-key event, so shortcuts work while focus is anywhere inside the host window rather than only within the TabStrip.
+- Added numpad digit support for tab selection.
+- Added `TabStrip.EnableWindowShortcuts` (enabled by default) so hosts can opt out.
+- Attached and detached the window-level handler with the control's Loaded/Unloaded lifecycle.
+- Marked Ctrl+W handled before awaiting the asynchronous close guard to prevent the key from leaking to other controls.
+
+### Validation
+- GitHub Actions run #90 completed successfully (Windows Restore, Build, and Test): https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46988141334
+- The IntegrationTests project was aligned to the existing xUnit v2/VSTest setup after CI exposed an incompatible xUnit v3 Microsoft.Testing.Platform reference.
+- Manual keyboard/focus validation in a Windows WPF runtime remains outstanding.
+
+
+
+## 2026-12-03 — Asynchronous Close Guards
+### Implemented
+- Added `TabManager.CloseAsync` with optional host-provided asynchronous confirmation for tabs with unsaved changes.
+- Added cancellation support and revalidation after awaiting the confirmation callback.
+- Prevented direct `TabManager.Remove` from bypassing CanClose and unsaved-change protection.
+- Routed TabHeader close requests and Ctrl+W through the asynchronous close workflow.
+- Added a host callback to TabStrip and a CloseFailed event for close callback exceptions.
+- Updated the Demo with a sample dirty tab and a Yes/No discard confirmation.
+- Added tests for clean close, missing guard, accepted/declined confirmation, revalidation, and direct-removal protection.
+
+### Validation
+- GitHub Actions run #82 completed successfully (Windows Build and Test): https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46985203594
+
+## 2026-12-03 — Tab Ordering and Navigation
+### Implemented
+- Added pinned-first ordering to TabManager.
+- Added TabOrderChanged notifications so WPF collections mirror logical tab ordering.
+- Added pinned insertion validation for Add and cross-window transfer.
+- Added transfer prevalidation before source detachment to prevent invalid pinned-index requests from losing a tab.
+- Added Core enforcement of CanClose during tab removal.
+- Added Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+W, Ctrl+T, Ctrl+1…Ctrl+9 shortcuts while focus is within TabStrip.
+- Added mouse-wheel tab switching over TabStrip.
+- Added tests for pinned ordering, pinned transfer placement, invalid transfer safety, and close protection.
+
+### Validation
+- GitHub Actions run #67 completed successfully (Windows Build and Test): https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46984326804
+
+## 2026-12-03 — Reusable Browser Tab Headers and Interaction
+### Implemented
+- Added reusable WPF `TabHeader` with active and hover states.
+- Extracted tab presentation from the TabStrip item template.
+- Added per-tab context menu actions: Activate, Pin/Unpin, and Close.
+- Added an overflow menu that lists all tabs and activates the selected entry.
+- Added active-tab synchronization through the logical TabManager.
+- Updated `WorkspaceTab` to implement `INotifyPropertyChanged` for title, pin state, closeability, and unsaved-change state.
+- Added unit tests for tab property notifications.
+- Kept all WPF visuals in Tarboosh.UI; the Core model remains free of WPF references.
+
+## 2026-12-03 — Browser-style UI Foundation
+### Implemented
+- Added Light and Dark design-token resource dictionaries and runtime theme switching.
+- Added reusable TabStrip backed by TabManager.
+- Added activation, close, pin/modified indicators, and New Tab request event.
+- Connected the Demo host to the UI control and theme switching.
+- Fixed malformed XAML reported by CI.
+
+### Verification
+- GitHub Actions run #38 completed successfully (Build and Test).
+
+## 2026-12-03 — Core Workspace Coordination
+### Implemented
+- Added `WorkspaceWindow` as a logical, non-WPF window container with its own `TabManager`.
+- Added `WorkspaceManager` to create, activate, and remove logical windows.
+- Added cross-window `TransferTab` with pre-validation, preserved tab object/state identity, destination insertion, and a workspace-level transfer event.
+- Added transfer-specific internal mutation primitives so both collections are updated before collection observers are notified.
+- Updated `TabManager` add/remove notification ordering so observers see final active-tab state.
+- Added unit tests for window lifecycle, transfer success/failure, insertion validation, event state, and observer exceptions.
+
+### Behavior decisions
+- Window IDs are unique within one workspace; generated IDs use GUIDs.
+- Removing a non-empty window is rejected. Removing the final empty window is allowed and leaves an empty workspace.
+- Same-window transfers return false; use `TabManager.Move` for reordering.
+- Tab IDs are unique within each `TabManager`; transfer rejects an ID already present in the destination.
+- Transfer commits both tab collections before publishing events. Observer exceptions propagate, but the completed transfer remains committed.
+
+## Changelog maintenance
+For each future implementation task, add date, changed files/features, decisions/deviations, exact validation commands and outcomes, and remaining limitations.
+
+
+## 2026-12-03 — Empty tab-strip drop target
+- Added a drop surface across the tab-strip scroll viewport so cross-window tabs can be dropped into blank space and appended to the matching pinned/unpinned group.
+- Existing tab-header drops continue to support precise insertion positioning.
