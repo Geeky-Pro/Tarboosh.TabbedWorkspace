@@ -359,3 +359,23 @@ For each future implementation task, add date, changed files/features, decisions
 
 ### Validation
 - Windows CI run #47253278560 passed Restore, Build, and Test for commit `1675f1bb649cee52279525accca448f223f28c8e`. The consumer sample compiled as part of the solution; 40 Core unit tests and 27 WPF integration tests passed, with 0 build warnings and 0 errors. See https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47253278560.
+
+
+## 2026-12-04 — Async Content Resolver and Host Lifetime
+
+### Implemented
+- Added WPF-layer `IWorkspaceContentResolver`, `WorkspaceContentRequest`, and `WorkspaceContentResolution` contracts. Core remains independent of WPF.
+- Added explicit consumer-owned versus host-owned result semantics; host-owned `IDisposable` / `IAsyncDisposable` objects are released on deactivation (when uncached), tab removal, host unload, resolver changes, and manager replacement.
+- Added `WorkspaceContentCachePolicy.None` and opt-in per-control `PerHost` caching. A tab moved to another logical window is resolved by the destination host; live visuals are never transferred.
+- Added cancellation/version validation for in-flight resolutions, loading/error content and optional templates, plus `ContentResolutionFailed` and `ContentDisposalFailed` events.
+- Preserved the previous behavior when no resolver is configured: `SelectedContent` presents `WorkspaceTab.State`.
+- Added ADR-0005 and updated the public API specification and embedding guide.
+- Added integration tests for per-host caching, host-owned disposal, and resolver failure reporting.
+
+### Validation
+- An early test run (#47254275577) exposed an event-subscription ordering issue in the failure test; the test was corrected to subscribe before activating the manager. This was fixed before the passing run below.
+- Windows CI run #47254732293 passed Restore, Build, and Test for commit `2c9445a2da2bce12244225a668245d2298eb9a48`: 40 Core unit tests and 29 WPF integration tests passed; 0 build warnings and 0 errors. https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47254732293
+
+### Remaining hardening
+- Add deterministic delayed-resolution/cancellation tests, including stale completion after cross-window transfer.
+- Validate async disposal, dispatcher affinity, and host unload/reload behavior under real WPF windows.
