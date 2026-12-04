@@ -12,7 +12,7 @@ internal sealed class WorkspaceItemsSourceBridge : IDisposable
     private readonly TabManager _manager;
     private readonly IWorkspaceTabItemAdapter _adapter;
     private readonly Dictionary<WorkspaceTab, object> _itemsByTab = [];
-    private readonly Dictionary<WorkspaceTab, PropertyChangedEventHandler> _propertyHandlers = [];
+    private readonly Dictionary<WorkspaceTab, (INotifyPropertyChanged Source, PropertyChangedEventHandler Handler)> _propertyHandlers = [];
     private IList? _items;
     private INotifyCollectionChanged? _notifications;
     private bool _syncingItems;
@@ -312,18 +312,16 @@ internal sealed class WorkspaceItemsSourceBridge : IDisposable
             }
         };
 
-        _propertyHandlers.Add(tab, handler);
+        _propertyHandlers.Add(tab, (notifying, handler));
         notifying.PropertyChanged += handler;
     }
 
     private void UnsubscribeFromItem(WorkspaceTab tab)
     {
-        if (!_propertyHandlers.Remove(tab, out var handler) ||
-            !_itemsByTab.TryGetValue(tab, out var item) ||
-            item is not INotifyPropertyChanged notifying)
+        if (!_propertyHandlers.Remove(tab, out var subscription))
             return;
 
-        notifying.PropertyChanged -= handler;
+        subscription.Source.PropertyChanged -= subscription.Handler;
     }
 
     private object GetItem(WorkspaceTab tab) =>
