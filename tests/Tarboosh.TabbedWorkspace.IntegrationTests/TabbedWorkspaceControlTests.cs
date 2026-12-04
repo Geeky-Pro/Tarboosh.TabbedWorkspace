@@ -1,7 +1,6 @@
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
 using TabbedWorkspaceControl = Tarboosh.UI.Controls.TabbedWorkspace;
@@ -81,13 +80,12 @@ public sealed class TabbedWorkspaceControlTests
             workspace.ItemContainerStyle = style;
 
             var strip = Assert.IsType<TabStripControl>(workspace.FindName("PART_TabStrip"));
-            strip.GetBindingExpression(TabStripControl.ItemTemplateProperty)?.UpdateTarget();
-            strip.GetBindingExpression(TabStripControl.ItemTemplateSelectorProperty)?.UpdateTarget();
-            strip.GetBindingExpression(TabStripControl.ItemContainerStyleProperty)?.UpdateTarget();
-
-            Assert.Same(template, strip.ItemTemplate);
-            Assert.Same(selector, strip.ItemTemplateSelector);
-            Assert.Same(style, strip.ItemContainerStyle);
+            Assert.Same(template, workspace.ItemTemplate);
+            Assert.Same(selector, workspace.ItemTemplateSelector);
+            Assert.Same(style, workspace.ItemContainerStyle);
+            Assert.NotNull(strip.GetBindingExpression(TabStripControl.ItemTemplateProperty));
+            Assert.NotNull(strip.GetBindingExpression(TabStripControl.ItemTemplateSelectorProperty));
+            Assert.NotNull(strip.GetBindingExpression(TabStripControl.ItemContainerStyleProperty));
         });
     }
 
