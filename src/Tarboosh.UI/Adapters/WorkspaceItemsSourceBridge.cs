@@ -186,10 +186,11 @@ internal sealed class WorkspaceItemsSourceBridge : IDisposable
         if (_syncingManager || _disposed || _items is null)
             return;
 
-        if (!_itemsByTab.Remove(tab, out var item))
+        if (!_itemsByTab.TryGetValue(tab, out var item))
             return;
 
         UnsubscribeFromItem(tab);
+        _itemsByTab.Remove(tab);
         _syncingItems = true;
         try
         {
