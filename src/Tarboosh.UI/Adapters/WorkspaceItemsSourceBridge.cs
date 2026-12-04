@@ -239,7 +239,7 @@ internal sealed class WorkspaceItemsSourceBridge : IDisposable
         {
             for (var index = 0; index < desired.Length; index++)
             {
-                if (index < _items.Count && ItemsEqual(_items[index], desired[index]))
+                if (index < _items.Count && _items[index] is { } currentItem && ItemsEqual(currentItem, desired[index]))
                     continue;
 
                 var existingIndex = FindItemIndex(_items, desired[index], index + 1);
