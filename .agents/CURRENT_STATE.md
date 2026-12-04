@@ -17,6 +17,7 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Manager/UI close and reorder operations update the consumer collection; external changes update the Core `TabManager`.
 - Dirty or non-closable tabs cannot be removed by an external collection change; the item is restored and `ItemsSourceSynchronizationFailed` is raised. Hosts can use `CloseTabAsync` and `ConfirmUnsavedChangesAsync` to execute guarded closes.
 - Optional adapter `UpdateTab` callbacks receive consumer `INotifyPropertyChanged` changes; handlers are detached when tabs are removed or the bridge is rebuilt.
+- `TabbedWorkspace` exposes `ItemTemplate`, `ItemTemplateSelector`, and `ItemContainerStyle`; these flow through `TabStrip` to the built-in `TabHeader`, preserving its activation, close, context-menu, and drag behavior.
 - Embedding guide now documents adapter setup, collection ownership, synchronization semantics, and close behavior.
 - Initial embeddable `TabbedWorkspace` UserControl composes `TabStrip` and exposes `Manager`, two-way `SelectedItem`/`SelectedIndex`, read-only `SelectedContent`, `ActiveContentTemplate`/`ActiveContentTemplateSelector`, and floating/shortcut options.
 - Selection synchronization tracks both active-tab changes and tab-order changes; the content presenter receives the active tab's `State` object.
@@ -50,11 +51,10 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Windows CI run #191 passed Restore, Build, and Test: 40 Core unit tests and 15 WPF integration tests, zero build warnings and errors.
 - https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47017877944
 - Owner manually confirmed the latest live-drag experience on 2026-12-04.
-- Windows CI run #47248630646 passed Restore, Build, and Test for commit `4160c95f10f98e4e90231f7b5c6088620203e2cf`: 40 Core unit tests and 25 WPF integration tests passed; build reported 0 warnings and 0 errors.
-- The run validated the initial ItemsSource adapter, guarded close callback, and all current integration tests.
+- Windows CI run #47249101925 passed Restore, Build, and Test for commit `1f8b00a1062cdb0760fbc397ed2ae853833adc45`: 40 Core unit tests and 26 WPF integration tests passed; build reported 0 warnings and 0 errors.
+- Windows CI run #47249625030 passed Restore, Build, and Test for commit `68ba64c225a125e24fe534947dffdd5aef282043`: 40 Core unit tests and 26 WPF integration tests passed; build reported 0 warnings and 0 errors, including the header customization source changes.
 
 ## Next implementation action
-1. Add header `ItemTemplate` / selector and item-container customization.
-2. Build a standalone consumer-style MVVM sample that exercises application view models through `ItemsSource`.
-3. Define the async content resolver and per-host view lifetime contract.
-4. Continue refining the public API with tests before freezing NuGet compatibility.
+1. Build a standalone consumer-style MVVM sample that exercises application view models through `ItemsSource` and header templates.
+2. Define the async content resolver and per-host view lifetime contract.
+3. Continue refining the public API with tests before freezing NuGet compatibility.
