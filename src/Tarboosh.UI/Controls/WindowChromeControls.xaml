@@ -12,16 +12,16 @@
         </Grid.ColumnDefinitions>
         <Button Grid.Column="0" Content="×" FontSize="19" Foreground="{DynamicResource Workspace.Foreground}"
                 Background="Transparent" BorderThickness="0" Click="Close_Click"
-                AutomationProperties.Name="Close window" ToolTip="Close"
+                AutomationProperties.Name="{DynamicResource Workspace.String.WindowClose}" ToolTip="{DynamicResource Workspace.String.WindowClose}"
                 MouseEnter="Close_MouseEnter" MouseLeave="Close_MouseLeave"/>
         
         <Button Grid.Column="1" x:Name="MaximizeButton" Content="□" FontSize="14"
                 Foreground="{DynamicResource Workspace.Foreground}" Background="Transparent"
                 BorderThickness="0" Click="Maximize_Click"
-                AutomationProperties.Name="Maximize or restore window" ToolTip="Maximize"/>
+                AutomationProperties.Name="{DynamicResource Workspace.String.WindowMaximizeRestore}" ToolTip="{DynamicResource Workspace.String.WindowMaximizeRestore}"/>
         <Button Grid.Column="2" Content="—" FontSize="15" Foreground="{DynamicResource Workspace.Foreground}"
                 Background="Transparent" BorderThickness="0" Click="Minimize_Click"
-                AutomationProperties.Name="Minimize window" ToolTip="Minimize"/>
+                AutomationProperties.Name="{DynamicResource Workspace.String.WindowMinimize}" ToolTip="{DynamicResource Workspace.String.WindowMinimize}"/>
         
     </Grid>
 </UserControl>
