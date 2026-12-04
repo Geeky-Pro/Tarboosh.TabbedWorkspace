@@ -3,7 +3,7 @@
 Last reviewed against repository changes: 2026-12-04
 
 ## Overall status
-Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The embeddable TabbedWorkspace control now composes the existing TabStrip and exposes manager/selection/content-template properties plus a consumer-owned ItemsSource adapter prototype. The owner manually validated the latest live-drag experience. Header templates/selectors, a standalone consumer-style MVVM sample with browser-style chromeless caption integration, and the initial asynchronous content resolver/lifetime contract are implemented. Workspace persistence, resolver race/transfer hardening, accessibility/DPI validation, and NuGet release automation remain outstanding.
+Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The embeddable TabbedWorkspace control now composes the existing TabStrip and exposes manager/selection/content-template properties plus a consumer-owned ItemsSource adapter prototype. The owner manually validated the latest live-drag experience. Header templates/selectors, a standalone consumer-style MVVM sample with browser-style chromeless caption integration, and the initial asynchronous content resolver/lifetime contract are implemented. Workspace persistence now has a versioned v1 layout schema, serializer/restore pipeline, atomic file store with backup recovery, and WPF placement tracking; debounced autosave, schema migrations, resolver placeholders, DPI/accessibility validation, and NuGet release automation remain outstanding.
 
 ## Verified implementation
 - Core targets `net10.0` and remains independent of WPF visual types.
@@ -52,7 +52,9 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Active-tab removal is configurable (`Next`, `Previous`, `First`, `MostRecentlyUsed`, `None`).
 - Atomic two-phase close is implemented for `TabManager.CloseAllAsync`, `WorkspaceManager.CloseWindowAsync`, and `WorkspaceManager.CloseAllWindowsAsync`; guards run before mutation and snapshots are revalidated before commit.
 - Themes currently expose Light/Dark dictionaries; stable public token/customization contract and localization are incomplete.
-- Versioned JSON workspace layout serialization/restoration is not implemented.
+- Core layout persistence v1 captures/restores logical windows, tab IDs/TabKeys/ContentKeys/order/pinned/closable state, active selections, and optional DIP window placement. `WorkspaceTab.State` is never serialized; consumers can rehydrate state with a tab factory.
+- `WorkspaceLayoutFileStore` provides same-directory temporary writes, a `.bak` previous-version copy, structured load results, and backup recovery after malformed/unsupported primary layouts. Debounced autosave and schema migrations remain outstanding.
+- `FloatingWindowManager` tracks primary and floating WPF window placement through `WorkspaceWindowPlacementTracker`; saved bounds are clamped to the current virtual screen with primary-work-area fallback when off-screen.
 - NuGet package metadata, pack validation, and release workflows are not implemented.
 
 ## Productization architecture decisions
@@ -84,3 +86,5 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Windows CI run #47266626519 (run #338) passed Restore, Build, and Test for commit `d7d8ae74d12f4e1b8f8a9408ac0c3bb34ddf0491`, including theme/localization tests.
 
 - Windows CI run #47267329516 (run #352) passed Restore, Build, and Test: 53 Core tests and 38 WPF integration tests, 0 build warnings/errors, for commit `e0e7b6123d4be5a144a1bf72b4f9fc89226b5e9e`.
+
+- Windows CI run #47268412417 (run #375) passed Restore, Build, and Test: 58 Core tests and 40 WPF integration tests, 0 build warnings/errors, for commit `92a003008452c2fac711e471ea56724977907f12`.
