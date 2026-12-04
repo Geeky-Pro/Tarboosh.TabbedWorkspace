@@ -9,8 +9,10 @@ public sealed class MainWindowViewModel
 {
     private int _nextDocumentNumber = 4;
 
-    public MainWindowViewModel()
+    public MainWindowViewModel(WorkspaceWindow primaryWorkspaceWindow)
     {
+        PrimaryWorkspaceWindow = primaryWorkspaceWindow;
+
         OpenTabs.Add(new("home", "Welcome", "Overview",
             "The application owns its view models and collection. The workspace adapts them into logical tabs."));
         OpenTabs.Add(new("customers", "Customers", "Customer list",
@@ -32,7 +34,9 @@ public sealed class MainWindowViewModel
             });
     }
 
-    public TabManager TabManager { get; } = new();
+    public WorkspaceWindow PrimaryWorkspaceWindow { get; }
+    public string WorkspaceWindowId => PrimaryWorkspaceWindow.Id;
+    public TabManager TabManager => PrimaryWorkspaceWindow.TabManager;
     public ObservableCollection<DocumentTabViewModel> OpenTabs { get; } = [];
     public IWorkspaceTabItemAdapter TabItemAdapter { get; }
     public WorkspaceTab? ActiveTab { get; set; }
