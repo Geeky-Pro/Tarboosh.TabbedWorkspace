@@ -162,11 +162,14 @@ public sealed class WorkspaceLayoutPersistenceTests
             window.TabManager.Add(new WorkspaceTab("second", "Second", "screen.second"));
 
             await saved.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            window.TabManager.Tabs[0].Rename("Renamed first");
+            await autoSave.FlushAsync();
             var loaded = await new WorkspaceLayoutFileStore().LoadAsync(path);
 
             Assert.True(loaded.Succeeded);
             Assert.Equal(new[] { "first", "second" },
                 loaded.Workspace!.Windows.Single().TabManager.Tabs.Select(tab => tab.Id));
+            Assert.Equal("Renamed first", loaded.Workspace.Windows.Single().TabManager.Tabs[0].Title);
         }
         finally
         {
