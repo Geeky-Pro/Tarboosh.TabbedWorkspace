@@ -14,7 +14,7 @@
 
 ## Phase 1 — Public API and MVVM foundation
 - [ ] Define stable public control and host composition surface.
-- [ ] Implement embeddable `TabbedWorkspace` control.
+- [x] Add the initial embeddable `TabbedWorkspace` composition control and selection/content-template dependency-property prototype (consumer `ItemsSource` adapter remains outstanding).
 - [ ] Implement optional `TabbedWindow` façade by composition.
 - [ ] Define consumer item adapter and explicit ItemsSource collection ownership.
 - [ ] Add ItemsSource/SelectedItem/SelectedIndex synchronization.
