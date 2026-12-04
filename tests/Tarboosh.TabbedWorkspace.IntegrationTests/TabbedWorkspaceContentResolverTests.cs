@@ -136,8 +136,7 @@ public sealed class TabbedWorkspaceContentResolverTests
             var manager = new TabManager();
             var tab = new WorkspaceTab("closing", "Closing", "screen.closing");
             manager.Add(tab);
-            var pending = new TaskCompletionSource<WorkspaceContentResolution>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
+            var pending = new TaskCompletionSource<WorkspaceContentResolution>();
             var resolver = new DelegateResolver((_, _) =>
                 new ValueTask<WorkspaceContentResolution>(pending.Task));
             var workspace = new TabbedWorkspaceControl
@@ -171,8 +170,7 @@ public sealed class TabbedWorkspaceContentResolverTests
             var tab = new WorkspaceTab("moving", "Moving", "screen.moving");
             sourceWindow.TabManager.Add(tab);
 
-            var pending = new TaskCompletionSource<WorkspaceContentResolution>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
+            var pending = new TaskCompletionSource<WorkspaceContentResolution>();
             var source = new TabbedWorkspaceControl
             {
                 ContentResolver = new DelegateResolver((_, _) =>
