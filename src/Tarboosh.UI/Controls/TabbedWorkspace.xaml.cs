@@ -1,5 +1,7 @@
 using System;
 using System.Collections;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using Tarboosh.TabbedWorkspace;
@@ -161,6 +163,21 @@ public partial class TabbedWorkspace : UserControl
 
     public static readonly DependencyProperty SelectedContentProperty =
         SelectedContentPropertyKey.DependencyProperty;
+
+    /// <summary>Host callback used when a tab with unsaved changes is closed.</summary>
+    public Func<WorkspaceTab, CancellationToken, ValueTask<bool>>? ConfirmUnsavedChangesAsync
+    {
+        get => (Func<WorkspaceTab, CancellationToken, ValueTask<bool>>?)GetValue(ConfirmUnsavedChangesAsyncProperty);
+        set => SetValue(ConfirmUnsavedChangesAsyncProperty, value);
+    }
+
+    public static readonly DependencyProperty ConfirmUnsavedChangesAsyncProperty =
+        DependencyProperty.Register(nameof(ConfirmUnsavedChangesAsync),
+            typeof(Func<WorkspaceTab, CancellationToken, ValueTask<bool>>), typeof(TabbedWorkspace));
+
+    /// <summary>Closes a tab through the Core close guard and mirrors a successful close to ItemsSource.</summary>
+    public ValueTask<bool> CloseTabAsync(string tabId, CancellationToken cancellationToken = default) =>
+        Manager.CloseAsync(tabId, ConfirmUnsavedChangesAsync, cancellationToken);
 
     public event EventHandler? NewTabRequested;
     public event EventHandler<WorkspaceTab>? TabActivated;
