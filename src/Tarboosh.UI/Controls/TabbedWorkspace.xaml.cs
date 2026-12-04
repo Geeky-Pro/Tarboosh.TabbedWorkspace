@@ -1,7 +1,6 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
 
@@ -185,6 +184,17 @@ public partial class TabbedWorkspace : UserControl
     private void Manager_ActiveTabChanged(object? sender, WorkspaceTab? activeTab) =>
         SynchronizeSelection(activeTab);
 
+    private static int GetTabIndex(TabManager manager, WorkspaceTab tab)
+    {
+        for (var index = 0; index < manager.Tabs.Count; index++)
+        {
+            if (ReferenceEquals(manager.Tabs[index], tab))
+                return index;
+        }
+
+        return -1;
+    }
+
     private void SynchronizeSelection(WorkspaceTab? activeTab)
     {
         _updatingSelection = true;
@@ -204,12 +214,7 @@ public partial class TabbedWorkspace : UserControl
         GetBindingExpression(SelectedIndexProperty)?.UpdateSource();
         GetBindingExpression(SelectedItemProperty)?.UpdateTarget();
         GetBindingExpression(SelectedIndexProperty)?.UpdateTarget();
-        InvalidateProperty(SelectedContentProperty);
     }
-
-    private static readonly DependencyProperty SelectedContentProperty =
-        DependencyProperty.Register(nameof(SelectedContent), typeof(object), typeof(TabbedWorkspace),
-            new PropertyMetadata(null));
 
     private void TabStrip_NewTabRequested(object? sender, EventArgs e) =>
         NewTabRequested?.Invoke(this, EventArgs.Empty);
