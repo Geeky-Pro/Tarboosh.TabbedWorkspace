@@ -10,6 +10,7 @@ This file indexes durable project decisions. Full rationale belongs in numbered 
 | ADR-0003 | Live tab drag uses a WPF pointer-tracked session, logical-only transfer, preview-before-commit, safe rollback, and host-inherited RTL layout semantics | Accepted | [ADR 0003](../docs/architecture/decisions/0003-live-tab-drag-and-rtl.md) |
 | ADR-0004 | Public API uses an embeddable WPF control as the primary entry point, an optional Window façade, and an adapter between consumer-owned MVVM items and the existing Core engine | Accepted | [ADR 0004](../docs/architecture/decisions/0004-public-api-composition-and-mvvm.md) |
 | ADR-0005 | Async content resolution belongs to the WPF host, with explicit consumer/host ownership and opt-in per-host caching; transferred tabs resolve fresh content in the destination host | Accepted | [ADR 0005](../docs/architecture/decisions/0005-content-resolution-and-host-lifetime.md) |
+| ADR-0006 | Stable DynamicResource tokens, independent Light/Dark/System/High Contrast/Custom themes, and independently switchable English/Arabic resources | Accepted | [ADR 0006](../docs/architecture/decisions/0006-theme-tokens-and-localization.md) |
 
 ## Explicit constraints
 - Do not introduce vertical tabs, docking panels, or split layouts.
