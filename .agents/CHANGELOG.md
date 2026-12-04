@@ -423,3 +423,15 @@ For each future implementation task, add date, changed files/features, decisions
 ### Validation status
 - Source and documentation changes are committed. Windows CI is running for the latest sample wiring; no build/test success is claimed until that run completes.
 - Manual testing of reorder, tear-off, re-attach, and cross-window merge remains required on Windows.
+
+
+## 2026-12-04 — Single-Tab Floating Window Drag and Duplicate New Tab Fixes
+
+### Corrected
+- When a floating workspace window contains exactly one tab, dragging that tab outside its strip now moves the existing floating window with the pointer instead of creating a second floating host. Dropping into another participating window transfers the logical tab; releasing the drag hold then closes the empty source window.
+- Floating windows with multiple tabs retain the existing behavior: only the dragged tab is detached into a new floating host.
+- Removed the duplicate `NewTabRequested` XAML hookup from the consumer sample. The event remains subscribed once in `MainWindow.xaml.cs`, preventing a single click from adding two documents.
+
+### Validation
+- Added an integration test for the single-tab floating-host decision, including primary-window and multi-tab exclusions.
+- Windows build, WPF integration tests, and manual pointer-drag validation are pending.
