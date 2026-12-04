@@ -3,7 +3,7 @@
 Last reviewed against repository changes: 2026-12-04
 
 ## Overall status
-Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The embeddable TabbedWorkspace control now composes the existing TabStrip and exposes manager/selection/content-template properties plus a consumer-owned ItemsSource adapter prototype. The owner manually validated the latest live-drag experience. Header templates/selectors, a standalone consumer-style MVVM sample with browser-style chromeless caption integration, and the initial asynchronous content resolver/lifetime contract are implemented. Workspace persistence now has a versioned v1 layout schema, serializer/restore pipeline, atomic file store with backup recovery, debounced autosave, and WPF placement tracking; schema migrations, resolver placeholders, DPI/accessibility validation, and NuGet release automation remain outstanding.
+Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The embeddable TabbedWorkspace control now composes the existing TabStrip and exposes manager/selection/content-template properties plus a consumer-owned ItemsSource adapter prototype. The owner manually validated the latest live-drag experience. Header templates/selectors, a standalone consumer-style MVVM sample with browser-style chromeless caption integration, and the initial asynchronous content resolver/lifetime contract are implemented. Workspace persistence now has a versioned v1 layout schema, serializer/restore pipeline, atomic file store with backup recovery, debounced autosave, and WPF placement tracking; schema migrations, resolver placeholders, DPI/accessibility validation, SourceLink, local-feed consumer testing, license decision, and package publishing remain outstanding.
 
 ## Verified implementation
 - Core targets `net10.0` and remains independent of WPF visual types.
@@ -56,7 +56,7 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Core layout persistence v1 captures/restores logical windows, tab IDs/TabKeys/ContentKeys/order/pinned/closable state, active selections, and optional DIP window placement. `WorkspaceTab.State` is never serialized; consumers can rehydrate state with a tab factory.
 - `WorkspaceLayoutFileStore` provides same-directory temporary writes, a `.bak` previous-version copy, structured load results, and backup recovery after malformed/unsupported primary layouts. Debounced autosave is implemented with tab/window/placement change observation, debounce coalescing, explicit `FlushAsync`, and async disposal. Schema migrations and missing-content resolver placeholders remain outstanding.
 - `FloatingWindowManager` tracks primary and floating WPF window placement through `WorkspaceWindowPlacementTracker`; saved bounds are clamped to the current virtual screen with primary-work-area fallback when off-screen.
-- NuGet package metadata, pack validation, and release workflows are not implemented.
+- NuGet Core/WPF preview package metadata, XML docs, README inclusion, symbol package generation, and Windows pack validation are implemented; publishing, SourceLink, local-feed consumer validation, and release automation remain outstanding.
 
 ## Productization architecture decisions
 - ADR-0004 establishes an embeddable control as the primary entry point and an optional Window façade by composition.
