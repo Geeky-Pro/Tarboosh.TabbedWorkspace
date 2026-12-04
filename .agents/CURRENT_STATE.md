@@ -95,3 +95,5 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Windows CI run #391 passed Restore, Build, and Test for commit `50d613c3071eb6fd78aef660bf54b865c920e627`: 60 Core tests and 40 WPF integration tests, 0 build warnings/errors.
 
 - NuGet package validation run #14 passed Restore, Build, Test, Pack, package dependency/README/symbol verification, and artifact upload for commit `85b0ddde53b1d0ff2e5f31a6cfa44141f311765a`: 63 Core tests, 42 WPF integration tests, 0 warnings/errors. https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47270779805
+
+- Latest branch-head Windows CI run #429 and NuGet package validation run #22 passed for commit `0c96c72172eff9579c649f938fcca9a8d4fa0d78`; package artifacts and dependency/README/symbol checks succeeded. https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47271013209
