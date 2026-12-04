@@ -10,10 +10,10 @@ namespace Tarboosh.UI.Automation;
 internal sealed class TabHeaderAutomationPeer(TabHeader owner)
     : FrameworkElementAutomationPeer(owner), IInvokeProvider
 {
-    protected override AutomationControlType GetAutomationControlType() =>
+    protected override AutomationControlType GetAutomationControlTypeCore() =>
         AutomationControlType.TabItem;
 
-    protected override string GetClassName() => nameof(TabHeader);
+    protected override string GetClassNameCore() => nameof(TabHeader);
 
     protected override string GetNameCore() =>
         owner.Tab?.Title ?? base.GetNameCore();
