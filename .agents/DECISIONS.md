@@ -8,13 +8,14 @@ This file indexes durable project decisions. Full rationale belongs in numbered 
 | ADR-0001 | Custom .NET 10 WPF tabbed workspace; horizontal browser-style tabs; Core/UI separation; no docking/split layouts; layout-only persistence | Accepted | [ADR 0001](../docs/architecture/decisions/0001-project-scope-and-architecture.md) |
 | ADR-0002 | Floating WPF hosts are registered by a UI-layer manager; tear-off and cross-window transfer move logical tab state only; closing a floating host reattaches tabs to primary | Accepted | [ADR 0002](../docs/architecture/decisions/0002-floating-window-host-lifecycle.md) |
 | ADR-0003 | Live tab drag uses a WPF pointer-tracked session, logical-only transfer, preview-before-commit, safe rollback, and host-inherited RTL layout semantics | Accepted | [ADR 0003](../docs/architecture/decisions/0003-live-tab-drag-and-rtl.md) |
+| ADR-0004 | Public API uses an embeddable WPF control as the primary entry point, an optional Window façade, and an adapter between consumer-owned MVVM items and the existing Core engine | Accepted | [ADR 0004](../docs/architecture/decisions/0004-public-api-composition-and-mvvm.md) |
 
 ## Explicit constraints
 - Do not introduce vertical tabs, docking panels, or split layouts.
 - Do not transfer live WPF visual instances between windows.
-- Do not implement floating windows before Core lifecycle stability.
 - Do not serialize business-document data.
-- Do not add a license file until the owner selects a license.
+- Do not add or change license files without the owner's explicit decision.
+- Consumer-owned `ItemsSource` collections must not be silently treated as library-owned collections.
 
 ## How to record a decision
 1. Identify whether the choice has long-term architectural or product impact.
