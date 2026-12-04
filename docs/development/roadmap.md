@@ -1,65 +1,74 @@
 # Development Roadmap
 
-## Phase 1 — Foundation and Core coordination
-- [x] Create solution and project boundaries.
-- [x] Establish core tab model and manager.
-- [x] Add initial unit tests.
-- [x] Add logical WorkspaceWindow and WorkspaceManager.
-- [x] Add cross-window logical tab transfer and focused unit tests.
-- [x] Verify Core build and tests in .NET 10 CI.
+## Completed foundation
+- [x] .NET 10 solution and Core/WPF UI separation.
+- [x] Core logical tab model, per-window TabManager, WorkspaceWindow, and WorkspaceManager.
+- [x] Cross-window logical transfer with tab state preservation.
+- [x] Browser-style TabStrip and TabHeader controls.
+- [x] Light/Dark resource dictionaries and runtime theme switching.
+- [x] Per-tab close guard, pinned ordering, recently closed history, shortcuts, and overflow.
+- [x] Drag reorder, live tear-off, floating windows, cross-window merge, and re-attach.
+- [x] Initial RTL browser tab layout and direction-aware interaction.
+- [x] Windows CI coverage for Core and WPF integration behavior.
+- [x] Owner manual validation of the latest live-drag interaction (2026-12-04).
 
-## Phase 2 — Browser-style UI
-- [x] Define Light and Dark design-token resource dictionaries.
-- [x] Add runtime theme switching.
-- [x] Implement reusable TabStrip and TabHeader controls.
-- [x] Add active and hover visual states.
-- [x] Add tab activation and close actions.
-- [x] Add per-tab Activate, Pin/Unpin, and Close context menu.
-- [x] Add overflow menu for tab selection.
-- [x] Add observable tab presentation properties and unit tests.
-- [x] Wire the demo host to the reusable tab strip.
-- [x] Add the initial RTL browser-tab layout, right-aligned titles, RTL insertion direction, and RTL mouse-wheel navigation.
-- [x] Owner-validated RTL visual and tab interaction behavior in the Windows Demo; accessibility remains part of hardening.
+## Phase 1 — Public API and MVVM foundation
+- [ ] Define stable public control and host composition surface.
+- [ ] Implement embeddable `TabbedWorkspace` control.
+- [ ] Implement optional `TabbedWindow` façade by composition.
+- [ ] Define consumer item adapter and explicit ItemsSource collection ownership.
+- [ ] Add ItemsSource/SelectedItem/SelectedIndex synchronization.
+- [ ] Add header/content templates and selectors.
+- [ ] Add public commands, lifecycle events, and API documentation.
+- [ ] Add consumer-style MVVM integration tests and sample.
 
-## Phase 3 — Tab lifecycle and interaction
-- [x] Pinned-first ordering and insertion constraints.
-- [x] Core close protection using CanClose and unsaved-change state.
-- [x] Async close guard with host confirmation and cancellation.
-- [x] Ctrl+Tab / Ctrl+Shift+Tab, Ctrl+W, Ctrl+T, and Ctrl+1…Ctrl+9 within focused TabStrip.
-- [x] Global host-Window keyboard shortcut routing with opt-out support.
-- [x] Mouse-wheel tab navigation over TabStrip.
-- [x] Reopen recently closed tabs with bounded Core history, Ctrl+Shift+T, and an Overflow menu action.
+## Phase 2 — Content resolver and lifetime
+- [ ] Define host content resolver/factory contract.
+- [ ] Support asynchronous view creation and cancellation.
+- [ ] Define per-host view caching and disposal ownership.
+- [ ] Preserve logical/view-model state across cross-window transfers without moving WPF visuals.
+- [ ] Add loading/error/empty content states and tests.
 
-## Phase 4 — Drag and drop
-- [x] Drag threshold and pointer feedback.
-- [x] Reorder and insertion indicator.
-- [x] Cancellation and invalid-drop recovery (no mutation until a valid drop).
-- [x] Pointer-tracked `TabDragSession` for local reorder and live tear-off without the blocking OLE drag loop.
-- [x] Move the floating host with the pointer while the left mouse button remains pressed.
-- [x] Preview valid cross-window insertion targets and commit only on release.
-- [x] Escape/lost-capture rollback, including drags originating from floating hosts.
-- [x] Auto-scroll tab-strip overflow when dragging near its edges using a UI dispatcher timer.
+## Phase 3 — Design system and localization
+- [ ] Publish stable DynamicResource design-token keys.
+- [ ] Add System/Custom theme modes and High Contrast behavior.
+- [ ] Expose supported control templates and styles.
+- [ ] Add English and Arabic resource dictionaries.
+- [ ] Add runtime theme and localization tests.
 
-## Phase 5 — Floating windows
-- [x] Tear-off and floating host lifecycle (initial WPF host factory and registry).
-- [x] Re-attach all tabs to primary window when a floating window closes.
-- [x] Cross-window merge by dropping onto an existing tab header.
-- [x] Live cross-window merge preview for tab headers and empty tab-strip space.
-- [ ] Manual validation of chromeless caption hit testing, resize, and window commands.
-- [x] Owner manually tested the latest live-drag experience in the Windows Demo and reported a good result.
-- [ ] Multi-monitor and DPI validation, including live drag transitions.
-- [x] Add an explicit per-tab re-attach command.
-- [x] Keep empty floating hosts open after individual tab re-attach.
-- [x] Add initial ChromelessWindow using WPF WindowChrome.
-- [x] Integrate TabStrip into the caption row for primary and floating hosts.
-- [x] Support dropping onto empty tab-strip space.
-- [x] Replace OLE-based tear-off with live pointer-tracked drag sessions.
-- [x] Move the floating host with the pointer while the drag remains active.
-- [x] Show cross-window insertion preview and commit only on mouse release.
-- [x] Roll back to the original host on Escape/cancel, including when the source is a floating host.
+## Phase 4 — Workspace lifecycle
+- [ ] Add workspace-wide TabKey uniqueness and configurable duplicate policies.
+- [ ] Add configurable active-tab removal behavior.
+- [ ] Add two-phase close orchestration for window/workspace shutdown.
+- [ ] Add lifecycle commands/events, badges, and diagnostics hooks.
+- [ ] Add regression tests for cancellation, reentrancy, and callback failures.
 
-## Phase 6 — Persistence and hardening
-- [ ] Versioned workspace layout serialization.
-- [ ] Restore windows, tab order, and active tabs.
-- [ ] Complete RTL validation, accessibility, memory, and performance testing.
-- [ ] Documentation and release packaging.
+## Phase 5 — Persistence
+- [ ] Define versioned JSON layout schema and migrations.
+- [ ] Serialize logical windows, tabs, TabKeys, ordering, active selection, and window placement.
+- [ ] Restore logical state before asking WPF hosts to resolve views.
+- [ ] Add atomic writes, debounced autosave, corruption recovery, and missing-content handling.
+- [ ] Add round-trip and migration tests.
+
+## Phase 6 — Hardening
+- [ ] Validate DPI scaling and mixed-DPI multi-monitor transitions.
+- [ ] Validate restore behavior when a monitor is disconnected.
+- [ ] Complete keyboard accessibility and UI Automation support.
+- [ ] Profile tab creation, drag, switching, and large tab counts.
+- [ ] Verify event unsubscription and memory cleanup.
+- [ ] Validate chromeless resize, caption hit testing, and window commands.
+
+## Phase 7 — NuGet and release
+- [ ] Finalize package IDs, metadata, versioning, and license metadata with owner approval.
+- [ ] Generate XML docs and review public API warnings.
+- [ ] Configure SourceLink and symbol packages.
+- [ ] Add package README, release notes, and migration guidance.
+- [ ] Add CI pack validation and a consumer sample using package references.
+- [ ] Test installation from a local NuGet feed.
+- [ ] Add opt-in GitHub Packages/nuget.org release workflows.
+
+## Release gates
+- Do not publish a stable package before the public API is reviewed and stabilized.
+- A package release must pass Windows restore/build/test/pack validation.
+- A consumer sample must compile using the produced packages rather than project references.
+- Never mark a roadmap item complete without implementation and observed validation evidence.
