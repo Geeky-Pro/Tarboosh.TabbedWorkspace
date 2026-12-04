@@ -31,7 +31,7 @@
 - [x] Define per-host view caching and explicit consumer/host disposal ownership.
 - [x] Preserve logical/view-model state across cross-window transfers without moving WPF visuals; destination hosts resolve their own content.
 - [x] Add configurable loading/error content and resolver-failure integration coverage.
-- [ ] Add a dedicated empty-content state/template contract.
+- [x] Add a dedicated empty-content state/template contract (`EmptyContent` and `EmptyContentTemplate`).
 
 ## Phase 3 — Design system and localization
 - [ ] Publish stable DynamicResource design-token keys.
