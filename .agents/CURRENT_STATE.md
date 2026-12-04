@@ -3,7 +3,7 @@
 Last reviewed against repository changes: 2026-12-04
 
 ## Overall status
-Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The owner manually validated the latest live-drag experience. Public consumer MVVM APIs, content lifetime contracts, workspace persistence, hardening, and NuGet release automation are not implemented.
+Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The first embeddable TabbedWorkspace control prototype now composes the existing TabStrip and exposes manager/selection/content-template dependency properties. The owner manually validated the latest live-drag experience. Generic consumer ItemsSource adaptation, content lifetime contracts, workspace persistence, hardening, and NuGet release automation remain outstanding.
 
 ## Verified implementation
 - Core targets `net10.0` and remains independent of WPF visual types.
@@ -21,8 +21,8 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 
 ## Current API limitations
 - WPF `TabStrip.Manager` binds directly to one Core `TabManager`; no public consumer-owned `ItemsSource` adapter exists yet.
-- No stable `TabbedWorkspace` embeddable façade or optional `TabbedWindow` composition façade exists yet.
-- No `SelectedItem`/template-selector consumer binding contract exists yet.
+- An initial `TabbedWorkspace` embeddable control now exists. It composes `TabStrip`, exposes `Manager`, `SelectedItem`, `SelectedIndex`, content templates, and floating/shortcut options. It is an early API prototype, not yet the final consumer contract; no `TabbedWindow` façade exists.
+- `SelectedItem` and `SelectedIndex` dependency properties synchronize with `TabManager.ActiveTab`; content is presented from `WorkspaceTab.State` using `ContentTemplate`/`ContentTemplateSelector`. Generic view-model `ItemsSource`, header templates/selectors, and the consumer item adapter are not implemented.
 - `WorkspaceTab.Id` is currently the tab instance identity; workspace-wide uniqueness is not enforced.
 - No separate `TabKey` or configurable duplicate policy exists.
 - Content resolution is currently demonstrated by host-specific code; no public async resolver/lifetime contract exists.
@@ -41,7 +41,7 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Windows CI run #191 passed Restore, Build, and Test: 40 Core unit tests and 15 WPF integration tests, zero build warnings and errors.
 - https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47017877944
 - Owner manually confirmed the latest live-drag experience on 2026-12-04.
-- No build or test has been run for this productization documentation-only branch yet.
+- Initial WPF control prototype and two STA integration tests have been committed on this branch. Windows CI validation for the latest source/test commit is pending; do not treat the prototype as validated until the corresponding workflow completes.
 
 ## Next implementation action
 1. Prototype the consumer item adapter and public `TabbedWorkspace` dependency-property surface.
