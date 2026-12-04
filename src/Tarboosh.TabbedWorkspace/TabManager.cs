@@ -430,6 +430,24 @@ public sealed class TabManager
         TabOrderChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    internal void SetActiveTabForRestore(string? tabId)
+    {
+        WorkspaceTab? requested = null;
+        if (tabId is not null)
+        {
+            requested = Find(tabId)
+                ?? throw new ArgumentException($"Tab '{tabId}' does not exist in this manager.", nameof(tabId));
+        }
+
+        if (ReferenceEquals(ActiveTab, requested))
+            return;
+
+        ActiveTab = requested;
+        _activationHistory.Clear();
+        RecordActivation(requested);
+        ActiveTabChanged?.Invoke(this, ActiveTab);
+    }
+
     private void RecordActivation(WorkspaceTab? tab)
     {
         if (tab is null)
