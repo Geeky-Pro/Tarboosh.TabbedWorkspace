@@ -36,6 +36,23 @@ public sealed class TabbedWorkspaceItemsSourceTests
     }
 
     [Fact]
+    public void ManagerAdd_UpdatesTheConsumerCollection()
+    {
+        RunOnStaThread(() =>
+        {
+            var manager = new TabManager();
+            var source = new ObservableCollection<WorkspaceTab>();
+            _ = new TabbedWorkspaceControl { Manager = manager, ItemsSource = source };
+            var added = CreateTab("added");
+
+            manager.Add(added);
+
+            Assert.Same(added, Assert.Single(source));
+            Assert.Same(added, manager.ActiveTab);
+        });
+    }
+
+    [Fact]
     public void ManagerClose_RemovesTheConsumerItem()
     {
         RunOnStaThread(() =>
