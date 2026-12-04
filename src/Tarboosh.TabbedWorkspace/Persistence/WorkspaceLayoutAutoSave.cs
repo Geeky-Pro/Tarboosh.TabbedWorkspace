@@ -1,3 +1,5 @@
+using Tarboosh.TabbedWorkspace.Models;
+
 namespace Tarboosh.TabbedWorkspace.Persistence;
 
 /// <summary>Debounces workspace layout changes and persists immutable JSON snapshots.</summary>
