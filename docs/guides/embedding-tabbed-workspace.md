@@ -113,6 +113,58 @@ For simple hosts whose collection already contains `WorkspaceTab` objects, omit 
 
 The control composes the existing `TabStrip`; it does not duplicate Core lifecycle behavior. Cross-window transfer continues to move logical tab state only; the destination host resolves its own WPF view.
 
+## Logical tab identity and duplicate policy
+
+`WorkspaceTab.Id` identifies one open tab instance. `WorkspaceTab.TabKey` identifies the logical screen or document and defaults to `Id`. Supply the same TabKey for different tab instances that represent the same logical destination:
+
+```csharp
+var tab = new WorkspaceTab(
+    id: Guid.NewGuid().ToString("N"),
+    title: "Customer 42",
+    contentKey: "customers.details",
+    state: customerViewModel,
+    tabKey: "customer:42");
+```
+
+Use `WorkspaceManager.OpenTab` when the application needs workspace-wide duplicate handling:
+
+```csharp
+var workspace = new WorkspaceManager
+{
+    DuplicatePolicy = DuplicateTabPolicy.ActivateExisting
+};
+
+var result = workspace.OpenTab(mainWindow.Id, tab);
+switch (result.Status)
+{
+    case WorkspaceTabOpenStatus.Added:
+        // A new tab instance was created.
+        break;
+    case WorkspaceTabOpenStatus.ActivatedExisting:
+        // result.Tab and result.Window identify the existing tab.
+        break;
+    case WorkspaceTabOpenStatus.Rejected:
+        // A duplicate key was rejected.
+        break;
+}
+```
+
+The policies are `AllowMultiple` (default), `ActivateExisting`, and `RejectDuplicate`. Direct `TabManager.Add` is intentionally a local Core operation and does not search other windows for duplicate keys. Transfers into a destination with a duplicate key are rejected under restrictive policies; `ActivateExisting` activates the destination match instead.
+
+## Active-tab removal and atomic close
+
+Set `TabManager.ActiveTabRemovalBehavior` to `Next` (default), `Previous`, `First`, `MostRecentlyUsed`, or `None`.
+
+Use the asynchronous close operations for guarded multi-tab/window shutdown:
+
+```csharp
+await tabManager.CloseAllAsync(ConfirmUnsavedChangesAsync);
+await workspaceManager.CloseWindowAsync(windowId, ConfirmUnsavedChangesAsync);
+await workspaceManager.CloseAllWindowsAsync(ConfirmUnsavedChangesAsync);
+```
+
+Each operation snapshots the intended tabs, runs all required unsaved-change guards, and revalidates the original collection before committing. A declined guard, cancellation, or collection change leaves the pre-close collections untouched. Workspace-wide close commits every logical window before publishing lifecycle events.
+
 ## Floating-window integration
 
 Tear-off is enabled only when the host supplies both a workspace window ID and the shared `FloatingWindowManager`. The manager must be shared by participating WPF hosts.
