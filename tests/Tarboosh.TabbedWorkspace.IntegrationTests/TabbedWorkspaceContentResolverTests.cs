@@ -1,5 +1,6 @@
 using System.Threading;
 using System.Windows;
+using System.Windows.Threading;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
 using Tarboosh.UI.Content;
@@ -83,6 +84,51 @@ public sealed class TabbedWorkspaceContentResolverTests
         });
     }
 
+    [Fact]
+    public void Resolver_CancelsPreviousRequestAndDisposesItsStaleHostOwnedResult()
+    {
+        RunOnStaThread(() =>
+        {
+            var manager = new TabManager();
+            var first = new WorkspaceTab("first", "First", "screen.first");
+            var second = new WorkspaceTab("second", "Second", "screen.second");
+            manager.Add(first);
+            manager.Add(second, activate: false);
+
+            var pending = new TaskCompletionSource<WorkspaceContentResolution>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            CancellationToken firstToken = default;
+            var secondContent = new DisposableContent("second");
+            var resolver = new DelegateResolver((request, cancellationToken) =>
+            {
+                if (request.Tab.Id == first.Id)
+                {
+                    firstToken = cancellationToken;
+                    return new ValueTask<WorkspaceContentResolution>(pending.Task);
+                }
+
+                return ValueTask.FromResult(new WorkspaceContentResolution(secondContent));
+            });
+
+            var workspace = new TabbedWorkspaceControl
+            {
+                ContentResolver = resolver,
+                Manager = manager
+            };
+
+            manager.Activate(second.Id);
+            Assert.True(firstToken.IsCancellationRequested);
+            Assert.Same(secondContent, workspace.SelectedContent);
+
+            var staleContent = new DisposableContent("stale-first");
+            pending.SetResult(new WorkspaceContentResolution(staleContent, WorkspaceContentOwnership.Host));
+            DrainDispatcher();
+
+            Assert.True(staleContent.IsDisposed);
+            Assert.Same(secondContent, workspace.SelectedContent);
+        });
+    }
+
     private sealed class DelegateResolver(
         Func<WorkspaceContentRequest, CancellationToken, ValueTask<WorkspaceContentResolution>> resolve)
         : IWorkspaceContentResolver
@@ -97,6 +143,15 @@ public sealed class TabbedWorkspaceContentResolverTests
         public string Id { get; } = id;
         public bool IsDisposed { get; private set; }
         public void Dispose() => IsDisposed = true;
+    }
+
+    private static void DrainDispatcher()
+    {
+        var frame = new DispatcherFrame();
+        Dispatcher.CurrentDispatcher.BeginInvoke(
+            DispatcherPriority.Background,
+            new Action(() => frame.Continue = false));
+        Dispatcher.PushFrame(frame);
     }
 
     private static void RunOnStaThread(Action action)
