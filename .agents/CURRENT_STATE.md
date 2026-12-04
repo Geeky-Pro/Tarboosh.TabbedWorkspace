@@ -3,7 +3,7 @@
 Last reviewed against repository changes: 2026-12-04
 
 ## Overall status
-Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The embeddable TabbedWorkspace control now composes the existing TabStrip and exposes manager/selection/content-template properties plus a consumer-owned ItemsSource adapter prototype. The owner manually validated the latest live-drag experience. Header templates/selectors, a standalone consumer-style MVVM sample, and the initial asynchronous content resolver/lifetime contract are implemented. Workspace persistence, resolver race/transfer hardening, accessibility/DPI validation, and NuGet release automation remain outstanding.
+Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The embeddable TabbedWorkspace control now composes the existing TabStrip and exposes manager/selection/content-template properties plus a consumer-owned ItemsSource adapter prototype. The owner manually validated the latest live-drag experience. Header templates/selectors, a standalone consumer-style MVVM sample with browser-style chromeless caption integration, and the initial asynchronous content resolver/lifetime contract are implemented. Workspace persistence, resolver race/transfer hardening, accessibility/DPI validation, and NuGet release automation remain outstanding.
 
 ## Verified implementation
 - Core targets `net10.0` and remains independent of WPF visual types.
@@ -23,6 +23,8 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - The consumer sample demonstrates two-way logical tab selection, custom header/content templates, adapter-driven title/dirty-state updates, collection additions, and host-provided dirty-close confirmation. It uses project references until NuGet packages are available and does not depend on `TabStrip` internals.
 - The consumer sample and embedding guide declare `ItemAdapter` before `ItemsSource` so initial reconciliation has the consumer-item mapping available; debugger validation confirmed the custom adapter is active before the first consumer item is mapped.
 - Added the consumer sample project to the solution and documented its run instructions in the repository README and embedding guide.
+- The consumer sample now uses `ChromelessWindow`, preserving the original browser-like experience: horizontal tabs share the caption row with minimize/maximize/close controls. It continues to consume the public `TabbedWorkspace` control and MVVM adapter; it does not use `TabStrip` internals.
+- Added opt-in `TabbedWorkspace.ShowWindowChromeControls` (default `false`). When enabled by a host using `ChromelessWindow`, the control composes reusable window commands beside the tab strip. Ordinary WPF `Window` hosts retain the existing embedded layout by default.
 - Initial embeddable `TabbedWorkspace` UserControl composes `TabStrip` and exposes `Manager`, two-way `SelectedItem`/`SelectedIndex`, read-only `SelectedContent`, `ActiveContentTemplate`/`ActiveContentTemplateSelector`, and floating/shortcut options.
 - Selection synchronization tracks both active-tab changes and tab-order changes; the content presenter receives the active tab's `State` object.
 - Embedding usage is documented in `docs/guides/embedding-tabbed-workspace.md`.
@@ -36,7 +38,7 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 ## Current API limitations
 - `ItemsSource` requires a mutable `IList` that also implements `INotifyCollectionChanged`; plain `IEnumerable` and read-only collections are not supported by the current adapter.
 - An initial `TabbedWorkspace` embeddable control now exists. It composes `TabStrip`, exposes `Manager`, selection/content dependency properties, and floating/shortcut options. It is an early API prototype, not yet the final consumer contract; no `TabbedWindow` façade exists.
-- `SelectedItem` and `SelectedIndex` dependency properties synchronize with `TabManager.ActiveTab`; `SelectedContent` exposes the active `WorkspaceTab.State` object. `ActiveContentTemplate`/`ActiveContentTemplateSelector` customize its presentation. Header templates/selectors and the full standalone consumer sample remain outstanding.
+- `SelectedItem` and `SelectedIndex` dependency properties synchronize with `TabManager.ActiveTab`; `SelectedContent` exposes the active `WorkspaceTab.State` object. `ActiveContentTemplate`/`ActiveContentTemplateSelector` customize its presentation. Header templates/selectors and the standalone consumer sample are implemented. The sample uses the public control in a chromeless browser-style host.
 - `WorkspaceTab.Id` is currently the tab instance identity; workspace-wide uniqueness is not enforced.
 - No separate `TabKey` or configurable duplicate policy exists.
 - An initial WPF-side async content resolver, explicit ownership, and per-host cache policy now exist. Further hardening is still needed for delayed/stale completions, transfer races, dispatcher behavior, and async disposal lifecycle.
