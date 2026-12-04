@@ -141,6 +141,83 @@ public sealed class WorkspaceLayoutPersistenceTests
     }
 
     [Fact]
+    public async Task AutoSave_DebouncesWorkspaceChangesAndPersistsLatestSnapshot()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"TabbedWorkspace-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, "workspace.json");
+
+        try
+        {
+            var workspace = new WorkspaceManager();
+            var window = workspace.CreateWindow("main");
+            var saved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            await using var autoSave = new WorkspaceLayoutAutoSave(
+                workspace,
+                path,
+                TimeSpan.FromMilliseconds(30));
+            autoSave.Saved += (_, _) => saved.TrySetResult();
+
+            window.TabManager.Add(new WorkspaceTab("first", "First", "screen.first"));
+            window.TabManager.Add(new WorkspaceTab("second", "Second", "screen.second"));
+
+            await saved.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            var loaded = await new WorkspaceLayoutFileStore().LoadAsync(path);
+
+            Assert.True(loaded.Succeeded);
+            Assert.Equal(new[] { "first", "second" },
+                loaded.Workspace!.Windows.Single().TabManager.Tabs.Select(tab => tab.Id));
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+                Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task AutoSave_FlushPersistsCurrentSnapshotAndDisposeCancelsPendingWrite()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"TabbedWorkspace-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, "workspace.json");
+
+        try
+        {
+            var workspace = new WorkspaceManager();
+            var window = workspace.CreateWindow("main");
+            await using (var autoSave = new WorkspaceLayoutAutoSave(
+                workspace,
+                path,
+                TimeSpan.FromMinutes(1)))
+            {
+                window.TabManager.Add(new WorkspaceTab("flushed", "Flushed", "screen.flushed"));
+                await autoSave.FlushAsync();
+            }
+
+            var loaded = await new WorkspaceLayoutFileStore().LoadAsync(path);
+            Assert.True(loaded.Succeeded);
+            Assert.Equal("flushed", loaded.Workspace!.Windows.Single().TabManager.ActiveTab!.Id);
+
+            var canceledPath = Path.Combine(directory, "canceled.json");
+            await using (var canceledAutoSave = new WorkspaceLayoutAutoSave(
+                workspace,
+                canceledPath,
+                TimeSpan.FromMinutes(1)))
+            {
+                window.TabManager.Add(new WorkspaceTab("not-written", "Not written", "screen.not-written"));
+            }
+
+            Assert.False(File.Exists(canceledPath));
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+                Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task FileStore_ReturnsNotFoundWithoutCreatingAWorkspace()
     {
         var directory = Path.Combine(Path.GetTempPath(), $"TabbedWorkspace-{Guid.NewGuid():N}");
