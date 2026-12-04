@@ -34,7 +34,7 @@ public sealed class TabManager
     public WorkspaceTab? ActiveTab { get; private set; }
 
     /// <summary>Controls the next active tab when the active tab is removed. Defaults to the existing next-then-previous behavior.</summary>
-    public ActiveTabRemovalBehavior ActiveTabRemovalBehavior { get; set; } = ActiveTabRemovalBehavior.Next;
+    public ActiveTabRemovalBehavior ActiveTabRemovalBehavior { get; set; } = global::Tarboosh.TabbedWorkspace.ActiveTabRemovalBehavior.Next;
 
     public event EventHandler<WorkspaceTab>? TabAdded;
     public event EventHandler<WorkspaceTab>? TabRemoved;
@@ -441,15 +441,15 @@ public sealed class TabManager
 
     private WorkspaceTab? GetReplacementActiveTab(int removedIndex)
     {
-        if (_tabs.Count == 0 || ActiveTabRemovalBehavior == ActiveTabRemovalBehavior.None)
+        if (_tabs.Count == 0 || ActiveTabRemovalBehavior == global::Tarboosh.TabbedWorkspace.ActiveTabRemovalBehavior.None)
             return null;
 
         return ActiveTabRemovalBehavior switch
         {
-            ActiveTabRemovalBehavior.First => _tabs[0],
-            ActiveTabRemovalBehavior.Previous =>
+            global::Tarboosh.TabbedWorkspace.ActiveTabRemovalBehavior.First => _tabs[0],
+            global::Tarboosh.TabbedWorkspace.ActiveTabRemovalBehavior.Previous =>
                 removedIndex > 0 ? _tabs[removedIndex - 1] : _tabs[0],
-            ActiveTabRemovalBehavior.MostRecentlyUsed =>
+            global::Tarboosh.TabbedWorkspace.ActiveTabRemovalBehavior.MostRecentlyUsed =>
                 _activationHistory.Select(Find).FirstOrDefault(tab => tab is not null) ?? _tabs[0],
             _ => removedIndex < _tabs.Count ? _tabs[removedIndex] : _tabs[^1]
         };
