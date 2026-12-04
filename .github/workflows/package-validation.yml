@@ -1,0 +1,57 @@
+name: NuGet package validation
+
+on:
+  push:
+    branches:
+      - feature/public-api-productization
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-pack:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore solution
+        run: dotnet restore Tarboosh.TabbedWorkspace.sln
+
+      - name: Build solution
+        run: dotnet build Tarboosh.TabbedWorkspace.sln --configuration Release --no-restore
+
+      - name: Run tests
+        run: dotnet test Tarboosh.TabbedWorkspace.sln --configuration Release --no-build
+
+      - name: Pack Core
+        run: dotnet pack src/Tarboosh.TabbedWorkspace/Tarboosh.TabbedWorkspace.csproj --configuration Release --no-build --no-restore --output artifacts
+
+      - name: Pack WPF UI
+        run: dotnet pack src/Tarboosh.UI/Tarboosh.UI.csproj --configuration Release --no-build --no-restore --output artifacts
+
+      - name: Verify package outputs
+        shell: pwsh
+        run: |
+          $core = Test-Path "artifacts/Tarboosh.TabbedWorkspace.0.1.0-preview.1.nupkg"
+          $ui = Test-Path "artifacts/Tarboosh.UI.0.1.0-preview.1.nupkg"
+          if (-not $core -or -not $ui) {
+            Get-ChildItem artifacts -ErrorAction SilentlyContinue | Format-Table Name, Length
+            throw "Expected Core and WPF UI NuGet packages were not produced."
+          }
+
+      - name: Upload preview packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: tabbed-workspace-preview-packages
+          path: artifacts/*
+          if-no-files-found: error
