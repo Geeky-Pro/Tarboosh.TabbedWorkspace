@@ -996,7 +996,7 @@ public partial class TabStrip : UserControl
         if (Dispatcher.CheckAccess())
             UpdateCommandStates();
         else
-            Dispatcher.BeginInvoke(UpdateCommandStates);
+            Dispatcher.BeginInvoke(new Action(UpdateCommandStates));
     }
 
     private void UpdateCommandStates() =>
