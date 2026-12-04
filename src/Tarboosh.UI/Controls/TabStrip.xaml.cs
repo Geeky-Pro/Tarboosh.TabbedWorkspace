@@ -7,11 +7,13 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
 using Tarboosh.UI;
+using Tarboosh.UI.Automation;
 
 namespace Tarboosh.UI.Controls;
 
@@ -24,6 +26,9 @@ public partial class TabStrip : UserControl
     private TabDragSession? _dragSession;
     private TabHeader? _dragPreviewHeader;
     private bool _endingDrag;
+
+    protected override AutomationPeer OnCreateAutomationPeer() =>
+        new TabStripAutomationPeer(this);
 
     public TabStrip()
     {
