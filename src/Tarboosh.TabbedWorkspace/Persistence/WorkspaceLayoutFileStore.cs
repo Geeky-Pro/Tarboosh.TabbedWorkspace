@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using Tarboosh.TabbedWorkspace.Models;
 
 namespace Tarboosh.TabbedWorkspace.Persistence;
 
@@ -47,7 +48,7 @@ public sealed class WorkspaceLayoutFileStore
 
     public async Task<WorkspaceLayoutLoadResult> LoadAsync(
         string filePath,
-        Func<WorkspaceTabLayout, Models.WorkspaceTab>? tabFactory = null,
+        Func<WorkspaceTabLayout, WorkspaceTab>? tabFactory = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
