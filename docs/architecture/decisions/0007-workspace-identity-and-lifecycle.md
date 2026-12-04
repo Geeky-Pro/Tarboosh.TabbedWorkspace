@@ -30,7 +30,7 @@ The engine distinguishes tab instances by `WorkspaceTab.Id`, but applications al
 - The intended tab/window set is snapshotted before prompting. Every required guard must approve, cancellation is observed, and membership/closability is revalidated after awaits.
 - No collection is mutated until all guards and all revalidation checks pass. Workspace-wide close commits every manager before publishing removal events.
 - Observer exceptions are aggregated after the logical state transition; they do not roll back or partially apply the committed close.
-- `WorkspaceManager` forwards per-window tab add/remove/activation/order changes as workspace-wide events and unsubscribes those forwarders when a logical window is removed.
+- `WorkspaceManager` forwards per-window tab add/remove/activation/order changes as workspace-wide events and unsubscribes those forwarders when a logical window is removed. The public events are `TabOpened`, `TabClosed`, `TabActivated`, and `TabOrderChanged`, alongside the existing window and transfer events.
 
 ## Consequences
 
