@@ -22,6 +22,7 @@ public partial class TabbedWorkspace : UserControl
     public TabbedWorkspace()
     {
         InitializeComponent();
+        PART_TabStrip.ConfirmUnsavedChangesAsync = ConfirmUnsavedChangesAsync;
         SetCurrentValue(ManagerProperty, new TabManager());
     }
 
@@ -173,11 +174,21 @@ public partial class TabbedWorkspace : UserControl
 
     public static readonly DependencyProperty ConfirmUnsavedChangesAsyncProperty =
         DependencyProperty.Register(nameof(ConfirmUnsavedChangesAsync),
-            typeof(Func<WorkspaceTab, CancellationToken, ValueTask<bool>>), typeof(TabbedWorkspace));
+            typeof(Func<WorkspaceTab, CancellationToken, ValueTask<bool>>), typeof(TabbedWorkspace),
+            new PropertyMetadata(null, OnConfirmUnsavedChangesAsyncChanged));
 
     /// <summary>Closes a tab through the Core close guard and mirrors a successful close to ItemsSource.</summary>
     public ValueTask<bool> CloseTabAsync(string tabId, CancellationToken cancellationToken = default) =>
         Manager.CloseAsync(tabId, ConfirmUnsavedChangesAsync, cancellationToken);
+
+    private static void OnConfirmUnsavedChangesAsyncChanged(
+        DependencyObject dependencyObject,
+        DependencyPropertyChangedEventArgs e)
+    {
+        var control = (TabbedWorkspace)dependencyObject;
+        control.PART_TabStrip.ConfirmUnsavedChangesAsync =
+            e.NewValue as Func<WorkspaceTab, CancellationToken, ValueTask<bool>>;
+    }
 
     public event EventHandler? NewTabRequested;
     public event EventHandler<WorkspaceTab>? TabActivated;
