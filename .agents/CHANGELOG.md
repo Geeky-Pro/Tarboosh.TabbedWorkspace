@@ -347,3 +347,15 @@ For each future implementation task, add date, changed files/features, decisions
 ## 2026-12-03 — Empty tab-strip drop target
 - Added a drop surface across the tab-strip scroll viewport so cross-window tabs can be dropped into blank space and appended to the matching pinned/unpinned group.
 - Existing tab-header drops continue to support precise insertion positioning.
+
+## 2026-12-04 — Standalone Consumer MVVM Sample
+
+### Implemented
+- Added `samples/TabbedWorkspace.ConsumerSample`, a standalone WPF consumer application in the solution.
+- Demonstrated an application-owned `ObservableCollection<DocumentTabViewModel>` with `DelegateWorkspaceTabItemAdapter<TItem>`, without requiring view-model inheritance from the library.
+- Demonstrated two-way selection, custom header and active-content templates, adapter-driven title/dirty-state synchronization, collection additions, and host-provided unsaved-close confirmation.
+- Added sample run instructions to the repository README and embedding guide.
+- The sample intentionally uses project references while NuGet package IDs and package compatibility are still being finalized; it consumes the public control/adapter surface and does not use `TabStrip` internals.
+
+### Validation
+- Windows CI validation is pending for the new sample and solution entry. Do not treat this milestone as build-verified until the workflow completes.
