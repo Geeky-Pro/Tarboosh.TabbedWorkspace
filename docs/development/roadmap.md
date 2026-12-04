@@ -23,7 +23,7 @@
 - [x] Add tab header templates/selectors and item-container customization while retaining the built-in interactive TabHeader container.
 - [ ] Add public commands, lifecycle events, and API documentation.
 - [x] Add STA integration tests for custom item adapters, item property updates, collection changes, guarded close, and subscription cleanup.
-- [ ] Add a standalone consumer-style MVVM sample using the public API.
+- [x] Add a standalone consumer-style MVVM sample using the public API (project-reference equivalent until NuGet packages exist).
 
 ## Phase 2 — Content resolver and lifetime
 - [ ] Define host content resolver/factory contract.
