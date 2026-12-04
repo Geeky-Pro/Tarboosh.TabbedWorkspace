@@ -16,13 +16,14 @@
 - [ ] Define stable public control and host composition surface.
 - [x] Add the initial embeddable `TabbedWorkspace` composition control and selection/content-template dependency-property prototype (consumer `ItemsSource` adapter remains outstanding).
 - [ ] Implement optional `TabbedWindow` façade by composition.
-- [ ] Define consumer item adapter and explicit ItemsSource collection ownership.
-- [ ] Implement consumer-owned ItemsSource synchronization and collection ownership semantics.
+- [x] Define `IWorkspaceTabItemAdapter` and explicit consumer-owned ItemsSource collection ownership.
+- [x] Implement observable ItemsSource Add/Remove/Move/Replace/Reset synchronization, reverse synchronization from manager operations, and guarded removal behavior.
 - [x] Add two-way SelectedItem/SelectedIndex synchronization with the Core manager.
 - [x] Add active-content template and selector dependency properties.
 - [ ] Add header templates/selectors and item-container customization.
 - [ ] Add public commands, lifecycle events, and API documentation.
-- [ ] Add consumer-style MVVM integration tests and sample.
+- [x] Add STA integration tests for custom item adapters, item property updates, collection changes, guarded close, and subscription cleanup.
+- [ ] Add a standalone consumer-style MVVM sample using the public API.
 
 ## Phase 2 — Content resolver and lifetime
 - [ ] Define host content resolver/factory contract.
