@@ -11,8 +11,8 @@
         <DockPanel LastChildFill="True" FlowDirection="LeftToRight">
             <Button shell:WindowChrome.IsHitTestVisibleInChrome="True" DockPanel.Dock="Left" x:Name="OverflowButton" Width="30" Height="30" Margin="0,0,5,7" Padding="0"
                     Content="⋯" FontSize="19" Foreground="{DynamicResource Workspace.Foreground}"
-                    Background="Transparent" BorderThickness="0" ToolTip="All tabs"
-                    AutomationProperties.Name="Show all tabs" Click="Overflow_Click"/>
+                    Background="Transparent" BorderThickness="0" ToolTip="{DynamicResource Workspace.String.TabAll}"
+                    AutomationProperties.Name="{DynamicResource Workspace.String.TabAll}" Click="Overflow_Click"/>
             <ScrollViewer x:Name="TabDropSurface" FlowDirection="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType={x:Type ui:TabStrip}}}" shell:WindowChrome.IsHitTestVisibleInChrome="True" AllowDrop="True"
                           DragEnter="TabStrip_DragEnter" DragOver="TabStrip_DragOver" DragLeave="TabStrip_DragLeave" Drop="TabStrip_Drop"
                           PreviewMouseLeftButtonDown="TabStrip_CaptionDrag"
@@ -38,7 +38,7 @@
                 </ItemsControl>
                     <Button shell:WindowChrome.IsHitTestVisibleInChrome="True" Width="34" Height="30" Margin="6,0,0,7" Padding="0" Content="+" FontSize="20" FontWeight="Light"
                             Foreground="{DynamicResource Workspace.Foreground}" Background="Transparent" BorderThickness="0"
-                            ToolTip="New tab" AutomationProperties.Name="New tab" Click="NewTab_Click"/>
+                            ToolTip="{DynamicResource Workspace.String.TabNew}" AutomationProperties.Name="{DynamicResource Workspace.String.TabNew}" Click="NewTab_Click"/>
                 </StackPanel>
             </ScrollViewer>
         </DockPanel>
