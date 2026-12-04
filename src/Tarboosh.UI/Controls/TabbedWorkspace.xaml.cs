@@ -201,9 +201,7 @@ public partial class TabbedWorkspace : UserControl
         try
         {
             SetCurrentValue(SelectedItemProperty, activeTab);
-            SetCurrentValue(SelectedIndexProperty, activeTab is null ? -1 : Manager.Tabs.IndexOf(activeTab));
-            GetBindingExpression(SelectedItemProperty)?.UpdateTarget();
-            GetBindingExpression(SelectedIndexProperty)?.UpdateTarget();
+            SetCurrentValue(SelectedIndexProperty, activeTab is null ? -1 : GetTabIndex(Manager, activeTab));
         }
         finally
         {
@@ -212,8 +210,6 @@ public partial class TabbedWorkspace : UserControl
 
         GetBindingExpression(SelectedItemProperty)?.UpdateSource();
         GetBindingExpression(SelectedIndexProperty)?.UpdateSource();
-        GetBindingExpression(SelectedItemProperty)?.UpdateTarget();
-        GetBindingExpression(SelectedIndexProperty)?.UpdateTarget();
     }
 
     private void TabStrip_NewTabRequested(object? sender, EventArgs e) =>
