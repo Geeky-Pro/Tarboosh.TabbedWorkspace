@@ -95,8 +95,7 @@ public sealed class TabbedWorkspaceContentResolverTests
             manager.Add(first);
             manager.Add(second, activate: false);
 
-            var pending = new TaskCompletionSource<WorkspaceContentResolution>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
+            var pending = new TaskCompletionSource<WorkspaceContentResolution>();
             CancellationToken firstToken = default;
             var secondContent = new DisposableContent("second");
             var resolver = new DelegateResolver((request, cancellationToken) =>
