@@ -115,6 +115,17 @@ Cross-window transfer must never move/reparent a live WPF visual. The destinatio
 
 ## 7. Tab lifecycle and commands
 
+### Workspace identity and duplicate opens
+
+- `WorkspaceTab.Id` identifies one open tab instance; `WorkspaceTab.TabKey` identifies the logical screen/document and defaults to `Id`.
+- `WorkspaceManager.OpenTab` applies `DuplicatePolicy`: `AllowMultiple` (default), `ActivateExisting`, or `RejectDuplicate`.
+- Direct `TabManager.Add` remains local; consumers requiring workspace-wide duplicate behavior use `WorkspaceManager.OpenTab`.
+- Restrictive duplicate policies also prevent transfers into a destination that already contains the same TabKey.
+
+### Active-tab removal
+
+The Core manager exposes `ActiveTabRemovalBehavior`: `Next` (default), `Previous`, `First`, `MostRecentlyUsed`, or `None`.
+
 The public API should cover:
 
 - Add/open tab, activate/select, close, close others, close to the right, close all, pin/unpin, reorder, reopen recently closed.
@@ -127,7 +138,7 @@ The public API should cover:
 
 Retain per-tab asynchronous close guards and add workspace-level orchestration.
 
-Closing a window or workspace containing multiple tabs must use a prepare/validate phase before committing removals. A declined guard or cancellation must not leave a partially closed workspace. The close operation should:
+Closing a window or workspace containing multiple tabs must use a prepare/validate phase before committing removals. The public operations are `TabManager.CloseAllAsync`, `WorkspaceManager.CloseWindowAsync`, and `WorkspaceManager.CloseAllWindowsAsync`; all intended tabs must pass their guards and the original snapshots must still be current before any commit. A declined guard or cancellation must not leave a partially closed workspace. The close operation should:
 1. Snapshot the intended tab set.
 2. Check CanClose and run required asynchronous guards.
 3. Revalidate membership and state after awaits.
