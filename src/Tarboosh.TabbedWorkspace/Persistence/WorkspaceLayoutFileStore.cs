@@ -44,7 +44,18 @@ public sealed class WorkspaceLayoutFileStore
 
             cancellationToken.ThrowIfCancellationRequested();
             if (File.Exists(fullPath))
-                File.Copy(fullPath, backupPath, overwrite: true);
+            {
+                var currentJson = await File.ReadAllTextAsync(fullPath, cancellationToken);
+                try
+                {
+                    WorkspaceLayoutSerializer.Deserialize(currentJson);
+                    File.Copy(fullPath, backupPath, overwrite: true);
+                }
+                catch (Exception exception) when (IsRecoverableLayoutError(exception))
+                {
+                    // Never replace a known-good backup with a corrupt or unsupported primary file.
+                }
+            }
 
             File.Move(temporaryPath, fullPath, overwrite: true);
         }
