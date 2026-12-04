@@ -33,7 +33,7 @@
         </Border.Style>
         <Grid>
             <StackPanel Orientation="Horizontal">
-                <Button Click="Activate_Click" Padding="12,8" MinWidth="80" MaxWidth="185"
+                <Button Click="Activate_Click" Padding="{DynamicResource Workspace.TabHeaderPadding}" MinWidth="80" MaxWidth="185"
                         Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Right"
                         ToolTip="{Binding Tab.Title, RelativeSource={RelativeSource AncestorType=UserControl}}">
                     <StackPanel Orientation="Horizontal">
