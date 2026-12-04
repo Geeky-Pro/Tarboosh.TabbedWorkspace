@@ -13,7 +13,7 @@ namespace Tarboosh.UI.Controls;
 
 /// <summary>
 /// Embeddable browser-style tab workspace for an existing WPF application window.
-/// The control composes the existing tab strip and presents the active tab's logical state.
+/// The control composes the existing tab strip and presents active content resolved by the host, or tab state by default.
 /// </summary>
 public partial class TabbedWorkspace : UserControl
 {
@@ -178,7 +178,7 @@ public partial class TabbedWorkspace : UserControl
         DependencyProperty.Register(nameof(ErrorContent), typeof(object), typeof(TabbedWorkspace),
             new PropertyMetadata("Unable to load this tab.", OnErrorContentChanged));
 
-    /// <summary>Template used to present the active tab's State object.</summary>
+    /// <summary>Template used to present resolved active content (or WorkspaceTab.State when no resolver is configured).</summary>
     public DataTemplate? ActiveContentTemplate
     {
         get => (DataTemplate?)GetValue(ActiveContentTemplateProperty);
@@ -189,7 +189,7 @@ public partial class TabbedWorkspace : UserControl
         DependencyProperty.Register(nameof(ActiveContentTemplate), typeof(DataTemplate), typeof(TabbedWorkspace),
             new PropertyMetadata(null, OnContentTemplateChanged));
 
-    /// <summary>Selector used to choose a template for the active tab's State object.</summary>
+    /// <summary>Selector used to choose a template for resolved active content (or WorkspaceTab.State).</summary>
     public DataTemplateSelector? ActiveContentTemplateSelector
     {
         get => (DataTemplateSelector?)GetValue(ActiveContentTemplateSelectorProperty);
@@ -258,7 +258,7 @@ public partial class TabbedWorkspace : UserControl
     public static readonly DependencyProperty EnableWindowShortcutsProperty =
         DependencyProperty.Register(nameof(EnableWindowShortcuts), typeof(bool), typeof(TabbedWorkspace), new PropertyMetadata(true));
 
-    /// <summary>The active tab's State object, presented by the active content template.</summary>
+    /// <summary>The active content object resolved for the selected tab, or its State object when no resolver is configured.</summary>
     public object? SelectedContent => GetValue(SelectedContentProperty);
 
     private static readonly DependencyPropertyKey SelectedContentPropertyKey =
