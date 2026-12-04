@@ -167,6 +167,28 @@ public partial class TabbedWorkspace : UserControl
         DependencyProperty.Register(nameof(ContentCachePolicy), typeof(WorkspaceContentCachePolicy),
             typeof(TabbedWorkspace), new PropertyMetadata(WorkspaceContentCachePolicy.None, OnContentConfigurationChanged));
 
+    /// <summary>Content displayed when the workspace has no active tab.</summary>
+    public object? EmptyContent
+    {
+        get => GetValue(EmptyContentProperty);
+        set => SetValue(EmptyContentProperty, value);
+    }
+
+    public static readonly DependencyProperty EmptyContentProperty =
+        DependencyProperty.Register(nameof(EmptyContent), typeof(object), typeof(TabbedWorkspace),
+            new PropertyMetadata("No tab selected.", OnEmptyContentChanged));
+
+    /// <summary>Optional template used when the workspace has no active tab.</summary>
+    public DataTemplate? EmptyContentTemplate
+    {
+        get => (DataTemplate?)GetValue(EmptyContentTemplateProperty);
+        set => SetValue(EmptyContentTemplateProperty, value);
+    }
+
+    public static readonly DependencyProperty EmptyContentTemplateProperty =
+        DependencyProperty.Register(nameof(EmptyContentTemplate), typeof(DataTemplate), typeof(TabbedWorkspace),
+            new PropertyMetadata(null, OnContentTemplateChanged));
+
     /// <summary>Content displayed while the resolver is running. Defaults to a simple text message.</summary>
     public object? LoadingContent
     {
@@ -445,7 +467,7 @@ public partial class TabbedWorkspace : UserControl
             SetCurrentValue(SelectedItemProperty, activeTab);
             SetCurrentValue(SelectedIndexProperty, activeTab is null ? -1 : GetTabIndex(Manager, activeTab));
             if (activeTab is null)
-                SetSelectedContent(null, ContentPresentationState.Active);
+                SetSelectedContent(EmptyContent, ContentPresentationState.Empty);
         }
         finally
         {
@@ -459,6 +481,7 @@ public partial class TabbedWorkspace : UserControl
 
     private enum ContentPresentationState
     {
+        Empty,
         Active,
         Loading,
         Error
@@ -466,6 +489,13 @@ public partial class TabbedWorkspace : UserControl
 
     private static void OnContentTemplateChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e) =>
         ((TabbedWorkspace)dependencyObject).UpdateContentTemplate();
+
+    private static void OnEmptyContentChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
+    {
+        var control = (TabbedWorkspace)dependencyObject;
+        if (control._contentPresentationState == ContentPresentationState.Empty)
+            control.SetSelectedContent(e.NewValue, ContentPresentationState.Empty);
+    }
 
     private static void OnLoadingContentChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
     {
@@ -495,6 +525,7 @@ public partial class TabbedWorkspace : UserControl
 
         var template = _contentPresentationState switch
         {
+            ContentPresentationState.Empty => EmptyContentTemplate,
             ContentPresentationState.Loading => LoadingContentTemplate,
             ContentPresentationState.Error => ErrorContentTemplate,
             _ => ActiveContentTemplate
@@ -526,7 +557,7 @@ public partial class TabbedWorkspace : UserControl
 
         if (tab is null)
         {
-            SetSelectedContent(null, ContentPresentationState.Active);
+            SetSelectedContent(EmptyContent, ContentPresentationState.Empty);
             return;
         }
 
@@ -669,7 +700,7 @@ public partial class TabbedWorkspace : UserControl
     {
         ClearResolvedContent();
         _contentTabId = null;
-        SetSelectedContent(null, ContentPresentationState.Active);
+        SetSelectedContent(EmptyContent, ContentPresentationState.Empty);
     }
 
     private void TabStrip_NewTabRequested(object? sender, EventArgs e) =>
