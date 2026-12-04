@@ -1,8 +1,10 @@
 using System;
+using System.Collections;
 using System.Windows;
 using System.Windows.Controls;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
+using Tarboosh.UI.Adapters;
 
 namespace Tarboosh.UI.Controls;
 
@@ -13,6 +15,7 @@ namespace Tarboosh.UI.Controls;
 public partial class TabbedWorkspace : UserControl
 {
     private bool _updatingSelection;
+    private WorkspaceItemsSourceBridge? _itemsSourceBridge;
 
     public TabbedWorkspace()
     {
@@ -33,6 +36,28 @@ public partial class TabbedWorkspace : UserControl
             typeof(TabManager),
             typeof(TabbedWorkspace),
             new FrameworkPropertyMetadata(null, OnManagerChanged));
+
+    /// <summary>Consumer-owned observable collection adapted into the Core tab manager.</summary>
+    public IEnumerable? ItemsSource
+    {
+        get => (IEnumerable?)GetValue(ItemsSourceProperty);
+        set => SetValue(ItemsSourceProperty, value);
+    }
+
+    public static readonly DependencyProperty ItemsSourceProperty =
+        DependencyProperty.Register(nameof(ItemsSource), typeof(IEnumerable), typeof(TabbedWorkspace),
+            new FrameworkPropertyMetadata(null, OnItemsSourceChanged));
+
+    /// <summary>Maps application items to and from logical workspace tab descriptors.</summary>
+    public IWorkspaceTabItemAdapter ItemAdapter
+    {
+        get => (IWorkspaceTabItemAdapter)GetValue(ItemAdapterProperty);
+        set => SetValue(ItemAdapterProperty, value);
+    }
+
+    public static readonly DependencyProperty ItemAdapterProperty =
+        DependencyProperty.Register(nameof(ItemAdapter), typeof(IWorkspaceTabItemAdapter), typeof(TabbedWorkspace),
+            new FrameworkPropertyMetadata(WorkspaceTabItemAdapter.Instance, OnItemAdapterChanged));
 
     /// <summary>The active logical tab. Supports two-way binding.</summary>
     public WorkspaceTab? SelectedItem
@@ -140,6 +165,7 @@ public partial class TabbedWorkspace : UserControl
     public event EventHandler? NewTabRequested;
     public event EventHandler<WorkspaceTab>? TabActivated;
     public event EventHandler<Exception>? CloseFailed;
+    public event EventHandler<Exception>? ItemsSourceSynchronizationFailed;
 
     private static void OnManagerChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
     {
@@ -160,7 +186,41 @@ public partial class TabbedWorkspace : UserControl
         {
             control.SynchronizeSelection(null);
         }
+
+        control.RebuildItemsSourceBridge();
     }
+
+    private static void OnItemsSourceChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e) =>
+        ((TabbedWorkspace)dependencyObject).RebuildItemsSourceBridge();
+
+    private static void OnItemAdapterChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e) =>
+        ((TabbedWorkspace)dependencyObject).RebuildItemsSourceBridge();
+
+    private void RebuildItemsSourceBridge()
+    {
+        _itemsSourceBridge?.Dispose();
+        _itemsSourceBridge = null;
+
+        if (ItemsSource is null || Manager is null)
+            return;
+
+        var bridge = new WorkspaceItemsSourceBridge(Manager, ItemAdapter);
+        bridge.SynchronizationFailed += ItemsSourceBridge_SynchronizationFailed;
+        try
+        {
+            bridge.Attach(ItemsSource);
+            _itemsSourceBridge = bridge;
+        }
+        catch
+        {
+            bridge.SynchronizationFailed -= ItemsSourceBridge_SynchronizationFailed;
+            bridge.Dispose();
+            throw;
+        }
+    }
+
+    private void ItemsSourceBridge_SynchronizationFailed(object? sender, Exception exception) =>
+        ItemsSourceSynchronizationFailed?.Invoke(this, exception);
 
     private static void OnSelectedItemChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
     {
