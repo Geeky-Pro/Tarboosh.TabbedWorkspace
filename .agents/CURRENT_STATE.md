@@ -91,6 +91,7 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Windows CI run #47268412417 (run #375) passed Restore, Build, and Test: 58 Core tests and 40 WPF integration tests, 0 build warnings/errors, for commit `92a003008452c2fac711e471ea56724977907f12`.
 - WPF UI Automation now exposes `TabStrip` as a Tab control and `TabHeader` as an invokable TabItem named from its title. Windows CI run #47269632844 passed: 60 Core tests and 42 WPF integration tests, 0 build warnings/errors.
 - NuGet preview packaging is configured for `Tarboosh.TabbedWorkspace` (`net10.0`) and `Tarboosh.UI` (`net10.0-windows`) at `0.1.0-preview.1`; Windows CI verifies both `.nupkg` and `.snupkg` artifacts, README inclusion, and the UI-to-Core dependency. No package publishing is configured.
+- Added `TabbedWorkspace.PackageConsumerSample`, a separate WPF sample that uses PackageReference for both preview packages; the packaging workflow restores and builds it against a temporary local NuGet feed.
 
 - Windows CI run #391 passed Restore, Build, and Test for commit `50d613c3071eb6fd78aef660bf54b865c920e627`: 60 Core tests and 40 WPF integration tests, 0 build warnings/errors.
 
