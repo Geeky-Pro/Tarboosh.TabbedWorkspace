@@ -34,11 +34,11 @@
 - [x] Add a dedicated empty-content state/template contract (`EmptyContent` and `EmptyContentTemplate`).
 
 ## Phase 3 — Design system and localization
-- [ ] Publish stable DynamicResource design-token keys.
-- [ ] Add System/Custom theme modes and High Contrast behavior.
+- [x] Publish stable DynamicResource design-token keys for semantic colors and tab geometry.
+- [x] Add System/Custom theme modes and High Contrast behavior.
 - [ ] Expose supported control templates and styles.
-- [ ] Add English and Arabic resource dictionaries.
-- [ ] Add runtime theme and localization tests.
+- [x] Add English and Arabic resource dictionaries for built-in control labels.
+- [x] Add runtime theme and localization tests.
 
 ## Phase 4 — Workspace lifecycle
 - [ ] Add workspace-wide TabKey uniqueness and configurable duplicate policies.
