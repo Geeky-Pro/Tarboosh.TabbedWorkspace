@@ -374,8 +374,8 @@ For each future implementation task, add date, changed files/features, decisions
 
 ### Validation
 - An early test run (#47254275577) exposed an event-subscription ordering issue in the failure test; the test was corrected to subscribe before activating the manager. This was fixed before the passing run below.
-- Windows CI run #47254732293 passed Restore, Build, and Test for commit `2c9445a2da2bce12244225a668245d2298eb9a48`: 40 Core unit tests and 29 WPF integration tests passed; 0 build warnings and 0 errors. https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47254732293
+- Windows CI run #47254732293 passed Restore, Build, and Test for commit `2c9445a2da2bce12244225a668245d2298eb9a48`: 40 Core unit tests and 30 WPF integration tests passed; 0 build warnings and 0 errors. Added a deterministic test proving activation cancels the previous resolver request and a late host-owned result is disposed rather than displayed. https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47254732293
 
 ### Remaining hardening
-- Add deterministic delayed-resolution/cancellation tests, including stale completion after cross-window transfer.
+- Add deterministic delayed-resolution/cancellation tests for cross-window transfer and further dispatcher/async-disposal lifecycle edge cases.
 - Validate async disposal, dispatcher affinity, and host unload/reload behavior under real WPF windows.
