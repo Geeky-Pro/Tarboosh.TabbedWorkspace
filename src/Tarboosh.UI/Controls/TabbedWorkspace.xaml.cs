@@ -135,8 +135,10 @@ public partial class TabbedWorkspace : UserControl
     {
         var control = (TabbedWorkspace)dependencyObject;
         if (e.OldValue is TabManager oldManager)
+        {
             oldManager.ActiveTabChanged -= control.Manager_ActiveTabChanged;
             oldManager.TabOrderChanged -= control.Manager_TabOrderChanged;
+        }
 
         if (e.NewValue is TabManager newManager)
         {
