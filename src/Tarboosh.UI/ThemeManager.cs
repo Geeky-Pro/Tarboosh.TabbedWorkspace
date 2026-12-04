@@ -31,7 +31,7 @@ public static class ThemeManager
         RemoveWorkspaceThemeDictionaries(resources);
         resources.MergedDictionaries.Add(new ResourceDictionary
         {
-            Source = new Uri($"pack://application:,,,/Tarboosh.UI;component/Themes/{fileName}", UriKind.Absolute)
+            Source = new Uri($"/Tarboosh.UI;component/Themes/{fileName}", UriKind.Relative)
         });
     }
 
