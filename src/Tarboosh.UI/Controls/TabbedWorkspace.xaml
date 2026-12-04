@@ -14,7 +14,6 @@
             FloatingWindowManager="{Binding FloatingWindowManager, RelativeSource={RelativeSource AncestorType={x:Type controls:TabbedWorkspace}}}"
             EnableTearOff="{Binding EnableTearOff, RelativeSource={RelativeSource AncestorType={x:Type controls:TabbedWorkspace}}}"
             EnableWindowShortcuts="{Binding EnableWindowShortcuts, RelativeSource={RelativeSource AncestorType={x:Type controls:TabbedWorkspace}}}"
-            ConfirmUnsavedChangesAsync="{Binding ConfirmUnsavedChangesAsync, RelativeSource={RelativeSource AncestorType={x:Type controls:TabbedWorkspace}}}"
             NewTabRequested="TabStrip_NewTabRequested"
             TabActivated="TabStrip_TabActivated"
             CloseFailed="TabStrip_CloseFailed"/>
