@@ -2,7 +2,7 @@
 
 A custom, modern browser-style tabbed workspace engine for WPF applications.
 
-**Status: Early development — Core, browser-style UI, floating-window lifecycle, and the first embeddable `TabbedWorkspace` control prototype are implemented.** The consumer `ItemsSource` adapter and stable MVVM API are still in progress; APIs may evolve until the first stable release.
+**Status: Early development — Core, browser-style UI, floating-window lifecycle, and the first embeddable `TabbedWorkspace` control prototype are implemented.** The first consumer-owned `ItemsSource` adapter prototype is implemented and covered by Windows CI; header customization and the wider MVVM API remain in progress.
 
 ## Product direction
 - Horizontal browser-style tabs; vertical tabs are out of scope.
@@ -26,8 +26,11 @@ IDE-style docking panels and split-pane layouts are intentionally out of scope.
 - Framework-independent `WorkspaceTab`, `TabManager`, `WorkspaceWindow`, and `WorkspaceManager`.
 - Cross-window logical tab transfer that preserves tab instance and state.
 - Reusable WPF `TabStrip`, `TabHeader`, and the initial embeddable `TabbedWorkspace` composition control.
-- `TabbedWorkspace` dependency properties for `Manager`, two-way `SelectedItem`/`SelectedIndex`, read-only `SelectedContent`, and active content templates/selectors.
-- Initial STA integration tests for selection synchronization, including selected-index updates after tab reorder.
+- `TabbedWorkspace` dependency properties for `Manager`, consumer-owned `ItemsSource`/`ItemAdapter`, two-way `SelectedItem`/`SelectedIndex`, read-only `SelectedContent`, active content templates/selectors, and host close confirmation.
+- Bidirectional `ObservableCollection<T>` synchronization for Add/Remove/Move/Replace/Reset, with pinned-order validation and dirty/non-closable removal protection.
+- `IWorkspaceTabItemAdapter` and `DelegateWorkspaceTabItemAdapter<T>` for adapting application view models without inheritance requirements.
+- Item `INotifyPropertyChanged` notifications can update logical tab metadata through the adapter; successful manager/UI closes and reorder operations are reflected back into the consumer collection.
+- STA integration tests for selection synchronization and consumer collection synchronization, guarded close, adapter mapping, metadata updates, and event unsubscription.
 - Light and Dark themes with runtime switching.
 - Active/hover states, pinned and unsaved-change indicators.
 - Per-tab Activate, Pin/Unpin, and Close context menu.
