@@ -12,8 +12,8 @@
 - Existing `TabStrip` and Core APIs remain intact.
 
 ### Validation
-- Windows CI was triggered by source changes. The run associated with an earlier commit was still in progress at the time of this update; the latest test commit requires its own completed CI result.
-- No local Windows WPF build/test is claimed.
+- Windows CI run #47244736911 passed Restore, Build, and Test for commit `c0eef025f92024050ea268c761b1b36586ca46f0`: 40 Core unit tests and 17 WPF integration tests passed; build reported 0 warnings and 0 errors.
+- No local Windows WPF build/test is claimed; validation was performed by the Windows GitHub Actions runner.
 
 ## 2026-12-04 — Public API Productization Kickoff
 
