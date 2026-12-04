@@ -125,6 +125,10 @@ public sealed class WorkspaceLayoutPersistenceTests
             Assert.True(File.Exists(path + ".bak"));
             await File.WriteAllTextAsync(path, "{ invalid json");
 
+            // A save made while the primary is corrupt must not replace the valid backup with corrupt bytes.
+            await store.SaveAsync(path, secondWorkspace);
+            await File.WriteAllTextAsync(path, "{ invalid again");
+
             var result = await store.LoadAsync(path);
 
             Assert.True(result.Succeeded);
