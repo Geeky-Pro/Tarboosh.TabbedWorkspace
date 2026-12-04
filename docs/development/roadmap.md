@@ -30,7 +30,8 @@
 - [x] Support asynchronous view creation and cancellation (initial implementation; delayed/stale completion tests remain).
 - [x] Define per-host view caching and explicit consumer/host disposal ownership.
 - [x] Preserve logical/view-model state across cross-window transfers without moving WPF visuals; destination hosts resolve their own content.
-- [x] Add configurable loading/error content and resolver-failure integration coverage (empty-state customization remains future refinement).
+- [x] Add configurable loading/error content and resolver-failure integration coverage.
+- [ ] Add a dedicated empty-content state/template contract.
 
 ## Phase 3 — Design system and localization
 - [ ] Publish stable DynamicResource design-token keys.
