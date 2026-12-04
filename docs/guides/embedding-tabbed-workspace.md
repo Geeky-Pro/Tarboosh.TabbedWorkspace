@@ -122,6 +122,8 @@ Tear-off is enabled only when the host supplies both a workspace window ID and t
 Apply a built-in theme and a language dictionary independently to application resources:
 
 ```csharp
+using System.Windows;
+using System.Windows.Media;
 using Tarboosh.UI;
 
 ThemeManager.ApplyTheme(Application.Current.Resources, WorkspaceTheme.System);
@@ -146,12 +148,12 @@ Published token families currently include:
 
 | Token | Purpose |
 |---|---|
-| `Workspace.Surface`, `TabSurface`, `TabHover`, `TabActive` | Workspace and tab surfaces |
-| `Workspace.Border`, `Foreground`, `Muted` | Borders and text |
-| `Workspace.Accent`, `Focus`, `Disabled` | Interaction and focus states |
-| `Workspace.Success`, `Warning`, `Danger`, `DangerHover` | Semantic status colors |
-| `Workspace.TabCornerRadius`, `TabHeaderMargin`, `TabHeaderPadding` | Tab geometry |
-| `Workspace.TabHeaderMinWidth`, `TabHeaderMaxWidth` | Header sizing |
+| `Workspace.Surface`, `Workspace.TabSurface`, `Workspace.TabHover`, `Workspace.TabActive` | Workspace and tab surfaces |
+| `Workspace.Border`, `Workspace.Foreground`, `Workspace.Muted` | Borders and text |
+| `Workspace.Accent`, `Workspace.Focus`, `Workspace.Disabled` | Interaction and focus states |
+| `Workspace.Success`, `Workspace.Warning`, `Workspace.Danger`, `Workspace.DangerHover` | Semantic status colors |
+| `Workspace.TabCornerRadius`, `Workspace.TabHeaderMargin`, `Workspace.TabHeaderPadding` | Tab geometry |
+| `Workspace.TabHeaderMinWidth`, `Workspace.TabHeaderMaxWidth` | Header sizing |
 
 Built-in strings are available in English and Arabic through `WorkspaceLanguage.English` and `WorkspaceLanguage.Arabic`. Language switching updates DynamicResource-based labels and context-menu commands. The host controls layout direction separately; set `FlowDirection="RightToLeft"` for Arabic layouts. Application-specific date/number formatting and translations remain the consumer's responsibility.
 
