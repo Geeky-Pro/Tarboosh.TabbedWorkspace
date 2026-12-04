@@ -39,6 +39,7 @@ public sealed class WorkspaceLayoutAutoSave : IAsyncDisposable
     /// <summary>Immediately saves the latest layout, canceling any pending debounce.</summary>
     public async Task FlushAsync(CancellationToken cancellationToken = default)
     {
+        var json = WorkspaceLayoutSerializer.Serialize(_workspace);
         Task pending;
         lock (_sync)
         {
@@ -52,7 +53,6 @@ public sealed class WorkspaceLayoutAutoSave : IAsyncDisposable
 
         try
         {
-            var json = WorkspaceLayoutSerializer.Serialize(_workspace);
             await _store.SaveJsonAsync(_filePath, json, cancellationToken).ConfigureAwait(false);
             RaiseSaved();
         }
