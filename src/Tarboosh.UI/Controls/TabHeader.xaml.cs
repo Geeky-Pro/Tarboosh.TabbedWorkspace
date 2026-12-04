@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -8,6 +9,7 @@ using System.Windows.Media.Media3D;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
 using Tarboosh.UI;
+using Tarboosh.UI.Automation;
 
 namespace Tarboosh.UI.Controls;
 
@@ -20,6 +22,12 @@ public partial class TabHeader : UserControl
     private MenuItem? _moveToPrimaryMenuItem;
     private Separator? _moveToPrimarySeparator;
     private MenuItem? _closeMenuItem;
+
+    protected override AutomationPeer OnCreateAutomationPeer() =>
+        new TabHeaderAutomationPeer(this);
+
+    internal void InvokeAutomationActivate() =>
+        ActivateRequested?.Invoke(this, new RoutedEventArgs());
 
     public TabHeader()
     {
