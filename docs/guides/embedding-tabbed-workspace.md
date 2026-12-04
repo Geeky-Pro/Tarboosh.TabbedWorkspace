@@ -151,6 +151,17 @@ switch (result.Status)
 
 The policies are `AllowMultiple` (default), `ActivateExisting`, and `RejectDuplicate`. Direct `TabManager.Add` is intentionally a local Core operation and does not search other windows for duplicate keys. Transfers into a destination with a duplicate key are rejected under restrictive policies; `ActivateExisting` activates the destination match instead.
 
+## MVVM commands
+
+The public control accepts optional `ICommand` properties:
+- `NewTabCommand` — invoked by the new-tab button and Ctrl+T.
+- `ReopenLastClosedCommand` — invoked by the overflow menu and Ctrl+Shift+T.
+- `CloseAllTabsCommand` — invoked by the overflow menu's close-all action.
+
+Each command receives the current `TabManager` as its command parameter. When a command is not supplied, the control preserves its built-in behavior: `NewTabRequested` is raised for new tabs, and the built-in Core reopen/guarded close-all operations are used.
+
+The host can also call `TabbedWorkspace.CloseTabAsync` and `TabbedWorkspace.CloseAllTabsAsync` directly. Both operations use the configured `ConfirmUnsavedChangesAsync` guard.
+
 ## Workspace lifecycle events
 
 Subscribe once to the workspace manager to observe logical tab changes across all registered windows:
