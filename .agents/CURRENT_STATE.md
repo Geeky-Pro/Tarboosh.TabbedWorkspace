@@ -56,6 +56,7 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Owner manually confirmed the latest live-drag experience on 2026-12-04.
 - Windows CI run #47249101925 passed Restore, Build, and Test for commit `1f8b00a1062cdb0760fbc397ed2ae853833adc45`: 40 Core unit tests and 26 WPF integration tests passed; build reported 0 warnings and 0 errors.
 - Windows CI run #47250565427 passed Restore, Build, and Test for commit `6b220e5464034226558fd06276973418b85f85e0`: 40 Core unit tests and 27 WPF integration tests passed; build reported 0 warnings and 0 errors. This run includes the full TabbedWorkspace → TabStrip → TabHeader template/selector/style forwarding and serialized WPF test execution.
+- Windows CI run #47253278560 passed Restore, Build, and Test for commit `1675f1bb649cee52279525accca448f223f28c8e`, including the new consumer sample project: 40 Core unit tests and 27 WPF integration tests passed; build reported 0 warnings and 0 errors. The sample compiled successfully as part of the solution.
 
 ## Next implementation action
 1. Validate the consumer sample with Windows CI and address any compile/runtime issues.
