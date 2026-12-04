@@ -14,7 +14,7 @@ public sealed class WorkspaceManager
     public WorkspaceWindow? ActiveWindow { get; private set; }
 
     /// <summary>Default policy used by workspace-level tab opens. Direct TabManager operations remain local operations.</summary>
-    public DuplicateTabPolicy DuplicateTabPolicy { get; set; } = DuplicateTabPolicy.AllowMultiple;
+    public DuplicateTabPolicy DuplicatePolicy { get; set; } = DuplicateTabPolicy.AllowMultiple;
 
     public event EventHandler<WorkspaceWindow>? WindowAdded;
     public event EventHandler<WorkspaceWindow>? WindowRemoved;
@@ -58,9 +58,9 @@ public sealed class WorkspaceManager
             throw new InvalidOperationException("The same tab instance cannot belong to multiple workspace windows.");
 
         var duplicate = FindByTabKey(tab.TabKey);
-        if (duplicate is not null && DuplicateTabPolicy != DuplicateTabPolicy.AllowMultiple)
+        if (duplicate is not null && DuplicatePolicy != DuplicateTabPolicy.AllowMultiple)
         {
-            if (DuplicateTabPolicy == DuplicateTabPolicy.ActivateExisting)
+            if (DuplicatePolicy == DuplicateTabPolicy.ActivateExisting)
             {
                 duplicate.Value.Window.TabManager.Activate(duplicate.Value.Tab.Id);
                 SetActiveWindow(duplicate.Value.Window);
