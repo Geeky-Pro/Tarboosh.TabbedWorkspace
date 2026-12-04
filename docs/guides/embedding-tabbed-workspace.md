@@ -163,6 +163,6 @@ Configure the control with `ContentResolver="{Binding ContentResolver}"` (or ass
 
 A resolver result defaults to `WorkspaceContentOwnership.Consumer`, meaning the library will not dispose it. Use `WorkspaceContentOwnership.Host` only when the control should release the returned object; it calls `IAsyncDisposable.DisposeAsync` or `IDisposable.Dispose` when available. Disposal failures are surfaced through `ContentDisposalFailed`.
 
-The control displays `LoadingContent` while resolving and `ErrorContent` when resolution fails. Detailed exceptions are raised through `ContentResolutionFailed`. New activations cancel older requests, and stale results are discarded (and released when host-owned).
+The control displays `LoadingContent` while resolving and `ErrorContent` when resolution fails. Supply `LoadingContentTemplate` and `ErrorContentTemplate` when these placeholders need custom presentation; the active result uses `ActiveContentTemplate` / `ActiveContentTemplateSelector`. Detailed exceptions are raised through `ContentResolutionFailed`. New activations cancel older requests, and stale results are discarded (and released when host-owned).
 
 The cache belongs to one control/window only. When a logical tab transfers to another host, the source releases its host-owned content and the destination resolves a new view. Keep application state/view models in consumer-owned state; never rely on a WPF visual being moved between windows. See [ADR-0005](../architecture/decisions/0005-content-resolution-and-host-lifetime.md) for the ownership rules.
