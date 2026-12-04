@@ -19,6 +19,7 @@ public sealed class FloatingWindowManager
     private readonly HashSet<string> _floatingWindowIds = new(StringComparer.Ordinal);
     private readonly HashSet<string> _windowsClosing = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> _dragHoldCounts = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, WorkspaceWindowPlacementTracker> _placementTrackers = new(StringComparer.Ordinal);
     private bool _isShuttingDown;
 
     public FloatingWindowManager(
@@ -50,6 +51,9 @@ public sealed class FloatingWindowManager
 
         PrimaryWindowId = workspaceWindowId;
         _windows.Add(workspaceWindowId, window);
+        _placementTrackers[workspaceWindowId] = new WorkspaceWindowPlacementTracker(
+            window,
+            _workspace.Windows.Single(item => string.Equals(item.Id, workspaceWindowId, StringComparison.Ordinal)));
     }
 
     public Window? GetWindow(string workspaceWindowId)
@@ -244,6 +248,10 @@ public sealed class FloatingWindowManager
             if (logicalWindow is not null && logicalWindow.TabManager.Tabs.Count == 0)
                 _workspace.RemoveWindow(id);
         }
+
+        if (PrimaryWindowId is { } primaryId &&
+            _placementTrackers.Remove(primaryId, out var primaryTracker))
+            primaryTracker.Dispose();
     }
 
     private void RegisterFloatingWindow(WorkspaceWindow logicalWindow, Window window)
@@ -253,6 +261,7 @@ public sealed class FloatingWindowManager
 
         _windows.Add(logicalWindow.Id, window);
         _floatingWindowIds.Add(logicalWindow.Id);
+        _placementTrackers[logicalWindow.Id] = new WorkspaceWindowPlacementTracker(window, logicalWindow);
         logicalWindow.TabManager.TabRemoved += OnFloatingTabRemoved;
         window.Closing += OnFloatingWindowClosing;
         window.Closed += OnFloatingWindowClosed;
@@ -355,6 +364,8 @@ public sealed class FloatingWindowManager
             string.Equals(item.Id, id, StringComparison.Ordinal));
         if (logicalWindow is not null)
             logicalWindow.TabManager.TabRemoved -= OnFloatingTabRemoved;
+        if (id is not null && _placementTrackers.Remove(id, out var tracker))
+            tracker.Dispose();
 
         window.Closing -= OnFloatingWindowClosing;
         window.Closed -= OnFloatingWindowClosed;
