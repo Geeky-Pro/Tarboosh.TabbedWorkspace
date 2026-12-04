@@ -115,3 +115,14 @@ This remains an evolving public API before the first stable NuGet release:
 - Public API names may evolve before the first stable release.
 
 See [the public API specification](../specifications/product-requirements-and-public-api.md) and [ADR-0004](../architecture/decisions/0004-public-api-composition-and-mvvm.md).
+
+
+## Standalone consumer sample
+
+A runnable consumer-style application is available at [samples/TabbedWorkspace.ConsumerSample](../../samples/TabbedWorkspace.ConsumerSample/README.md). It demonstrates an application-owned `ObservableCollection<DocumentTabViewModel>`, a `DelegateWorkspaceTabItemAdapter<TItem>`, two-way selection, custom header/content templates, adapter-driven metadata updates, adding items, and close confirmation. Run it on Windows with:
+
+```powershell
+dotnet run --project samples/TabbedWorkspace.ConsumerSample/TabbedWorkspace.ConsumerSample.csproj
+```
+
+The sample currently uses project references to the source projects. Once package IDs and package APIs are finalized, the sample will be switched to package references and validated against a local NuGet feed.
