@@ -2,6 +2,16 @@
 
 The primary WPF entry point is `TabbedWorkspace`, an embeddable control for an existing application `Window`. It does not impose a custom or chromeless window frame by default. Hosts using `ChromelessWindow` can opt into integrated minimize/maximize/close commands in the browser tab caption row with `ShowWindowChromeControls="True"`.
 
+### Empty workspace, loading, and error presentation
+
+The control exposes separate presentation states so an application can customize each case without replacing the content host:
+
+- `EmptyContent` / `EmptyContentTemplate`: no active tab is selected.
+- `LoadingContent` / `LoadingContentTemplate`: an asynchronous resolver is running.
+- `ErrorContent` / `ErrorContentTemplate`: content resolution failed; inspect `ContentResolutionFailed` for diagnostics.
+
+These properties can be updated at runtime. The default empty state displays “No tab selected.”
+
 ## Bind a consumer-owned collection
 
 Use a mutable `ObservableCollection<T>` and an item adapter to map application view models to Core `WorkspaceTab` descriptors.
