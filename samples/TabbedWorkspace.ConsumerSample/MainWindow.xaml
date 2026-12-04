@@ -15,6 +15,5 @@
         SelectedItem="{Binding ActiveTab, Mode=TwoWay}"
         ItemTemplate="{StaticResource DocumentHeaderTemplate}"
         ActiveContentTemplate="{StaticResource DocumentContentTemplate}"
-        ShowWindowChromeControls="True"
-        />
+        ShowWindowChromeControls="True"/>
 </ui:ChromelessWindow>
