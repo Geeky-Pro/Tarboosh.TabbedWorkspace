@@ -502,3 +502,15 @@ For each future implementation task, add date, changed files/features, decisions
 
 ### Validation
 - Windows CI run #391 passed Restore, Build, and Test for commit `50d613c3071eb6fd78aef660bf54b865c920e627`: 60 Core tests and 40 WPF integration tests, 0 build warnings and 0 errors. See https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47269140331.
+
+
+## 2026-12-04 — Initial UI Automation Support
+
+### Added
+- Added `TabStripAutomationPeer` exposing the horizontal strip as a UI Automation Tab control.
+- Added `TabHeaderAutomationPeer` exposing each tab as an invokable TabItem whose accessible name follows the tab title.
+- Added tests for tab and tab-strip roles, accessible names, and activation through the Invoke pattern.
+- Documented the initial automation contract and remaining selection/keyboard/screen-reader work.
+
+### Validation
+- Windows CI run #404 passed Restore, Build, and Test: 60 Core tests and 42 WPF integration tests, 0 build warnings and 0 errors. See https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47269632844.
