@@ -68,13 +68,15 @@
 - [ ] Validate chromeless resize, caption hit testing, and window commands.
 
 ## Phase 7 — NuGet and release
-- [ ] Finalize package IDs, metadata, versioning, and license metadata with owner approval.
-- [ ] Generate XML docs and review public API warnings.
-- [ ] Configure SourceLink and symbol packages.
-- [ ] Add package README, release notes, and migration guidance.
-- [ ] Add CI pack validation and a consumer sample using package references.
-- [ ] Test installation from a local NuGet feed.
-- [ ] Add opt-in GitHub Packages/nuget.org release workflows.
+- [x] Define Core/WPF package IDs, preview version, descriptions/tags, repository metadata, and package README inclusion.
+- [x] Generate XML documentation files and suppress only missing-member CS1591 warnings pending the public API documentation pass.
+- [x] Configure symbol package generation.
+- [ ] Configure SourceLink and inspect symbol package contents.
+- [x] Add Windows CI restore/build/test/pack validation and preview artifact upload (no publishing).
+- [ ] Decide license metadata with owner approval; no license files were changed.
+- [ ] Add release notes and migration guidance.
+- [ ] Convert the consumer sample to package references and test installation from a local NuGet feed.
+- [ ] Add opt-in GitHub Packages/nuget.org release workflows after approval.
 
 ## Release gates
 - Do not publish a stable package before the public API is reviewed and stabilized.
