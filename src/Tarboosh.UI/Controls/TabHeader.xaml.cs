@@ -27,6 +27,24 @@ public partial class TabHeader : UserControl
         ContextMenuOpening += (_, _) => RefreshContextMenu();
     }
 
+    public DataTemplate? ItemTemplate
+    {
+        get => (DataTemplate?)GetValue(ItemTemplateProperty);
+        set => SetValue(ItemTemplateProperty, value);
+    }
+
+    public static readonly DependencyProperty ItemTemplateProperty =
+        DependencyProperty.Register(nameof(ItemTemplate), typeof(DataTemplate), typeof(TabHeader));
+
+    public DataTemplateSelector? ItemTemplateSelector
+    {
+        get => (DataTemplateSelector?)GetValue(ItemTemplateSelectorProperty);
+        set => SetValue(ItemTemplateSelectorProperty, value);
+    }
+
+    public static readonly DependencyProperty ItemTemplateSelectorProperty =
+        DependencyProperty.Register(nameof(ItemTemplateSelector), typeof(DataTemplateSelector), typeof(TabHeader));
+
     public WorkspaceTab? Tab
     {
         get => (WorkspaceTab?)GetValue(TabProperty);
