@@ -44,7 +44,8 @@
 - [x] Add logical TabKey identity and workspace-level duplicate policies (`AllowMultiple`, `ActivateExisting`, `RejectDuplicate`).
 - [x] Add configurable active-tab removal behavior (`Next`, `Previous`, `First`, `MostRecentlyUsed`, `None`).
 - [x] Add two-phase close orchestration for tab-manager, window, and workspace shutdown.
-- [ ] Add lifecycle commands/events, badges, and diagnostics hooks.
+- [x] Add workspace-wide tab opened/closed/activated/order and transfer events with window-scoped event forwarding.
+- [ ] Add ICommand integration, badges, and diagnostics hooks.
 - [ ] Add regression tests for cancellation, reentrancy, and callback failures.
 
 ## Phase 5 — Persistence
