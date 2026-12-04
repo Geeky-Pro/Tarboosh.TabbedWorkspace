@@ -15,4 +15,7 @@
     <SolidColorBrush x:Key="Workspace.Danger" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}"/>
     <CornerRadius x:Key="Workspace.TabCornerRadius">4,4,0,0</CornerRadius>
     <Thickness x:Key="Workspace.TabHeaderMargin">0,0,4,7</Thickness>
+    <Thickness x:Key="Workspace.TabHeaderPadding">12,8,12,8</Thickness>
+    <x:Double x:Key="Workspace.TabHeaderMinWidth">110</x:Double>
+    <x:Double x:Key="Workspace.TabHeaderMaxWidth">230</x:Double>
 </ResourceDictionary>
