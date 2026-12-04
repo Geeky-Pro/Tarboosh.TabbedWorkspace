@@ -57,6 +57,20 @@ public sealed class FloatingWindowManager
         ArgumentException.ThrowIfNullOrWhiteSpace(workspaceWindowId);
         return _windows.TryGetValue(workspaceWindowId, out var window) ? window : null;
     }
+
+    internal bool ShouldMoveFloatingHostWithSingleTab(string workspaceWindowId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(workspaceWindowId);
+
+        if (string.Equals(workspaceWindowId, PrimaryWindowId, StringComparison.Ordinal) ||
+            !_floatingWindowIds.Contains(workspaceWindowId) ||
+            !_windows.ContainsKey(workspaceWindowId))
+            return false;
+
+        var logicalWindow = _workspace.Windows.FirstOrDefault(item =>
+            string.Equals(item.Id, workspaceWindowId, StringComparison.Ordinal));
+        return logicalWindow?.TabManager.Tabs.Count == 1;
+    }
  
     /// <summary>
     /// Keeps an existing floating host alive while a drag session temporarily transfers
