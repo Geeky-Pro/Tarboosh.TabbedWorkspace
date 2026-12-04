@@ -549,7 +549,7 @@ public partial class TabbedWorkspace : UserControl
                 return;
 
             resolution = await resolver.ResolveAsync(
-                new WorkspaceContentRequest(tab, WorkspaceWindowId),
+                new WorkspaceContentRequest(tab, WorkspaceWindowId, Dispatcher),
                 cancellation.Token);
 
             if (resolution is null)
