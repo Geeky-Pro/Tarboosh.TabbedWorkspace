@@ -47,7 +47,7 @@ The preview package identities are:
 
 Current preview version: `0.1.0-preview.1`.
 
-The [NuGet package validation workflow](.github/workflows/package-validation.yml) restores, builds, tests, packs both projects, and uploads the resulting `.nupkg`/`.snupkg` artifacts to the GitHub Actions run. It does **not** publish packages to NuGet.org.
+The [NuGet package validation workflow](.github/workflows/package-validation.yml) restores, builds, tests, packs both projects, and uploads the resulting `.nupkg`/`.snupkg` artifacts to the GitHub Actions run. It does **not** publish packages to NuGet.org. It also restores and builds `samples/TabbedWorkspace.PackageConsumerSample` against a temporary local feed containing the freshly packed packages.
 
 ## Quick start
 
