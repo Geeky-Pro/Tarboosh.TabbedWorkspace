@@ -17,8 +17,10 @@
 - [x] Add the initial embeddable `TabbedWorkspace` composition control and selection/content-template dependency-property prototype (consumer `ItemsSource` adapter remains outstanding).
 - [ ] Implement optional `TabbedWindow` façade by composition.
 - [ ] Define consumer item adapter and explicit ItemsSource collection ownership.
-- [ ] Add ItemsSource/SelectedItem/SelectedIndex synchronization.
-- [ ] Add header/content templates and selectors.
+- [ ] Implement consumer-owned ItemsSource synchronization and collection ownership semantics.
+- [x] Add two-way SelectedItem/SelectedIndex synchronization with the Core manager.
+- [x] Add active-content template and selector dependency properties.
+- [ ] Add header templates/selectors and item-container customization.
 - [ ] Add public commands, lifecycle events, and API documentation.
 - [ ] Add consumer-style MVVM integration tests and sample.
 
