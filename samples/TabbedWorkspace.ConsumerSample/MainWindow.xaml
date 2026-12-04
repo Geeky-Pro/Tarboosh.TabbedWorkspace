@@ -16,5 +16,5 @@
         ItemTemplate="{StaticResource DocumentHeaderTemplate}"
         ActiveContentTemplate="{StaticResource DocumentContentTemplate}"
         ShowWindowChromeControls="True"
-        NewTabRequested="Workspace_NewTabRequested"/>
+        />
 </ui:ChromelessWindow>
