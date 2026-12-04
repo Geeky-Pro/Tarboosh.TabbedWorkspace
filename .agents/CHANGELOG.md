@@ -379,3 +379,8 @@ For each future implementation task, add date, changed files/features, decisions
 ### Remaining hardening
 - Add deterministic delayed-resolution/cancellation tests for cross-window transfer and further dispatcher/async-disposal lifecycle edge cases.
 - Validate async disposal, dispatcher affinity, and host unload/reload behavior under real WPF windows.
+
+
+### Follow-up validation — Host dispatcher exposure
+- Added the owning WPF `Dispatcher` to `WorkspaceContentRequest` and documented dispatcher affinity for resolvers that create WPF visuals after asynchronous work.
+- Windows CI run #47255565898 passed Restore, Build, and Test for commit `af9d28f657385b4dcdca4329e8a5e7dbd36772d6`: 40 Core unit tests and 30 WPF integration tests passed; 0 build warnings and 0 errors. https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47255565898
