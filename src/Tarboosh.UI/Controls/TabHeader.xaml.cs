@@ -346,10 +346,10 @@ public partial class TabHeader : UserControl
     {
         var menu = new ContextMenu();
         var activate = new MenuItem();
-        activate.SetResourceReference(MenuItem.HeaderProperty, "Workspace.String.TabActivate");
+        SetLocalizedHeader(activate, "Workspace.String.TabActivate", "Activate");
         activate.Click += (_, _) => ActivateRequested?.Invoke(this, new RoutedEventArgs());
         var pin = new MenuItem();
-        pin.SetResourceReference(MenuItem.HeaderProperty, "Workspace.String.TabPin");
+        SetLocalizedHeader(pin, "Workspace.String.TabPin", "Pin tab");
         pin.Click += (_, _) =>
         {
             if (Tab is { } tab)
@@ -357,14 +357,14 @@ public partial class TabHeader : UserControl
             RefreshContextMenu();
         };
         _moveToPrimaryMenuItem = new MenuItem();
-        _moveToPrimaryMenuItem.SetResourceReference(MenuItem.HeaderProperty, "Workspace.String.TabMoveToMain");
+        SetLocalizedHeader(_moveToPrimaryMenuItem, "Workspace.String.TabMoveToMain", "Move to main window");
         _moveToPrimaryMenuItem.Click += (_, _) =>
         {
             if (Tab is { } tab && !string.IsNullOrWhiteSpace(WorkspaceWindowId))
                 FloatingWindowManager?.ReattachTab(WorkspaceWindowId, tab.Id);
         };
         _closeMenuItem = new MenuItem();
-        _closeMenuItem.SetResourceReference(MenuItem.HeaderProperty, "Workspace.String.TabClose");
+        SetLocalizedHeader(_closeMenuItem, "Workspace.String.TabClose", "Close tab");
         _closeMenuItem.Click += (_, _) => Close_Click(this, new RoutedEventArgs());
         _moveToPrimarySeparator = new Separator();
         menu.Items.Add(activate);
@@ -375,12 +375,21 @@ public partial class TabHeader : UserControl
         return menu;
     }
 
+    private void SetLocalizedHeader(MenuItem item, string resourceKey, string fallback)
+    {
+        if (TryFindResource(resourceKey) is not null)
+            item.SetResourceReference(MenuItem.HeaderProperty, resourceKey);
+        else
+            item.Header = fallback;
+    }
+
     private void RefreshContextMenu()
     {
         if (ContextMenu?.Items.Count >= 5 && ContextMenu.Items[1] is MenuItem pin && Tab is { } tab)
         {
-            pin.SetResourceReference(MenuItem.HeaderProperty,
-                tab.IsPinned ? "Workspace.String.TabUnpin" : "Workspace.String.TabPin");
+            SetLocalizedHeader(pin,
+                tab.IsPinned ? "Workspace.String.TabUnpin" : "Workspace.String.TabPin",
+                tab.IsPinned ? "Unpin tab" : "Pin tab");
             _closeMenuItem!.IsEnabled = tab.CanClose;
 
             var canReattach = FloatingWindowManager is not null &&
