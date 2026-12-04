@@ -1,3 +1,17 @@
+## 2026-12-04 — Tab Header Template and Container Customization
+
+### Implemented
+- Exposed `ItemTemplate` and `ItemTemplateSelector` on `TabbedWorkspace`, `TabStrip`, and the built-in `TabHeader`.
+- Added `ItemContainerStyle` for styling the built-in `TabHeader` container.
+- Moved the default title presentation to an implicit `WorkspaceTab` data template.
+- Kept activation, close, pin/unsaved indicators, context menu, drag/reorder, and drop-preview behavior inside the built-in header container; custom templates replace only the header content.
+- Updated the embedding guide and added an integration test for public template/selector/style binding propagation.
+
+### Validation
+- Windows CI run #47249625030 passed Restore, Build, and Test: 40 Core unit tests and 26 WPF integration tests; 0 build warnings and 0 errors.
+- https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47249625030
+- A follow-up integration test specifically covering template/selector/style propagation is running in the latest CI.
+
 ## 2026-12-04 — Consumer ItemsSource Adapter Foundation
 
 ### Implemented
