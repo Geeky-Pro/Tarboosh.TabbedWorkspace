@@ -126,3 +126,43 @@ dotnet run --project samples/TabbedWorkspace.ConsumerSample/TabbedWorkspace.Cons
 ```
 
 The sample currently uses project references to the source projects. Once package IDs and package APIs are finalized, the sample will be switched to package references and validated against a local NuGet feed.
+
+
+## Asynchronous content resolution and lifetime
+
+When a host needs to create views asynchronously, implement `IWorkspaceContentResolver` in the WPF application and assign it to `ContentResolver`. The resolver receives the logical tab and optional workspace-window ID, plus a cancellation token. If no resolver is configured, the control continues to present `WorkspaceTab.State` as before.
+
+```csharp
+using Tarboosh.UI.Content;
+
+public sealed class AppContentResolver : IWorkspaceContentResolver
+{
+    public ValueTask<WorkspaceContentResolution> ResolveAsync(
+        WorkspaceContentRequest request,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        object view = CreateViewFor(request.Tab.ContentKey, request.Tab.State);
+        return ValueTask.FromResult(new WorkspaceContentResolution(
+            view,
+            WorkspaceContentOwnership.Host));
+    }
+
+    private static object CreateViewFor(string contentKey, object? state)
+    {
+        // Resolve the appropriate WPF view or data-driven content in the application.
+        throw new NotImplementedException();
+    }
+}
+```
+
+Configure the control with `ContentResolver="{Binding ContentResolver}"` (or assign the resolver directly). The available retention policies are:
+
+- `WorkspaceContentCachePolicy.None` (default): resolve when a tab becomes active; release host-owned content when another tab becomes active.
+- `WorkspaceContentCachePolicy.PerHost`: cache each result inside that particular `TabbedWorkspace` host until its tab is removed or the host unloads.
+
+A resolver result defaults to `WorkspaceContentOwnership.Consumer`, meaning the library will not dispose it. Use `WorkspaceContentOwnership.Host` only when the control should release the returned object; it calls `IAsyncDisposable.DisposeAsync` or `IDisposable.Dispose` when available. Disposal failures are surfaced through `ContentDisposalFailed`.
+
+The control displays `LoadingContent` while resolving and `ErrorContent` when resolution fails. Detailed exceptions are raised through `ContentResolutionFailed`. New activations cancel older requests, and stale results are discarded (and released when host-owned).
+
+The cache belongs to one control/window only. When a logical tab transfers to another host, the source releases its host-owned content and the destination resolves a new view. Keep application state/view models in consumer-owned state; never rely on a WPF visual being moved between windows. See [ADR-0005](../architecture/decisions/0005-content-resolution-and-host-lifetime.md) for the ownership rules.
