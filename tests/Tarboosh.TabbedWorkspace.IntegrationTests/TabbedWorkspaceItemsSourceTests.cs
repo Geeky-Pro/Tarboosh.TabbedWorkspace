@@ -77,6 +77,48 @@ public sealed class TabbedWorkspaceItemsSourceTests
     }
 
     [Fact]
+    public void Replace_ReplacesTheLogicalTabAtTheSamePosition()
+    {
+        RunOnStaThread(() =>
+        {
+            var manager = new TabManager();
+            var original = CreateTab("original");
+            var replacement = CreateTab("replacement");
+            var source = new ObservableCollection<WorkspaceTab> { original };
+            _ = new TabbedWorkspaceControl { Manager = manager, ItemsSource = source };
+
+            source[0] = replacement;
+
+            Assert.Same(replacement, Assert.Single(manager.Tabs));
+            Assert.Same(replacement, manager.ActiveTab);
+        });
+    }
+
+    [Fact]
+    public void CloseTabAsync_UsesHostGuardAndRemovesConsumerItem()
+    {
+        RunOnStaThread(() =>
+        {
+            var manager = new TabManager();
+            var dirty = CreateTab("dirty");
+            dirty.HasUnsavedChanges = true;
+            var source = new ObservableCollection<WorkspaceTab> { dirty };
+            var workspace = new TabbedWorkspaceControl
+            {
+                Manager = manager,
+                ItemsSource = source,
+                ConfirmUnsavedChangesAsync = (_, _) => ValueTask.FromResult(true)
+            };
+
+            var closed = workspace.CloseTabAsync(dirty.Id).AsTask().GetAwaiter().GetResult();
+
+            Assert.True(closed);
+            Assert.Empty(source);
+            Assert.Empty(manager.Tabs);
+        });
+    }
+
+    [Fact]
     public void Reset_RemovesAllCleanTabsFromManager()
     {
         RunOnStaThread(() =>
