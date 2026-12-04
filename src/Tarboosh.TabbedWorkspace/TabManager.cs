@@ -116,6 +116,127 @@ public sealed class TabManager
     }
 
     /// <summary>
+    /// Closes every tab as one two-phase operation. All close guards must pass and the original
+    /// tab snapshot must remain unchanged before any tab is removed.
+    /// </summary>
+    public async ValueTask<bool> CloseAllAsync(
+        Func<WorkspaceTab, CancellationToken, ValueTask<bool>>? confirmUnsavedChanges = null,
+        CancellationToken cancellationToken = default)
+    {
+        var preparation = await PrepareCloseAllAsync(confirmUnsavedChanges, cancellationToken);
+        if (preparation is null || !CanCommitCloseAll(preparation))
+            return false;
+
+        var commit = CommitCloseAll(preparation);
+        PublishCloseAll(commit);
+        return true;
+    }
+
+    internal sealed class ClosePreparation(
+        TabManager owner,
+        WorkspaceTab[] tabs,
+        WorkspaceTab? previousActive,
+        HashSet<string> confirmedDirtyIds)
+    {
+        internal TabManager Owner { get; } = owner;
+        internal WorkspaceTab[] Tabs { get; } = tabs;
+        internal WorkspaceTab? PreviousActive { get; } = previousActive;
+        internal HashSet<string> ConfirmedDirtyIds { get; } = confirmedDirtyIds;
+    }
+
+    internal sealed record CloseCommit(WorkspaceTab[] RemovedTabs, WorkspaceTab? PreviousActive);
+
+    internal async ValueTask<ClosePreparation?> PrepareCloseAllAsync(
+        Func<WorkspaceTab, CancellationToken, ValueTask<bool>>? confirmUnsavedChanges,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var snapshot = _tabs.ToArray();
+        if (snapshot.Any(tab => !tab.CanClose))
+            return null;
+
+        var confirmedDirtyIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var tab in snapshot)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!tab.HasUnsavedChanges)
+                continue;
+
+            if (confirmUnsavedChanges is null ||
+                !await confirmUnsavedChanges(tab, cancellationToken))
+                return null;
+
+            confirmedDirtyIds.Add(tab.Id);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        return new ClosePreparation(this, snapshot, ActiveTab, confirmedDirtyIds);
+    }
+
+    internal bool CanCommitCloseAll(ClosePreparation preparation)
+    {
+        if (!ReferenceEquals(preparation.Owner, this) ||
+            _tabs.Count != preparation.Tabs.Length)
+            return false;
+
+        for (var index = 0; index < preparation.Tabs.Length; index++)
+        {
+            var tab = preparation.Tabs[index];
+            if (!ReferenceEquals(_tabs[index], tab) ||
+                !tab.CanClose ||
+                (tab.HasUnsavedChanges && !preparation.ConfirmedDirtyIds.Contains(tab.Id)))
+                return false;
+        }
+
+        return true;
+    }
+
+    internal CloseCommit CommitCloseAll(ClosePreparation preparation)
+    {
+        if (!CanCommitCloseAll(preparation))
+            throw new InvalidOperationException("The tab collection changed after close preparation.");
+
+        var removed = preparation.Tabs;
+        for (var index = removed.Length - 1; index >= 0; index--)
+        {
+            var tab = removed[index];
+            if (tab.HasUnsavedChanges)
+                tab.HasUnsavedChanges = false;
+            RecordRecentlyClosed(tab, index);
+        }
+
+        _tabs.Clear();
+        ActiveTab = null;
+        _activationHistory.Clear();
+        return new CloseCommit(removed, preparation.PreviousActive);
+    }
+
+    internal void PublishCloseAll(CloseCommit commit)
+    {
+        List<Exception>? failures = null;
+        foreach (var tab in commit.RemovedTabs)
+        {
+            try { TabRemoved?.Invoke(this, tab); }
+            catch (Exception exception) { (failures ??= []).Add(exception); }
+        }
+
+        if (commit.PreviousActive is not null)
+        {
+            try { ActiveTabChanged?.Invoke(this, null); }
+            catch (Exception exception) { (failures ??= []).Add(exception); }
+        }
+
+        if (commit.RemovedTabs.Length > 0)
+        {
+            try { TabOrderChanged?.Invoke(this, EventArgs.Empty); }
+            catch (Exception exception) { (failures ??= []).Add(exception); }
+        }
+
+        if (failures is not null)
+            throw new AggregateException("One or more observers failed while the tabs were being closed.", failures);
+    }
+
+    /// <summary>
     /// Removes a clean, closable tab immediately. Use CloseAsync for tabs with unsaved changes.
     /// </summary>
     public bool Remove(string tabId)
