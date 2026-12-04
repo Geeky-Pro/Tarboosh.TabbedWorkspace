@@ -28,7 +28,9 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Initial embeddable `TabbedWorkspace` UserControl composes `TabStrip` and exposes `Manager`, two-way `SelectedItem`/`SelectedIndex`, read-only `SelectedContent`, `ActiveContentTemplate`/`ActiveContentTemplateSelector`, and floating/shortcut options.
 - Selection synchronization tracks both active-tab changes and tab-order changes; the content presenter receives the active tab's `State` object.
 - Embedding usage is documented in `docs/guides/embedding-tabbed-workspace.md`.
-- Light/Dark resource dictionaries and runtime theme switching are implemented.
+- Built-in Light/Dark/System/High Contrast themes and consumer Custom token overrides are implemented through ThemeManager. Semantic DynamicResource tokens cover colors and tab geometry.
+- English and Arabic built-in UI strings are independently switchable through LocalizationManager; host FlowDirection remains an explicit application choice.
+- WPF integration tests cover theme replacement, custom token overrides, High Contrast resources, and English/Arabic switching.
 - Floating WPF hosts, tear-off, re-attach, cross-window merge, and chromeless WindowChrome foundation are implemented.
 - Dragging the only tab in a floating host now moves the existing host window itself; dragging from a floating host with multiple tabs continues to create a separate floating drag host. A successful drop closes the now-empty original host after the drag hold is released.
 - Consumer sample New Tab is wired through one code-behind subscription only; removed the duplicate XAML event hookup that caused two tabs to be added per click.
@@ -76,3 +78,5 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Windows CI run #47263542351 (run #295) passed Restore, Build, and Test for the single-tab floating-window drag and duplicate New Tab fixes. Manual pointer-interaction validation in the consumer sample remains outstanding.
 
 - Follow-up CI initially caught a C# namespace/type ambiguity in the floating-host sample constructor; the type is now explicitly qualified as `Tarboosh.UI.Controls.TabbedWorkspace`. A new Windows CI run for the corrected source commit is in progress; the earlier failed run is not treated as validation evidence.
+
+- Windows CI run #47266626519 (run #338) passed Restore, Build, and Test for commit `d7d8ae74d12f4e1b8f8a9408ac0c3bb34ddf0491`, including theme/localization tests.
