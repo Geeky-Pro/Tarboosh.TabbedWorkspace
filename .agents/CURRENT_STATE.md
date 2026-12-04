@@ -3,7 +3,7 @@
 Last reviewed against repository changes: 2026-12-04
 
 ## Overall status
-Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The embeddable TabbedWorkspace control now composes the existing TabStrip and exposes manager/selection/content-template properties plus a consumer-owned ItemsSource adapter prototype. The owner manually validated the latest live-drag experience. Header templates/selectors and a standalone consumer-style MVVM sample are implemented. Async content lifetime contracts, workspace persistence, hardening, and NuGet release automation remain outstanding.
+Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The embeddable TabbedWorkspace control now composes the existing TabStrip and exposes manager/selection/content-template properties plus a consumer-owned ItemsSource adapter prototype. The owner manually validated the latest live-drag experience. Header templates/selectors, a standalone consumer-style MVVM sample, and the initial asynchronous content resolver/lifetime contract are implemented. Workspace persistence, resolver race/transfer hardening, accessibility/DPI validation, and NuGet release automation remain outstanding.
 
 ## Verified implementation
 - Core targets `net10.0` and remains independent of WPF visual types.
@@ -38,7 +38,7 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - `SelectedItem` and `SelectedIndex` dependency properties synchronize with `TabManager.ActiveTab`; `SelectedContent` exposes the active `WorkspaceTab.State` object. `ActiveContentTemplate`/`ActiveContentTemplateSelector` customize its presentation. Header templates/selectors and the full standalone consumer sample remain outstanding.
 - `WorkspaceTab.Id` is currently the tab instance identity; workspace-wide uniqueness is not enforced.
 - No separate `TabKey` or configurable duplicate policy exists.
-- Content resolution is currently demonstrated by host-specific code; no public async resolver/lifetime contract exists.
+- An initial WPF-side async content resolver, explicit ownership, and per-host cache policy now exist. Further hardening is still needed for delayed/stale completions, transfer races, dispatcher behavior, and async disposal lifecycle.
 - Close protection exists per tab; atomic workspace-wide close orchestration does not.
 - Themes currently expose Light/Dark dictionaries; stable public token/customization contract and localization are incomplete.
 - Versioned JSON workspace layout serialization/restoration is not implemented.
@@ -57,8 +57,9 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Windows CI run #47249101925 passed Restore, Build, and Test for commit `1f8b00a1062cdb0760fbc397ed2ae853833adc45`: 40 Core unit tests and 26 WPF integration tests passed; build reported 0 warnings and 0 errors.
 - Windows CI run #47250565427 passed Restore, Build, and Test for commit `6b220e5464034226558fd06276973418b85f85e0`: 40 Core unit tests and 27 WPF integration tests passed; build reported 0 warnings and 0 errors. This run includes the full TabbedWorkspace → TabStrip → TabHeader template/selector/style forwarding and serialized WPF test execution.
 - Windows CI run #47253278560 passed Restore, Build, and Test for commit `1675f1bb649cee52279525accca448f223f28c8e`, including the new consumer sample project: 40 Core unit tests and 27 WPF integration tests passed; build reported 0 warnings and 0 errors. The sample compiled successfully as part of the solution.
+- Windows CI run #47254732293 passed Restore, Build, and Test for commit `2c9445a2da2bce12244225a668245d2298eb9a48`: 40 Core unit tests and 29 WPF integration tests passed; build reported 0 warnings and 0 errors. This includes initial resolver caching, host-owned disposal, error handling, and loading/error template selection.
 
 ## Next implementation action
 1. Validate the consumer sample with Windows CI and address any compile/runtime issues.
-2. Define the async content resolver and per-host view lifetime contract.
+2. Harden resolver cancellation and stale-completion behavior with deterministic delayed-resolution tests, including cross-window transfer and dispatcher/lifetime edge cases.
 3. Continue refining the public API with tests before freezing NuGet compatibility.
