@@ -12,6 +12,9 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - `TabManager.CloseAsync` supports per-tab asynchronous dirty-state confirmation and cancellation.
 - Recently closed tab history and reopen behavior are implemented.
 - WPF `TabStrip` and `TabHeader` controls provide browser-style presentation, shortcuts, overflow, pinning, close, reorder, and live drag integration.
+- Initial embeddable `TabbedWorkspace` UserControl composes `TabStrip` and exposes `Manager`, two-way `SelectedItem`/`SelectedIndex`, read-only `SelectedContent`, `ActiveContentTemplate`/`ActiveContentTemplateSelector`, and floating/shortcut options.
+- Selection synchronization tracks both active-tab changes and tab-order changes; the content presenter receives the active tab's `State` object.
+- Embedding usage is documented in `docs/guides/embedding-tabbed-workspace.md`.
 - Light/Dark resource dictionaries and runtime theme switching are implemented.
 - Floating WPF hosts, tear-off, re-attach, cross-window merge, and chromeless WindowChrome foundation are implemented.
 - RTL layout and direction-aware insertion/navigation are implemented.
@@ -21,8 +24,8 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 
 ## Current API limitations
 - WPF `TabStrip.Manager` binds directly to one Core `TabManager`; no public consumer-owned `ItemsSource` adapter exists yet.
-- An initial `TabbedWorkspace` embeddable control now exists. It composes `TabStrip`, exposes `Manager`, `SelectedItem`, `SelectedIndex`, content templates, and floating/shortcut options. It is an early API prototype, not yet the final consumer contract; no `TabbedWindow` façade exists.
-- `SelectedItem` and `SelectedIndex` dependency properties synchronize with `TabManager.ActiveTab`; content is presented from `WorkspaceTab.State` using `ContentTemplate`/`ContentTemplateSelector`. Generic view-model `ItemsSource`, header templates/selectors, and the consumer item adapter are not implemented.
+- An initial `TabbedWorkspace` embeddable control now exists. It composes `TabStrip`, exposes `Manager`, selection/content dependency properties, and floating/shortcut options. It is an early API prototype, not yet the final consumer contract; no `TabbedWindow` façade exists.
+- `SelectedItem` and `SelectedIndex` dependency properties synchronize with `TabManager.ActiveTab`; `SelectedContent` exposes the active `WorkspaceTab.State` object. `ActiveContentTemplate`/`ActiveContentTemplateSelector` customize its presentation. Generic view-model `ItemsSource`, header templates/selectors, and the consumer item adapter are not implemented.
 - `WorkspaceTab.Id` is currently the tab instance identity; workspace-wide uniqueness is not enforced.
 - No separate `TabKey` or configurable duplicate policy exists.
 - Content resolution is currently demonstrated by host-specific code; no public async resolver/lifetime contract exists.
@@ -41,10 +44,11 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Windows CI run #191 passed Restore, Build, and Test: 40 Core unit tests and 15 WPF integration tests, zero build warnings and errors.
 - https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47017877944
 - Owner manually confirmed the latest live-drag experience on 2026-12-04.
-- Initial WPF control prototype and two STA integration tests have been committed on this branch. Windows CI validation for the latest source/test commit is pending; do not treat the prototype as validated until the corresponding workflow completes.
+- Windows CI run #47244736911 passed Restore, Build, and Test for commit `c0eef025f92024050ea268c761b1b36586ca46f0`: 40 Core unit tests and 17 WPF integration tests passed; build reported 0 warnings and 0 errors.
+- The run validated the initial WPF control prototype and its two STA integration tests. Later documentation-only commits do not alter source/test code.
 
 ## Next implementation action
-1. Prototype the consumer item adapter and public `TabbedWorkspace` dependency-property surface.
-2. Decide exact item-to-tab metadata mapping and collection ownership behavior through tests.
-3. Add the embeddable control while preserving the existing low-level TabStrip/TabManager API.
-4. Add an MVVM consumer sample before broadening the public surface.
+1. Design and implement the consumer-owned `ItemsSource` adapter with deterministic collection-change and close-guard semantics.
+2. Add header templates/selectors and a consumer-style MVVM sample.
+3. Define the async content resolver and per-host view lifetime contract.
+4. Continue refining the public API with tests before freezing NuGet compatibility.
