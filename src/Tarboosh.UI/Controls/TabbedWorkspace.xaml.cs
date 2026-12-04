@@ -281,6 +281,9 @@ public partial class TabbedWorkspace : UserControl
     private static void OnManagerChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
     {
         var control = (TabbedWorkspace)dependencyObject;
+        control.ClearResolvedContent();
+        control._contentTabId = null;
+
         if (e.OldValue is TabManager oldManager)
         {
             oldManager.ActiveTabChanged -= control.Manager_ActiveTabChanged;
@@ -300,11 +303,7 @@ public partial class TabbedWorkspace : UserControl
             control.SynchronizeSelection(null);
         }
 
-        control.ClearResolvedContent();
-        control._contentTabId = null;
         control.RebuildItemsSourceBridge();
-        if (e.NewValue is TabManager manager)
-            control.ResolveContentForTab(manager.ActiveTab, force: true);
     }
 
     private static void OnItemsSourceChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e) =>
@@ -577,8 +576,7 @@ public partial class TabbedWorkspace : UserControl
 
     private void Control_Loaded(object sender, RoutedEventArgs e)
     {
-        _contentTabId = null;
-        ResolveContentForTab(Manager?.ActiveTab, force: true);
+        ResolveContentForTab(Manager?.ActiveTab);
     }
 
     private void Control_Unloaded(object sender, RoutedEventArgs e)
