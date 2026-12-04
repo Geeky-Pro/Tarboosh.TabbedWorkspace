@@ -24,6 +24,7 @@ public partial class TabbedWorkspace : UserControl
     private WorkspaceContentResolution? _activeContentResolution;
     private string? _contentTabId;
     private long _contentResolutionVersion;
+    private ContentPresentationState _contentPresentationState;
 
     public TabbedWorkspace()
     {
@@ -164,7 +165,7 @@ public partial class TabbedWorkspace : UserControl
 
     public static readonly DependencyProperty LoadingContentProperty =
         DependencyProperty.Register(nameof(LoadingContent), typeof(object), typeof(TabbedWorkspace),
-            new PropertyMetadata("Loading…"));
+            new PropertyMetadata("Loading…", OnLoadingContentChanged));
 
     /// <summary>Content displayed when resolution fails. Detailed errors are reported by ContentResolutionFailed.</summary>
     public object? ErrorContent
@@ -175,7 +176,7 @@ public partial class TabbedWorkspace : UserControl
 
     public static readonly DependencyProperty ErrorContentProperty =
         DependencyProperty.Register(nameof(ErrorContent), typeof(object), typeof(TabbedWorkspace),
-            new PropertyMetadata("Unable to load this tab."));
+            new PropertyMetadata("Unable to load this tab.", OnErrorContentChanged));
 
     /// <summary>Template used to present the active tab's State object.</summary>
     public DataTemplate? ActiveContentTemplate
@@ -185,7 +186,8 @@ public partial class TabbedWorkspace : UserControl
     }
 
     public static readonly DependencyProperty ActiveContentTemplateProperty =
-        DependencyProperty.Register(nameof(ActiveContentTemplate), typeof(DataTemplate), typeof(TabbedWorkspace));
+        DependencyProperty.Register(nameof(ActiveContentTemplate), typeof(DataTemplate), typeof(TabbedWorkspace),
+            new PropertyMetadata(null, OnContentTemplateChanged));
 
     /// <summary>Selector used to choose a template for the active tab's State object.</summary>
     public DataTemplateSelector? ActiveContentTemplateSelector
@@ -195,7 +197,30 @@ public partial class TabbedWorkspace : UserControl
     }
 
     public static readonly DependencyProperty ActiveContentTemplateSelectorProperty =
-        DependencyProperty.Register(nameof(ActiveContentTemplateSelector), typeof(DataTemplateSelector), typeof(TabbedWorkspace));
+        DependencyProperty.Register(nameof(ActiveContentTemplateSelector), typeof(DataTemplateSelector), typeof(TabbedWorkspace),
+            new PropertyMetadata(null, OnContentTemplateChanged));
+
+    /// <summary>Optional template used while asynchronous content is being resolved.</summary>
+    public DataTemplate? LoadingContentTemplate
+    {
+        get => (DataTemplate?)GetValue(LoadingContentTemplateProperty);
+        set => SetValue(LoadingContentTemplateProperty, value);
+    }
+
+    public static readonly DependencyProperty LoadingContentTemplateProperty =
+        DependencyProperty.Register(nameof(LoadingContentTemplate), typeof(DataTemplate), typeof(TabbedWorkspace),
+            new PropertyMetadata(null, OnContentTemplateChanged));
+
+    /// <summary>Optional template used when asynchronous content resolution fails.</summary>
+    public DataTemplate? ErrorContentTemplate
+    {
+        get => (DataTemplate?)GetValue(ErrorContentTemplateProperty);
+        set => SetValue(ErrorContentTemplateProperty, value);
+    }
+
+    public static readonly DependencyProperty ErrorContentTemplateProperty =
+        DependencyProperty.Register(nameof(ErrorContentTemplate), typeof(DataTemplate), typeof(TabbedWorkspace),
+            new PropertyMetadata(null, OnContentTemplateChanged));
 
     public string? WorkspaceWindowId
     {
@@ -409,7 +434,7 @@ public partial class TabbedWorkspace : UserControl
             SetCurrentValue(SelectedItemProperty, activeTab);
             SetCurrentValue(SelectedIndexProperty, activeTab is null ? -1 : GetTabIndex(Manager, activeTab));
             if (activeTab is null)
-                SetValue(SelectedContentPropertyKey, null);
+                SetSelectedContent(null, ContentPresentationState.Active);
         }
         finally
         {
@@ -419,6 +444,56 @@ public partial class TabbedWorkspace : UserControl
         ResolveContentForTab(activeTab);
         GetBindingExpression(SelectedItemProperty)?.UpdateSource();
         GetBindingExpression(SelectedIndexProperty)?.UpdateSource();
+    }
+
+    private enum ContentPresentationState
+    {
+        Active,
+        Loading,
+        Error
+    }
+
+    private static void OnContentTemplateChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e) =>
+        ((TabbedWorkspace)dependencyObject).UpdateContentTemplate();
+
+    private static void OnLoadingContentChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
+    {
+        var control = (TabbedWorkspace)dependencyObject;
+        if (control._contentPresentationState == ContentPresentationState.Loading)
+            control.SetSelectedContent(e.NewValue, ContentPresentationState.Loading);
+    }
+
+    private static void OnErrorContentChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
+    {
+        var control = (TabbedWorkspace)dependencyObject;
+        if (control._contentPresentationState == ContentPresentationState.Error)
+            control.SetSelectedContent(e.NewValue, ContentPresentationState.Error);
+    }
+
+    private void SetSelectedContent(object? content, ContentPresentationState state)
+    {
+        _contentPresentationState = state;
+        SetValue(SelectedContentPropertyKey, content);
+        UpdateContentTemplate();
+    }
+
+    private void UpdateContentTemplate()
+    {
+        if (PART_ContentPresenter is null)
+            return;
+
+        var template = _contentPresentationState switch
+        {
+            ContentPresentationState.Loading => LoadingContentTemplate,
+            ContentPresentationState.Error => ErrorContentTemplate,
+            _ => ActiveContentTemplate
+        };
+        var selector = _contentPresentationState == ContentPresentationState.Active
+            ? ActiveContentTemplateSelector
+            : null;
+
+        PART_ContentPresenter.SetCurrentValue(ContentPresenter.ContentTemplateProperty, template);
+        PART_ContentPresenter.SetCurrentValue(ContentPresenter.ContentTemplateSelectorProperty, selector);
     }
 
     private static void OnContentConfigurationChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
@@ -440,24 +515,24 @@ public partial class TabbedWorkspace : UserControl
 
         if (tab is null)
         {
-            SetValue(SelectedContentPropertyKey, null);
+            SetSelectedContent(null, ContentPresentationState.Active);
             return;
         }
 
         if (ContentResolver is null)
         {
-            SetValue(SelectedContentPropertyKey, tab.State);
+            SetSelectedContent(tab.State, ContentPresentationState.Active);
             return;
         }
 
         if (ContentCachePolicy == WorkspaceContentCachePolicy.PerHost &&
             _contentCache.TryGetValue(tab.Id, out var cached))
         {
-            SetValue(SelectedContentPropertyKey, cached.Content);
+            SetSelectedContent(cached.Content, ContentPresentationState.Active);
             return;
         }
 
-        SetValue(SelectedContentPropertyKey, LoadingContent);
+        SetSelectedContent(LoadingContent, ContentPresentationState.Loading);
         var cancellation = new CancellationTokenSource();
         _contentResolutionCancellation = cancellation;
         var version = ++_contentResolutionVersion;
@@ -494,7 +569,7 @@ public partial class TabbedWorkspace : UserControl
             else
                 _activeContentResolution = resolution;
 
-            SetValue(SelectedContentPropertyKey, resolution.Content);
+            SetSelectedContent(resolution.Content, ContentPresentationState.Active);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
@@ -506,7 +581,7 @@ public partial class TabbedWorkspace : UserControl
             if (version == _contentResolutionVersion &&
                 ReferenceEquals(Manager.ActiveTab, tab))
             {
-                SetValue(SelectedContentPropertyKey, ErrorContent);
+                SetSelectedContent(ErrorContent, ContentPresentationState.Error);
                 ContentResolutionFailed?.Invoke(
                     this,
                     new WorkspaceContentResolutionFailedEventArgs(tab, exception));
@@ -583,7 +658,7 @@ public partial class TabbedWorkspace : UserControl
     {
         ClearResolvedContent();
         _contentTabId = null;
-        SetValue(SelectedContentPropertyKey, null);
+        SetSelectedContent(null, ContentPresentationState.Active);
     }
 
     private void TabStrip_NewTabRequested(object? sender, EventArgs e) =>
