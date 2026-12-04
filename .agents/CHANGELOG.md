@@ -358,4 +358,4 @@ For each future implementation task, add date, changed files/features, decisions
 - The sample intentionally uses project references while NuGet package IDs and package compatibility are still being finalized; it consumes the public control/adapter surface and does not use `TabStrip` internals.
 
 ### Validation
-- Windows CI validation is pending for the new sample and solution entry. Do not treat this milestone as build-verified until the workflow completes.
+- Windows CI run #47253278560 passed Restore, Build, and Test for commit `1675f1bb649cee52279525accca448f223f28c8e`. The consumer sample compiled as part of the solution; 40 Core unit tests and 27 WPF integration tests passed, with 0 build warnings and 0 errors. See https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47253278560.
