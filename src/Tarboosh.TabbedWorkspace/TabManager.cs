@@ -7,6 +7,7 @@ public sealed class TabManager
 {
     private readonly List<WorkspaceTab> _tabs = [];
     private readonly List<ClosedTabEntry> _recentlyClosed = [];
+    private readonly List<string> _activationHistory = [];
     private int _recentlyClosedLimit = 10;
 
     public IReadOnlyList<WorkspaceTab> Tabs => _tabs;
@@ -32,6 +33,9 @@ public sealed class TabManager
 
     public WorkspaceTab? ActiveTab { get; private set; }
 
+    /// <summary>Controls the next active tab when the active tab is removed. Defaults to the existing next-then-previous behavior.</summary>
+    public ActiveTabRemovalBehavior ActiveTabRemovalBehavior { get; set; } = ActiveTabRemovalBehavior.Next;
+
     public event EventHandler<WorkspaceTab>? TabAdded;
     public event EventHandler<WorkspaceTab>? TabRemoved;
     public event EventHandler<WorkspaceTab?>? ActiveTabChanged;
@@ -51,7 +55,10 @@ public sealed class TabManager
         _recentlyClosed.RemoveAll(entry => string.Equals(entry.Tab.Id, tab.Id, StringComparison.Ordinal));
         _tabs.Insert(insertionIndex, tab);
         if (activate || ActiveTab is null)
+        {
             ActiveTab = tab;
+            RecordActivation(tab);
+        }
 
         TabAdded?.Invoke(this, tab);
         if (!ReferenceEquals(previousActive, ActiveTab))
@@ -70,6 +77,7 @@ public sealed class TabManager
             return true;
 
         ActiveTab = tab;
+        RecordActivation(tab);
         ActiveTabChanged?.Invoke(this, ActiveTab);
         return true;
     }
@@ -133,8 +141,12 @@ public sealed class TabManager
         var previousActive = ActiveTab;
         _tabs.RemoveAt(index);
         RecordRecentlyClosed(removed, index);
+        _activationHistory.RemoveAll(id => string.Equals(id, removed.Id, StringComparison.Ordinal));
         if (ReferenceEquals(ActiveTab, removed))
-            ActiveTab = _tabs.Count == 0 ? null : _tabs[Math.Min(index, _tabs.Count - 1)];
+        {
+            ActiveTab = GetReplacementActiveTab(index);
+            RecordActivation(ActiveTab);
+        }
 
         TabRemoved?.Invoke(this, removed);
         if (!ReferenceEquals(previousActive, ActiveTab))
@@ -233,8 +245,12 @@ public sealed class TabManager
 
         var tab = _tabs[index];
         _tabs.RemoveAt(index);
+        _activationHistory.RemoveAll(id => string.Equals(id, tab.Id, StringComparison.Ordinal));
         if (ReferenceEquals(ActiveTab, tab))
-            ActiveTab = _tabs.Count == 0 ? null : _tabs[Math.Min(index, _tabs.Count - 1)];
+        {
+            ActiveTab = GetReplacementActiveTab(index);
+            RecordActivation(ActiveTab);
+        }
 
         currentActive = ActiveTab;
         return tab;
@@ -264,7 +280,10 @@ public sealed class TabManager
         previousActive = ActiveTab;
         _tabs.Insert(index, tab);
         if (activate || ActiveTab is null)
+        {
             ActiveTab = tab;
+            RecordActivation(tab);
+        }
         currentActive = ActiveTab;
     }
 
@@ -288,6 +307,31 @@ public sealed class TabManager
         if (!ReferenceEquals(previousActive, currentActive))
             ActiveTabChanged?.Invoke(this, currentActive);
         TabOrderChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void RecordActivation(WorkspaceTab? tab)
+    {
+        if (tab is null)
+            return;
+
+        _activationHistory.RemoveAll(id => string.Equals(id, tab.Id, StringComparison.Ordinal));
+        _activationHistory.Insert(0, tab.Id);
+    }
+
+    private WorkspaceTab? GetReplacementActiveTab(int removedIndex)
+    {
+        if (_tabs.Count == 0 || ActiveTabRemovalBehavior == ActiveTabRemovalBehavior.None)
+            return null;
+
+        return ActiveTabRemovalBehavior switch
+        {
+            ActiveTabRemovalBehavior.First => _tabs[0],
+            ActiveTabRemovalBehavior.Previous =>
+                removedIndex > 0 ? _tabs[removedIndex - 1] : _tabs[0],
+            ActiveTabRemovalBehavior.MostRecentlyUsed =>
+                _activationHistory.Select(Find).FirstOrDefault(tab => tab is not null) ?? _tabs[0],
+            _ => removedIndex < _tabs.Count ? _tabs[removedIndex] : _tabs[^1]
+        };
     }
 
     private WorkspaceTab? Find(string tabId) =>
