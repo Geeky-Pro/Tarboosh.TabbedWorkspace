@@ -92,13 +92,14 @@ The uniqueness scope and comparer for TabKey must be configurable at the workspa
 
 The Core tab descriptor stores metadata and serializable identity/state only. It must never retain a WPF `FrameworkElement`, `Window`, or visual-tree object.
 
-The UI layer provides an explicit content resolution contract:
+The UI layer provides an explicit content resolution contract, now prototyped through `IWorkspaceContentResolver`:
 
-- Resolve a tab's `ContentKey` and state into a view or data context.
+- Resolve a tab's `ContentKey` and state into a view or data context using `WorkspaceContentRequest`.
 - Support asynchronous content creation with cancellation.
-- Prevent stale async completions from replacing content after a tab has been closed or superseded.
-- Define loading, empty, and error presentation hooks.
-- Define who owns and disposes created content/view models; the default must not dispose consumer-owned objects unexpectedly.
+- Prevent stale async completions from replacing content after a tab has been closed or superseded; stale host-owned results are released.
+- Provide configurable `LoadingContent` and `ErrorContent` placeholders and a `ContentResolutionFailed` diagnostic event.
+- Return `WorkspaceContentResolution` with explicit `Consumer` or `Host` ownership. Host-owned `IDisposable` / `IAsyncDisposable` content is released when its host lifetime ends.
+- `WorkspaceContentCachePolicy.None` recreates on activation; opt-in `PerHost` caching is local to one control and never shared across windows. The default behavior without a resolver remains `WorkspaceTab.State`.
 
 ### Retention semantics
 
@@ -210,7 +211,7 @@ A milestone is complete only when:
 ## 14. Delivery phases
 
 1. Public API and MVVM foundation.
-2. Content resolver, view lifetime, and host composition.
+2. Content resolver, view lifetime, and host composition (initial resolver/ownership/cache prototype implemented; further async race, transfer, and lifecycle hardening remains).
 3. Design tokens, themes, templates, and localization.
 4. Workspace-wide lifecycle and close orchestration.
 5. Versioned JSON persistence and recovery.
