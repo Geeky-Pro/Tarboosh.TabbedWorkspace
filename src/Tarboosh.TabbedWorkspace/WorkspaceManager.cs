@@ -122,6 +122,108 @@ public sealed class WorkspaceManager
         return true;
     }
 
+    /// <summary>Closes one logical window after every tab passes its close guard.</summary>
+    public async ValueTask<bool> CloseWindowAsync(
+        string windowId,
+        Func<WorkspaceTab, CancellationToken, ValueTask<bool>>? confirmUnsavedChanges = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(windowId);
+        var window = FindWindow(windowId);
+        if (window is null)
+            return false;
+
+        var preparation = await window.TabManager.PrepareCloseAllAsync(
+            confirmUnsavedChanges, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (preparation is null ||
+            !Windows.Contains(window) ||
+            !window.TabManager.CanCommitCloseAll(preparation))
+            return false;
+
+        var commit = window.TabManager.CommitCloseAll(preparation);
+        List<Exception>? failures = null;
+        try { window.TabManager.PublishCloseAll(commit); }
+        catch (Exception exception) { (failures ??= []).Add(exception); }
+
+        try
+        {
+            if (!RemoveWindow(windowId))
+                throw new InvalidOperationException("The workspace window could not be removed after its tabs were closed.");
+        }
+        catch (Exception exception)
+        {
+            (failures ??= []).Add(exception);
+        }
+
+        if (failures is not null)
+            throw new AggregateException("The window was closed, but one or more lifecycle observers failed.", failures);
+
+        return true;
+    }
+
+    /// <summary>
+    /// Closes every logical window as one two-phase operation. No window is mutated unless all
+    /// tab guards pass and every original tab/window snapshot is still current.
+    /// </summary>
+    public async ValueTask<bool> CloseAllWindowsAsync(
+        Func<WorkspaceTab, CancellationToken, ValueTask<bool>>? confirmUnsavedChanges = null,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var windowSnapshot = _windows.ToArray();
+        var preparations = new List<(WorkspaceWindow Window, TabManager.ClosePreparation Preparation)>();
+
+        foreach (var window in windowSnapshot)
+        {
+            var preparation = await window.TabManager.PrepareCloseAllAsync(
+                confirmUnsavedChanges, cancellationToken);
+            if (preparation is null)
+                return false;
+
+            preparations.Add((window, preparation));
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        if (_windows.Count != windowSnapshot.Length ||
+            !_windows.SequenceEqual(windowSnapshot) ||
+            preparations.Any(item => !item.Window.TabManager.CanCommitCloseAll(item.Preparation)))
+            return false;
+
+        var commits = preparations
+            .Select(item => (item.Window, Commit: item.Window.TabManager.CommitCloseAll(item.Preparation)))
+            .ToArray();
+
+        var previousActive = ActiveWindow;
+        _windows.Clear();
+        ActiveWindow = null;
+
+        List<Exception>? failures = null;
+        foreach (var item in commits)
+        {
+            try { item.Window.TabManager.PublishCloseAll(item.Commit); }
+            catch (Exception exception) { (failures ??= []).Add(exception); }
+        }
+
+        foreach (var item in commits)
+        {
+            try { WindowRemoved?.Invoke(this, item.Window); }
+            catch (Exception exception) { (failures ??= []).Add(exception); }
+        }
+
+        if (previousActive is not null)
+        {
+            try { ActiveWindowChanged?.Invoke(this, null); }
+            catch (Exception exception) { (failures ??= []).Add(exception); }
+        }
+
+        if (failures is not null)
+            throw new AggregateException("The workspace was closed, but one or more lifecycle observers failed.", failures);
+
+        return true;
+    }
+
     /// <summary>
     /// Moves a logical tab between two registered windows. The operation commits both collections
     /// before publishing collection events, so event-handler failures cannot leave a tab lost.
