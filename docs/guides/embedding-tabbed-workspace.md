@@ -17,6 +17,7 @@ Use a mutable `ObservableCollection<T>` and an item adapter to map application v
         ItemAdapter="{Binding TabItemAdapter}"
         SelectedItem="{Binding ActiveTab, Mode=TwoWay}"
         ActiveContentTemplate="{StaticResource WorkspaceContentTemplate}"
+        ItemTemplate="{StaticResource WorkspaceTabHeaderTemplate}"
         ConfirmUnsavedChangesAsync="{Binding ConfirmCloseAsync}" />
 </Window>
 ```
@@ -92,6 +93,8 @@ For simple hosts whose collection already contains `WorkspaceTab` objects, omit 
 - `Manager`: Core `TabManager`, the logical source of truth.
 - `SelectedItem` / `SelectedIndex`: two-way selection dependency properties.
 - `SelectedContent`: read-only dependency property containing the active tab's `State`.
+- `ItemTemplate` / `ItemTemplateSelector`: customizable content inside each built-in tab header.
+- `ItemContainerStyle`: style applied to each `TabHeader` container.
 - `ActiveContentTemplate` / `ActiveContentTemplateSelector`: presentation of the active state object.
 - `ConfirmUnsavedChangesAsync`: host callback for dirty-tab close confirmation.
 - `CloseTabAsync`: public asynchronous close entry point.
@@ -107,7 +110,6 @@ Tear-off is enabled only when the host supplies both a workspace window ID and t
 
 This remains an evolving public API before the first stable NuGet release:
 
-- Header `ItemTemplate` / selector and item-container customization are not implemented.
 - The active content template receives `WorkspaceTab.State`; a separate asynchronous `ContentKey` resolver and per-host view lifetime contract are not implemented.
 - The optional `TabbedWindow` façade and a full standalone MVVM consumer sample are not implemented.
 - Public API names may evolve before the first stable release.
