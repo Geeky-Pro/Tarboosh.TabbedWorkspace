@@ -48,11 +48,11 @@
 - [ ] Add regression tests for cancellation, reentrancy, and callback failures.
 
 ## Phase 5 — Persistence
-- [ ] Define versioned JSON layout schema and migrations.
-- [ ] Serialize logical windows, tabs, TabKeys, ordering, active selection, and window placement.
-- [ ] Restore logical state before asking WPF hosts to resolve views.
-- [ ] Add atomic writes, debounced autosave, corruption recovery, and missing-content handling.
-- [ ] Add round-trip and migration tests.
+- [x] Define and validate versioned JSON layout schema v1; schema migration support remains pending.
+- [x] Serialize logical windows, tabs, TabKeys, ordering, active selection, and optional window placement metadata.
+- [x] Restore logical state before WPF hosts resolve views; consumers can rehydrate state through a tab factory.
+- [x] Add atomic writes, backup recovery, and structured load failures.\n- [ ] Add debounced autosave and missing-content resolver placeholders.
+- [x] Add round-trip, schema validation, and backup recovery tests.\n- [ ] Add schema migration tests.
 
 ## Phase 6 — Hardening
 - [ ] Validate DPI scaling and mixed-DPI multi-monitor transitions.
