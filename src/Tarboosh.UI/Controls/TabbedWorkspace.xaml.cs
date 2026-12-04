@@ -29,6 +29,9 @@ public partial class TabbedWorkspace : UserControl
     public TabbedWorkspace()
     {
         InitializeComponent();
+        SetResourceReference(EmptyContentProperty, "Workspace.String.ContentEmpty");
+        SetResourceReference(LoadingContentProperty, "Workspace.String.ContentLoading");
+        SetResourceReference(ErrorContentProperty, "Workspace.String.ContentError");
         PART_TabStrip.ConfirmUnsavedChangesAsync = ConfirmUnsavedChangesAsync;
         Loaded += Control_Loaded;
         Unloaded += Control_Unloaded;
