@@ -1,6 +1,6 @@
 # TabbedWorkspace Consumer MVVM Sample
 
-A standalone WPF host that consumes the public `TabbedWorkspace` control through an application-owned MVVM collection.
+A standalone WPF host that consumes the public `TabbedWorkspace` control through an application-owned MVVM collection. It uses the browser-style `ChromelessWindow` frame, with tabs and window commands integrated into the caption row.
 
 ## Run
 
