@@ -7,13 +7,23 @@ namespace Tarboosh.TabbedWorkspace.Persistence;
 /// <summary>Stores layout-only JSON snapshots using same-directory temporary files and a backup copy.</summary>
 public sealed class WorkspaceLayoutFileStore
 {
-    public async Task SaveAsync(
+    public Task SaveAsync(
         string filePath,
         WorkspaceManager workspace,
         CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
         ArgumentNullException.ThrowIfNull(workspace);
+        var json = WorkspaceLayoutSerializer.Serialize(workspace);
+        return SaveJsonAsync(filePath, json, cancellationToken);
+    }
+
+    internal async Task SaveJsonAsync(
+        string filePath,
+        string json,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+        ArgumentNullException.ThrowIfNull(json);
         cancellationToken.ThrowIfCancellationRequested();
 
         var fullPath = Path.GetFullPath(filePath);
@@ -23,7 +33,6 @@ public sealed class WorkspaceLayoutFileStore
 
         var temporaryPath = $"{fullPath}.{Guid.NewGuid():N}.tmp";
         var backupPath = fullPath + ".bak";
-        var json = WorkspaceLayoutSerializer.Serialize(workspace);
 
         try
         {
