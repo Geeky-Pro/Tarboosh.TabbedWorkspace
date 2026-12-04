@@ -446,3 +446,17 @@ For each future implementation task, add date, changed files/features, decisions
 
 ### Validation
 - Windows CI run #302 passed Restore, Build, and Test for commit `3f3444a77151bdc5da7b41bbd6ace4c3bd2d091a`; see https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47264956660. The subsequent documentation-only commits were not part of this code-validation run.
+
+
+## 2026-12-04 — Design Tokens, Theme Modes, and Arabic/English Localization
+
+### Added
+- Published semantic `Workspace.*` resource tokens for surfaces, text, borders, accent/focus/semantic status colors, tab geometry, and header sizing.
+- Added `WorkspaceTheme.System`, `HighContrast`, and `Custom` support alongside Light/Dark. System mode honors High Contrast and otherwise selects a palette based on the system window color.
+- Added `ThemeManager.ApplyCustomTheme` to layer consumer token overrides over a built-in base theme.
+- Added `WorkspaceLanguage.English` and `Arabic` with independently switchable built-in strings through `LocalizationManager.ApplyLanguage`.
+- Updated tab headers, context menus, tab-strip commands, window commands, and default empty/loading/error content to use localized resources when supplied, retaining English fallbacks.
+- Added deterministic WPF integration tests for theme replacement, custom overrides, High Contrast resources, and language switching.
+
+### Validation
+- Windows CI run #338 passed Restore, Build, and Test for commit `d7d8ae74d12f4e1b8f8a9408ac0c3bb34ddf0491`. The final run is at https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47266626519.
