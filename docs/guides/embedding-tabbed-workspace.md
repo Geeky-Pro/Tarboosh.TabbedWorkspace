@@ -1,65 +1,115 @@
 # Embedding TabbedWorkspace
 
-The initial public WPF entry point is `TabbedWorkspace`, a control that can be placed inside an existing application `Window`. It does not impose a custom or chromeless window frame.
+The primary WPF entry point is `TabbedWorkspace`, an embeddable control for an existing application `Window`. It does not impose a custom or chromeless window frame.
 
-## Minimal XAML
+## Bind a consumer-owned collection
+
+Use a mutable `ObservableCollection<T>` and an item adapter to map application view models to Core `WorkspaceTab` descriptors.
 
 ```xml
 <Window
     ...
     xmlns:controls="clr-namespace:Tarboosh.UI.Controls;assembly=Tarboosh.UI">
     <controls:TabbedWorkspace
+        x:Name="Workspace"
         Manager="{Binding TabManager}"
+        ItemsSource="{Binding OpenTabs}"
+        ItemAdapter="{Binding TabItemAdapter}"
         SelectedItem="{Binding ActiveTab, Mode=TwoWay}"
-        ActiveContentTemplate="{StaticResource WorkspaceContentTemplate}" />
+        ActiveContentTemplate="{StaticResource WorkspaceContentTemplate}"
+        ConfirmUnsavedChangesAsync="{Binding ConfirmCloseAsync}" />
 </Window>
 ```
 
-## Supplying logical tabs
+`ItemsSource` must implement both mutable non-generic `IList` and `INotifyCollectionChanged`; `ObservableCollection<T>` is supported. The library keeps the consumer's collection instance and does not dispose it. It does update that collection when workspace UI actions close or reorder tabs, so the application and tab manager remain synchronized.
 
-The host creates a Core `TabManager` and adds `WorkspaceTab` descriptors. The descriptor's `State` is the data object supplied to the active content template.
+## Map application view models
+
+Implement `IWorkspaceTabItemAdapter`, or use `DelegateWorkspaceTabItemAdapter<TItem>` to avoid a custom adapter class:
 
 ```csharp
+using System.Collections.ObjectModel;
+using Tarboosh.TabbedWorkspace;
+using Tarboosh.TabbedWorkspace.Models;
+using Tarboosh.UI.Adapters;
+
 public sealed class ShellViewModel
 {
     public TabManager TabManager { get; } = new();
+    public ObservableCollection<ScreenTabItem> OpenTabs { get; } = [];
 
-    public ShellViewModel()
-    {
-        var dashboard = new DashboardViewModel();
-        TabManager.Add(new WorkspaceTab(
-            id: "dashboard-instance",
-            title: "Dashboard",
-            contentKey: "dashboard",
-            state: dashboard));
-    }
+    public IWorkspaceTabItemAdapter TabItemAdapter { get; } =
+        new DelegateWorkspaceTabItemAdapter<ScreenTabItem>(
+            item => new WorkspaceTab(
+                id: item.Id,
+                title: item.Title,
+                contentKey: item.ContentKey,
+                state: item),
+            tab => (ScreenTabItem)tab.State!,
+            (item, tab, propertyName) =>
+            {
+                if (propertyName == nameof(ScreenTabItem.Title))
+                    tab.Rename(item.Title);
+            });
 }
 ```
 
-The control exposes:
+The adapter contract is:
 
-- `Manager`: the existing Core `TabManager`; it remains the logical source of truth.
-- `SelectedItem` and `SelectedIndex`: two-way dependency properties synchronized with the active tab.
+- `CreateTab(item)`: create a logical tab descriptor for a consumer item. Tab IDs must be unique within the manager.
+- `GetItem(tab)`: return the stable consumer item represented by a logical tab. The item is commonly retained in `WorkspaceTab.State`.
+- `UpdateTab(item, tab, propertyName)`: optional callback invoked when the consumer item raises `INotifyPropertyChanged`; update tab metadata such as its title or other adapter-controlled fields.
+
+The adapter must not create or retain WPF visual objects. The active content template receives `WorkspaceTab.State`, so the host can present the original view model.
+
+## Collection synchronization rules
+
+The bridge synchronizes collection `Add`, `Remove`, `Move`, `Replace`, and `Reset` changes with the existing Core `TabManager`. Tab operations initiated through the manager or workspace UI are reflected back into the consumer collection.
+
+- The consumer owns the collection instance and may mutate it; the library never replaces or disposes it.
+- Items cannot be null. The adapter must produce unique tab IDs for distinct open tab instances.
+- Pinned items must precede unpinned items in the collection, matching Core ordering rules.
+- An external collection removal is rejected and the item restored if its tab is non-closable or has unsaved changes.
+- Use `CloseTabAsync` (or `TabManager.CloseAsync`) to run the asynchronous close guard before removing a dirty item.
+- Synchronization callback failures are reported through `ItemsSourceSynchronizationFailed`.
+
+Example host-initiated guarded close:
+
+```csharp
+var closed = await Workspace.CloseTabAsync(
+    tabId,
+    cancellationToken);
+```
+
+The `ConfirmUnsavedChangesAsync` callback is used by the embedded tab strip and by `CloseTabAsync`. A successful close removes the corresponding item from `OpenTabs`; a declined/cancelled close leaves both the manager and collection unchanged.
+
+## Imperative Core usage
+
+For simple hosts whose collection already contains `WorkspaceTab` objects, omit `ItemAdapter`; the default adapter maps each item to itself. You can also omit `ItemsSource` and populate `Manager` directly.
+
+## Selection and content
+
+- `Manager`: Core `TabManager`, the logical source of truth.
+- `SelectedItem` / `SelectedIndex`: two-way selection dependency properties.
 - `SelectedContent`: read-only dependency property containing the active tab's `State`.
-- `ActiveContentTemplate` and `ActiveContentTemplateSelector`: templates for the active tab's state object.
-- `WorkspaceWindowId` and `FloatingWindowManager`: optional integration with the existing floating-window coordinator.
-- `EnableTearOff` and `EnableWindowShortcuts`: interaction switches.
-- `NewTabRequested`, `TabActivated`, and `CloseFailed`: host notifications.
+- `ActiveContentTemplate` / `ActiveContentTemplateSelector`: presentation of the active state object.
+- `ConfirmUnsavedChangesAsync`: host callback for dirty-tab close confirmation.
+- `CloseTabAsync`: public asynchronous close entry point.
+- `ItemsSourceSynchronizationFailed`: reports collection/adapter synchronization failures.
 
-The control composes the existing `TabStrip`; it does not replace or duplicate Core tab lifecycle behavior. It also does not move WPF visuals between windows.
+The control composes the existing `TabStrip`; it does not duplicate Core lifecycle behavior. Cross-window transfer continues to move logical tab state only; the destination host resolves its own WPF view.
 
 ## Floating-window integration
 
-Tear-off is enabled only when the host supplies both a workspace window ID and the shared `FloatingWindowManager`. The manager must be shared by the participating WPF hosts. The destination host resolves/presents its own view.
+Tear-off is enabled only when the host supplies both a workspace window ID and the shared `FloatingWindowManager`. The manager must be shared by participating WPF hosts.
 
 ## Current prototype boundaries
 
-This is the first thin-slice API, not the final stable consumer contract:
+This remains an evolving public API before the first stable NuGet release:
 
-- Generic application `ItemsSource` adaptation and collection ownership rules are not implemented.
 - Header `ItemTemplate` / selector and item-container customization are not implemented.
-- The active content template receives `WorkspaceTab.State`; a separate async `ContentKey` resolver and view lifetime contract are not implemented.
-- The optional `TabbedWindow` façade and a full MVVM consumer sample are not implemented.
-- Public API names may evolve before the first stable NuGet release.
+- The active content template receives `WorkspaceTab.State`; a separate asynchronous `ContentKey` resolver and per-host view lifetime contract are not implemented.
+- The optional `TabbedWindow` façade and a full standalone MVVM consumer sample are not implemented.
+- Public API names may evolve before the first stable release.
 
 See [the public API specification](../specifications/product-requirements-and-public-api.md) and [ADR-0004](../architecture/decisions/0004-public-api-composition-and-mvvm.md).
