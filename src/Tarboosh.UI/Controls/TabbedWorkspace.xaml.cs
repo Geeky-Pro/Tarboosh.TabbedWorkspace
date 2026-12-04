@@ -69,24 +69,24 @@ public partial class TabbedWorkspace : UserControl
                 OnSelectedIndexChanged));
 
     /// <summary>Template used to present the active tab's State object.</summary>
-    public DataTemplate? ContentTemplate
+    public DataTemplate? ActiveContentTemplate
     {
-        get => (DataTemplate?)GetValue(ContentTemplateProperty);
-        set => SetValue(ContentTemplateProperty, value);
+        get => (DataTemplate?)GetValue(ActiveActiveContentTemplateProperty);
+        set => SetValue(ActiveActiveContentTemplateProperty, value);
     }
 
-    public static readonly DependencyProperty ContentTemplateProperty =
-        DependencyProperty.Register(nameof(ContentTemplate), typeof(DataTemplate), typeof(TabbedWorkspace));
+    public static readonly DependencyProperty ActiveActiveContentTemplateProperty =
+        DependencyProperty.Register(nameof(ActiveContentTemplate), typeof(DataTemplate), typeof(TabbedWorkspace));
 
     /// <summary>Selector used to choose a template for the active tab's State object.</summary>
-    public DataTemplateSelector? ContentTemplateSelector
+    public DataTemplateSelector? ActiveActiveContentTemplateSelector
     {
-        get => (DataTemplateSelector?)GetValue(ContentTemplateSelectorProperty);
-        set => SetValue(ContentTemplateSelectorProperty, value);
+        get => (DataTemplateSelector?)GetValue(ActiveActiveActiveContentTemplateSelectorProperty);
+        set => SetValue(ActiveActiveActiveContentTemplateSelectorProperty, value);
     }
 
-    public static readonly DependencyProperty ContentTemplateSelectorProperty =
-        DependencyProperty.Register(nameof(ContentTemplateSelector), typeof(DataTemplateSelector), typeof(TabbedWorkspace));
+    public static readonly DependencyProperty ActiveActiveActiveContentTemplateSelectorProperty =
+        DependencyProperty.Register(nameof(ActiveActiveContentTemplateSelector), typeof(DataTemplateSelector), typeof(TabbedWorkspace));
 
     public string? WorkspaceWindowId
     {
@@ -124,7 +124,7 @@ public partial class TabbedWorkspace : UserControl
     public static readonly DependencyProperty EnableWindowShortcutsProperty =
         DependencyProperty.Register(nameof(EnableWindowShortcuts), typeof(bool), typeof(TabbedWorkspace), new PropertyMetadata(true));
 
-    /// <summary>The data presented by the active tab's ContentTemplate. Defaults to WorkspaceTab.State.</summary>
+    /// <summary>The data presented by the active tab's ActiveContentTemplate. Defaults to WorkspaceTab.State.</summary>
     public object? SelectedContent => SelectedItem?.State;
 
     public event EventHandler? NewTabRequested;
