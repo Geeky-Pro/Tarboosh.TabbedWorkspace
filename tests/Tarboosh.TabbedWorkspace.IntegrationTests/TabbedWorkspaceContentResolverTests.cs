@@ -128,6 +128,102 @@ public sealed class TabbedWorkspaceContentResolverTests
         });
     }
 
+    [Fact]
+    public void Resolver_ClosesTabDuringLoadAndDisposesLateHostOwnedResult()
+    {
+        RunOnStaThread(() =>
+        {
+            var manager = new TabManager();
+            var tab = new WorkspaceTab("closing", "Closing", "screen.closing");
+            manager.Add(tab);
+            var pending = new TaskCompletionSource<WorkspaceContentResolution>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            var resolver = new DelegateResolver((_, _) =>
+                new ValueTask<WorkspaceContentResolution>(pending.Task));
+            var workspace = new TabbedWorkspaceControl
+            {
+                ContentResolver = resolver,
+                EmptyContent = "Workspace empty",
+                Manager = manager
+            };
+
+            Assert.Equal("Loading…", workspace.SelectedContent);
+            Assert.True(manager.CloseAsync(tab.Id).AsTask().GetAwaiter().GetResult());
+            Assert.Equal("Workspace empty", workspace.SelectedContent);
+
+            var lateContent = new DisposableContent("late-after-close");
+            pending.SetResult(new WorkspaceContentResolution(lateContent, WorkspaceContentOwnership.Host));
+            DrainDispatcher();
+
+            Assert.True(lateContent.IsDisposed);
+            Assert.Equal("Workspace empty", workspace.SelectedContent);
+        });
+    }
+
+    [Fact]
+    public void Resolver_TransferDuringLoadDisposesSourceResultAndResolvesInDestinationHost()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspaceManager = new WorkspaceManager();
+            var sourceWindow = workspaceManager.CreateWindow("source");
+            var destinationWindow = workspaceManager.CreateWindow("destination", activate: false);
+            var tab = new WorkspaceTab("moving", "Moving", "screen.moving");
+            sourceWindow.TabManager.Add(tab);
+
+            var pending = new TaskCompletionSource<WorkspaceContentResolution>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            var source = new TabbedWorkspaceControl
+            {
+                ContentResolver = new DelegateResolver((_, _) =>
+                    new ValueTask<WorkspaceContentResolution>(pending.Task)),
+                Manager = sourceWindow.TabManager
+            };
+            var destinationContent = new DisposableContent("destination-view");
+            var destination = new TabbedWorkspaceControl
+            {
+                ContentResolver = new DelegateResolver((_, _) =>
+                    ValueTask.FromResult(new WorkspaceContentResolution(destinationContent))),
+                Manager = destinationWindow.TabManager
+            };
+
+            Assert.Equal("Loading…", source.SelectedContent);
+            Assert.True(workspaceManager.TransferTab("source", "destination", tab.Id));
+            Assert.Same(destinationContent, destination.SelectedContent);
+            Assert.Equal("No tab selected.", source.SelectedContent);
+
+            var staleSourceContent = new DisposableContent("stale-source-view");
+            pending.SetResult(new WorkspaceContentResolution(
+                staleSourceContent, WorkspaceContentOwnership.Host));
+            DrainDispatcher();
+
+            Assert.True(staleSourceContent.IsDisposed);
+            Assert.Same(destinationContent, destination.SelectedContent);
+        });
+    }
+
+    [Fact]
+    public void EmptyContent_UsesDedicatedTemplateStateAndUpdatesAtRuntime()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspace = new TabbedWorkspaceControl { EmptyContent = "Nothing open" };
+            Assert.Equal("Nothing open", workspace.SelectedContent);
+
+            workspace.EmptyContent = "Open a tab to begin";
+            Assert.Equal("Open a tab to begin", workspace.SelectedContent);
+
+            var manager = new TabManager();
+            var tab = new WorkspaceTab("home", "Home", "screen.home");
+            manager.Add(tab);
+            workspace.Manager = manager;
+            Assert.Same(tab.State, workspace.SelectedContent);
+
+            Assert.True(manager.CloseAsync(tab.Id).AsTask().GetAwaiter().GetResult());
+            Assert.Equal("Open a tab to begin", workspace.SelectedContent);
+        });
+    }
+
     private sealed class DelegateResolver(
         Func<WorkspaceContentRequest, CancellationToken, ValueTask<WorkspaceContentResolution>> resolve)
         : IWorkspaceContentResolver
