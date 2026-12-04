@@ -3,7 +3,7 @@
 Last reviewed against repository changes: 2026-12-04
 
 ## Overall status
-Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The embeddable TabbedWorkspace control now composes the existing TabStrip and exposes manager/selection/content-template properties plus a consumer-owned ItemsSource adapter prototype. The owner manually validated the latest live-drag experience. Header templates/selectors, content lifetime contracts, workspace persistence, hardening, and NuGet release automation remain outstanding.
+Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The embeddable TabbedWorkspace control now composes the existing TabStrip and exposes manager/selection/content-template properties plus a consumer-owned ItemsSource adapter prototype. The owner manually validated the latest live-drag experience. Header templates/selectors and a standalone consumer-style MVVM sample are implemented. Async content lifetime contracts, workspace persistence, hardening, and NuGet release automation remain outstanding.
 
 ## Verified implementation
 - Core targets `net10.0` and remains independent of WPF visual types.
@@ -18,7 +18,10 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Dirty or non-closable tabs cannot be removed by an external collection change; the item is restored and `ItemsSourceSynchronizationFailed` is raised. Hosts can use `CloseTabAsync` and `ConfirmUnsavedChangesAsync` to execute guarded closes.
 - Optional adapter `UpdateTab` callbacks receive consumer `INotifyPropertyChanged` changes; handlers are detached when tabs are removed or the bridge is rebuilt.
 - `TabbedWorkspace` exposes `ItemTemplate`, `ItemTemplateSelector`, and `ItemContainerStyle`; these flow through `TabStrip` to the built-in `TabHeader`, preserving its activation, close, context-menu, and drag behavior.
-- Embedding guide now documents adapter setup, collection ownership, synchronization semantics, and close behavior.
+- Embedding guide now documents adapter setup, collection ownership, synchronization semantics, close behavior, and the runnable consumer sample.
+- Added `samples/TabbedWorkspace.ConsumerSample`, a standalone WPF application that consumes the public `TabbedWorkspace` control using an application-owned `ObservableCollection<DocumentTabViewModel>` and `DelegateWorkspaceTabItemAdapter<TItem>`.
+- The consumer sample demonstrates two-way logical tab selection, custom header/content templates, adapter-driven title/dirty-state updates, collection additions, and host-provided dirty-close confirmation. It uses project references until NuGet packages are available and does not depend on `TabStrip` internals.
+- Added the consumer sample project to the solution and documented its run instructions in the repository README and embedding guide.
 - Initial embeddable `TabbedWorkspace` UserControl composes `TabStrip` and exposes `Manager`, two-way `SelectedItem`/`SelectedIndex`, read-only `SelectedContent`, `ActiveContentTemplate`/`ActiveContentTemplateSelector`, and floating/shortcut options.
 - Selection synchronization tracks both active-tab changes and tab-order changes; the content presenter receives the active tab's `State` object.
 - Embedding usage is documented in `docs/guides/embedding-tabbed-workspace.md`.
@@ -55,6 +58,6 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Windows CI run #47250565427 passed Restore, Build, and Test for commit `6b220e5464034226558fd06276973418b85f85e0`: 40 Core unit tests and 27 WPF integration tests passed; build reported 0 warnings and 0 errors. This run includes the full TabbedWorkspace → TabStrip → TabHeader template/selector/style forwarding and serialized WPF test execution.
 
 ## Next implementation action
-1. Build a standalone consumer-style MVVM sample that exercises application view models through `ItemsSource` and header templates.
+1. Validate the consumer sample with Windows CI and address any compile/runtime issues.
 2. Define the async content resolver and per-host view lifetime contract.
 3. Continue refining the public API with tests before freezing NuGet compatibility.
