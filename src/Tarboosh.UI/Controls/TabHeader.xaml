@@ -2,7 +2,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:models="clr-namespace:Tarboosh.TabbedWorkspace.Models;assembly=Tarboosh.TabbedWorkspace"
-    MinWidth="110" MaxWidth="230" Background="Transparent" AllowDrop="True"
+    MinWidth="{DynamicResource Workspace.TabHeaderMinWidth}" MaxWidth="{DynamicResource Workspace.TabHeaderMaxWidth}" Background="Transparent" AllowDrop="True"
     PreviewMouseLeftButtonDown="TabHeader_PreviewMouseLeftButtonDown"
     PreviewMouseLeftButtonUp="TabHeader_PreviewMouseLeftButtonUp"
     PreviewMouseMove="TabHeader_PreviewMouseMove"
@@ -15,7 +15,7 @@
                 Foreground="{DynamicResource Workspace.Foreground}" VerticalAlignment="Center"/>
         </DataTemplate>
     </UserControl.Resources>
-    <Border x:Name="HeaderBorder" Margin="0,0,4,7" CornerRadius="8,8,0,0"
+    <Border x:Name="HeaderBorder" Margin="{DynamicResource Workspace.TabHeaderMargin}" CornerRadius="{DynamicResource Workspace.TabCornerRadius}"
             BorderThickness="1,1,1,0">
         <Border.Style>
             <Style TargetType="Border">
@@ -49,9 +49,9 @@
                 </Button>
                 <Button x:Name="CloseButton" Click="Close_Click" Width="25" Height="25" Margin="0,0,5,0" Padding="0"
                         Content="×" FontSize="16" Foreground="{DynamicResource Workspace.Muted}"
-                        Background="Transparent" BorderThickness="0" ToolTip="Close tab"
+                        Background="Transparent" BorderThickness="0" ToolTip="{DynamicResource Workspace.String.TabClose}"
                         IsEnabled="{Binding Tab.CanClose, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                        AutomationProperties.Name="Close tab"/>
+                        AutomationProperties.Name="{DynamicResource Workspace.String.TabClose}"/>
             </StackPanel>
             <Border Width="3" Margin="0,0,0,7" Background="{DynamicResource Workspace.Accent}"
                     VerticalAlignment="Stretch" IsHitTestVisible="False">
