@@ -35,6 +35,17 @@ public partial class TabbedWorkspace : UserControl
         SetCurrentValue(ManagerProperty, new TabManager());
     }
 
+    /// <summary>Shows standard window commands in the tab caption row when hosted by a ChromelessWindow.</summary>
+    public bool ShowWindowChromeControls
+    {
+        get => (bool)GetValue(ShowWindowChromeControlsProperty);
+        set => SetValue(ShowWindowChromeControlsProperty, value);
+    }
+
+    public static readonly DependencyProperty ShowWindowChromeControlsProperty =
+        DependencyProperty.Register(nameof(ShowWindowChromeControls), typeof(bool), typeof(TabbedWorkspace),
+            new PropertyMetadata(false));
+
     /// <summary>Logical tab manager. The supplied manager remains the source of truth for tab state.</summary>
     public TabManager Manager
     {
