@@ -48,7 +48,9 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - The WPF async content resolver now has regression coverage for close-during-load and cross-window transfer-during-load; late host-owned results are expected to be disposed without replacing destination content. Further hardening remains for dispatcher failure boundaries, async disposal ordering, and cache/lifetime edge cases.
 - Windows CI run #47264956660 passed Restore, Build, and Test for commit `3f3444a77151bdc5da7b41bbd6ace4c3bd2d091a`, covering resolver close/transfer race tests and the empty-content API.
 - `TabbedWorkspace` exposes separate `EmptyContent` and `EmptyContentTemplate` presentation settings, distinct from active, loading, and error states; default empty text is “No tab selected.”
-- Close protection exists per tab; atomic workspace-wide close orchestration does not.
+- Core exposes `WorkspaceManager.OpenTab` with `TabKey`-based `AllowMultiple`, `ActivateExisting`, and `RejectDuplicate` policies; direct `TabManager.Add` remains local by design.
+- Active-tab removal is configurable (`Next`, `Previous`, `First`, `MostRecentlyUsed`, `None`).
+- Atomic two-phase close is implemented for `TabManager.CloseAllAsync`, `WorkspaceManager.CloseWindowAsync`, and `WorkspaceManager.CloseAllWindowsAsync`; guards run before mutation and snapshots are revalidated before commit.
 - Themes currently expose Light/Dark dictionaries; stable public token/customization contract and localization are incomplete.
 - Versioned JSON workspace layout serialization/restoration is not implemented.
 - NuGet package metadata, pack validation, and release workflows are not implemented.
@@ -80,3 +82,5 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Follow-up CI initially caught a C# namespace/type ambiguity in the floating-host sample constructor; the type is now explicitly qualified as `Tarboosh.UI.Controls.TabbedWorkspace`. A new Windows CI run for the corrected source commit is in progress; the earlier failed run is not treated as validation evidence.
 
 - Windows CI run #47266626519 (run #338) passed Restore, Build, and Test for commit `d7d8ae74d12f4e1b8f8a9408ac0c3bb34ddf0491`, including theme/localization tests.
+
+- Windows CI run #47267329516 (run #352) passed Restore, Build, and Test: 53 Core tests and 38 WPF integration tests, 0 build warnings/errors, for commit `e0e7b6123d4be5a144a1bf72b4f9fc89226b5e9e`.
