@@ -44,7 +44,7 @@ This is a focused tabbed workspace—not a general-purpose IDE docking framework
 - `src/Tarboosh.TabbedWorkspace`: framework-independent logical state, identity, lifecycle, close orchestration, and persistence contracts. Target: `net10.0`.
 - `src/Tarboosh.UI`: WPF controls, templates, styles, themes, host adapters, content presentation, and floating-window behavior. Target: `net10.0-windows`.
 - `src/Tarboosh.TabbedWorkspace.Demo`: WPF engine/floating-window reference host.
-- `samples/TabbedWorkspace.ConsumerSample`: standalone consumer-style MVVM WPF host; currently project-referenced until NuGet packaging is ready.
+- `samples/TabbedWorkspace.ConsumerSample`: standalone consumer-style MVVM WPF host; currently project-referenced until preview packages are published to a feed and package-reference validation is completed.
 - `tests/Tarboosh.TabbedWorkspace.Tests`: Core unit tests.
 - `tests/Tarboosh.TabbedWorkspace.IntegrationTests`: WPF integration tests.
 - `docs/`: product requirements, public API specification, architecture, ADRs, and roadmap.
