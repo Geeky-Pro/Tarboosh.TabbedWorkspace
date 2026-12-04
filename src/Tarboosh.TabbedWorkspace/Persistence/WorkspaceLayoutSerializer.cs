@@ -119,7 +119,6 @@ public static class WorkspaceLayoutSerializer
                 throw new InvalidDataException($"Workspace window '{window.Id}' has no tab collection.");
 
             ValidatePlacement(window.Placement);
-            var tabKeys = new HashSet<string>(StringComparer.Ordinal);
             var foundUnpinned = false;
             foreach (var tab in window.Tabs)
             {
@@ -138,7 +137,6 @@ public static class WorkspaceLayoutSerializer
                 if (!tab.IsPinned)
                     foundUnpinned = true;
 
-                tabKeys.Add(tab.TabKey);
             }
 
             if (window.ActiveTabId is not null &&
