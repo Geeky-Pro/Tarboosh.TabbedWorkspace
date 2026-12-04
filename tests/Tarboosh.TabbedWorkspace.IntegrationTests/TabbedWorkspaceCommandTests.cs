@@ -18,7 +18,7 @@ public sealed class TabbedWorkspaceCommandTests
     {
         RunOnStaThread(() =>
         {
-            var control = new TabbedWorkspace();
+            var control = new Tarboosh.UI.Controls.TabbedWorkspace();
             var manager = control.Manager;
             var command = new RecordingCommand();
             control.NewTabCommand = command;
@@ -77,7 +77,7 @@ public sealed class TabbedWorkspaceCommandTests
             var dirty = new WorkspaceTab("dirty", "Dirty", "screen.dirty") { HasUnsavedChanges = true };
             manager.Add(clean);
             manager.Add(dirty, activate: false);
-            var control = new TabbedWorkspace { Manager = manager };
+            var control = new Tarboosh.UI.Controls.TabbedWorkspace { Manager = manager };
             control.ConfirmUnsavedChangesAsync = (_, _) => ValueTask.FromResult(false);
 
             var closed = control.CloseAllTabsAsync().AsTask().GetAwaiter().GetResult();
