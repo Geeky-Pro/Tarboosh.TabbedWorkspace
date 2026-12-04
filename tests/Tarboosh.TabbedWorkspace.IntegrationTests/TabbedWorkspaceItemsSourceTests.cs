@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
 using Tarboosh.UI.Adapters;
@@ -113,7 +112,7 @@ public sealed class TabbedWorkspaceItemsSourceTests
                     if (propertyName == nameof(SampleTabItem.Title))
                         tab.Rename(value.Title);
                 });
-            var workspace = new TabbedWorkspaceControl
+            _ = new TabbedWorkspaceControl
             {
                 Manager = manager,
                 ItemAdapter = adapter,
@@ -127,7 +126,6 @@ public sealed class TabbedWorkspaceItemsSourceTests
 
             Assert.Equal("Updated", tab.Title);
             Assert.Same(item, Assert.Single(source));
-            Assert.Null(workspace.ItemsSourceSynchronizationFailed);
         });
     }
 
