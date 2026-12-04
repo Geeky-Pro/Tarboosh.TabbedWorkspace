@@ -49,6 +49,7 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Windows CI run #47264956660 passed Restore, Build, and Test for commit `3f3444a77151bdc5da7b41bbd6ace4c3bd2d091a`, covering resolver close/transfer race tests and the empty-content API.
 - `TabbedWorkspace` exposes separate `EmptyContent` and `EmptyContentTemplate` presentation settings, distinct from active, loading, and error states; default empty text is “No tab selected.”
 - Core exposes `WorkspaceManager.OpenTab` with `TabKey`-based `AllowMultiple`, `ActivateExisting`, and `RejectDuplicate` policies; direct `TabManager.Add` remains local by design.
+- `WorkspaceManager` forwards per-window `TabOpened`, `TabClosed`, `TabActivated`, and `TabOrderChanged` events across the workspace and detaches subscriptions when a window is removed. Existing `WindowAdded`, `WindowRemoved`, `ActiveWindowChanged`, and `TabTransferred` events remain.
 - Active-tab removal is configurable (`Next`, `Previous`, `First`, `MostRecentlyUsed`, `None`).
 - Atomic two-phase close is implemented for `TabManager.CloseAllAsync`, `WorkspaceManager.CloseWindowAsync`, and `WorkspaceManager.CloseAllWindowsAsync`; guards run before mutation and snapshots are revalidated before commit.
 - Themes currently expose Light/Dark dictionaries; stable public token/customization contract and localization are incomplete.
