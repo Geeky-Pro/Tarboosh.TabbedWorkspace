@@ -70,11 +70,11 @@ public sealed class TabbedWorkspaceContentResolverTests
             var workspace = new TabbedWorkspaceControl
             {
                 ErrorContent = "Custom error",
-                ContentResolver = resolver,
-                Manager = manager
+                ContentResolver = resolver
             };
             WorkspaceContentResolutionFailedEventArgs? reported = null;
             workspace.ContentResolutionFailed += (_, args) => reported = args;
+            workspace.Manager = manager;
 
             Assert.Equal("Custom error", workspace.SelectedContent);
             Assert.NotNull(reported);
