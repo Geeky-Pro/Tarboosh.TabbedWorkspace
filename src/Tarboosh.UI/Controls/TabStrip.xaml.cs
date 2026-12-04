@@ -6,11 +6,14 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
 using Tarboosh.UI;
+using Tarboosh.UI.Automation;
 
 namespace Tarboosh.UI.Controls;
 
@@ -24,14 +27,54 @@ public partial class TabStrip : UserControl
     private TabHeader? _dragPreviewHeader;
     private bool _endingDrag;
 
+    protected override AutomationPeer OnCreateAutomationPeer() =>
+        new TabStripAutomationPeer(this);
+
     public TabStrip()
     {
         InitializeComponent();
+        if (TryFindResource("Workspace.String.TabAll") is not null)
+        {
+            OverflowButton.SetResourceReference(ToolTipProperty, "Workspace.String.TabAll");
+            OverflowButton.SetResourceReference(AutomationProperties.NameProperty, "Workspace.String.TabAll");
+        }
+        if (TryFindResource("Workspace.String.TabNew") is not null)
+        {
+            NewTabButton.SetResourceReference(ToolTipProperty, "Workspace.String.TabNew");
+            NewTabButton.SetResourceReference(AutomationProperties.NameProperty, "Workspace.String.TabNew");
+        }
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
     }
 
     public ObservableCollection<WorkspaceTab> Tabs => _tabs;
+
+    public DataTemplate? ItemTemplate
+    {
+        get => (DataTemplate?)GetValue(ItemTemplateProperty);
+        set => SetValue(ItemTemplateProperty, value);
+    }
+
+    public static readonly DependencyProperty ItemTemplateProperty =
+        DependencyProperty.Register(nameof(ItemTemplate), typeof(DataTemplate), typeof(TabStrip));
+
+    public DataTemplateSelector? ItemTemplateSelector
+    {
+        get => (DataTemplateSelector?)GetValue(ItemTemplateSelectorProperty);
+        set => SetValue(ItemTemplateSelectorProperty, value);
+    }
+
+    public static readonly DependencyProperty ItemTemplateSelectorProperty =
+        DependencyProperty.Register(nameof(ItemTemplateSelector), typeof(DataTemplateSelector), typeof(TabStrip));
+
+    public Style? ItemContainerStyle
+    {
+        get => (Style?)GetValue(ItemContainerStyleProperty);
+        set => SetValue(ItemContainerStyleProperty, value);
+    }
+
+    public static readonly DependencyProperty ItemContainerStyleProperty =
+        DependencyProperty.Register(nameof(ItemContainerStyle), typeof(Style), typeof(TabStrip));
 
     public TabManager? Manager
     {
@@ -42,6 +85,39 @@ public partial class TabStrip : UserControl
     public static readonly DependencyProperty ManagerProperty =
         DependencyProperty.Register(nameof(Manager), typeof(TabManager), typeof(TabStrip),
             new PropertyMetadata(null, OnManagerChanged));
+
+    /// <summary>Optional consumer command executed when the new-tab button or Ctrl+T is used; parameter is the TabManager.</summary>
+    public ICommand? NewTabCommand
+    {
+        get => (ICommand?)GetValue(NewTabCommandProperty);
+        set => SetValue(NewTabCommandProperty, value);
+    }
+
+    public static readonly DependencyProperty NewTabCommandProperty =
+        DependencyProperty.Register(nameof(NewTabCommand), typeof(ICommand), typeof(TabStrip),
+            new PropertyMetadata(null, OnNewTabCommandChanged));
+
+    /// <summary>Optional command for reopening a recently closed tab; parameter is the TabManager.</summary>
+    public ICommand? ReopenLastClosedCommand
+    {
+        get => (ICommand?)GetValue(ReopenLastClosedCommandProperty);
+        set => SetValue(ReopenLastClosedCommandProperty, value);
+    }
+
+    public static readonly DependencyProperty ReopenLastClosedCommandProperty =
+        DependencyProperty.Register(nameof(ReopenLastClosedCommand), typeof(ICommand), typeof(TabStrip),
+            new PropertyMetadata(null, OnReopenLastClosedCommandChanged));
+
+    /// <summary>Optional command for closing all tabs through the host's chosen workflow; parameter is the TabManager.</summary>
+    public ICommand? CloseAllTabsCommand
+    {
+        get => (ICommand?)GetValue(CloseAllTabsCommandProperty);
+        set => SetValue(CloseAllTabsCommandProperty, value);
+    }
+
+    public static readonly DependencyProperty CloseAllTabsCommandProperty =
+        DependencyProperty.Register(nameof(CloseAllTabsCommand), typeof(ICommand), typeof(TabStrip),
+            new PropertyMetadata(null, OnCloseAllTabsCommandChanged));
 
     /// <summary>Logical workspace window represented by this tab strip.</summary>
     public string? WorkspaceWindowId
@@ -102,7 +178,10 @@ public partial class TabStrip : UserControl
 
         control._tabs.Clear();
         if (e.NewValue is not TabManager manager)
+        {
+            control.UpdateCommandStates();
             return;
+        }
 
         foreach (var tab in manager.Tabs)
             control._tabs.Add(tab);
@@ -110,6 +189,7 @@ public partial class TabStrip : UserControl
         manager.TabAdded += control.OnTabAdded;
         manager.TabRemoved += control.OnTabRemoved;
         manager.TabOrderChanged += control.OnTabOrderChanged;
+        control.UpdateCommandStates();
     }
 
     private static void OnEnableWindowShortcutsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -121,12 +201,18 @@ public partial class TabStrip : UserControl
             control.DetachFromHostWindow();
     }
 
-    private void OnLoaded(object sender, RoutedEventArgs e) => AttachToHostWindow();
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        AttachToHostWindow();
+        AttachCommandEvents();
+        UpdateCommandStates();
+    }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
         FinishDrag(commit: false);
         DetachFromHostWindow();
+        DetachCommandEvents();
     }
 
     private void AttachToHostWindow()
@@ -209,14 +295,24 @@ public partial class TabStrip : UserControl
         var menu = new ContextMenu();
         var reopenItem = new MenuItem
         {
-            Header = "Reopen closed tab",
-            IsEnabled = Manager.RecentlyClosedTabs.Count > 0
+            Header = TryFindResource("Workspace.String.TabReopenLastClosed") as string ?? "Reopen closed tab",
+            IsEnabled = ReopenLastClosedCommand?.CanExecute(Manager) ?? (Manager.RecentlyClosedTabs.Count > 0)
         };
         reopenItem.Click += ReopenLastClosed_Click;
         menu.Items.Add(reopenItem);
 
         if (Manager.Tabs.Count > 0)
+        {
             menu.Items.Add(new Separator());
+            var closeAllItem = new MenuItem
+            {
+                Header = TryFindResource("Workspace.String.TabCloseAll") as string ?? "Close all tabs",
+                IsEnabled = CloseAllTabsCommand?.CanExecute(Manager) ?? true
+            };
+            closeAllItem.Click += CloseAllTabs_Click;
+            menu.Items.Add(closeAllItem);
+            menu.Items.Add(new Separator());
+        }
 
         foreach (var tab in Manager.Tabs)
         {
@@ -278,11 +374,11 @@ public partial class TabStrip : UserControl
         else if (e.Key == Key.T && (Keyboard.Modifiers & ModifierKeys.Shift) != 0)
         {
             e.Handled = true;
-            ReopenLastClosed();
+            ReopenLastClosed_Click(this, new RoutedEventArgs());
         }
         else if (e.Key == Key.T)
         {
-            NewTabRequested?.Invoke(this, EventArgs.Empty);
+            ExecuteNewTabCommand();
             e.Handled = true;
         }
         else if (TryGetDigitIndex(e.Key, out var digitIndex))
@@ -781,7 +877,17 @@ public partial class TabStrip : UserControl
         }
     }
 
-    private void ReopenLastClosed_Click(object sender, RoutedEventArgs e) => ReopenLastClosed();
+    private void ReopenLastClosed_Click(object sender, RoutedEventArgs e)
+    {
+        if (ReopenLastClosedCommand is { } command)
+        {
+            if (command.CanExecute(Manager))
+                command.Execute(Manager);
+            return;
+        }
+
+        ReopenLastClosed();
+    }
 
     private void ReopenLastClosed()
     {
@@ -789,6 +895,30 @@ public partial class TabStrip : UserControl
         if (reopened is not null)
             TabActivated?.Invoke(this, reopened);
     }
+
+    private async void CloseAllTabs_Click(object sender, RoutedEventArgs e)
+    {
+        if (CloseAllTabsCommand is { } command)
+        {
+            if (command.CanExecute(Manager))
+                command.Execute(Manager);
+            return;
+        }
+
+        try
+        {
+            await CloseAllTabsAsync();
+        }
+        catch (Exception exception)
+        {
+            CloseFailed?.Invoke(this, exception);
+        }
+    }
+
+    public ValueTask<bool> CloseAllTabsAsync(CancellationToken cancellationToken = default) =>
+        Manager is null
+            ? ValueTask.FromResult(false)
+            : Manager.CloseAllAsync(ConfirmUnsavedChangesAsync, cancellationToken);
 
     private void TabStrip_MouseWheel(object sender, MouseWheelEventArgs e)
     {
@@ -820,5 +950,69 @@ public partial class TabStrip : UserControl
             TabActivated?.Invoke(this, tab);
     }
 
-    private void NewTab_Click(object sender, RoutedEventArgs e) => NewTabRequested?.Invoke(this, EventArgs.Empty);
+    private static void OnNewTabCommandChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
+        ((TabStrip)d).ReplaceCommand(e.OldValue as ICommand, e.NewValue as ICommand);
+
+    private static void OnReopenLastClosedCommandChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
+        ((TabStrip)d).ReplaceCommand(e.OldValue as ICommand, e.NewValue as ICommand);
+
+    private static void OnCloseAllTabsCommandChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
+        ((TabStrip)d).ReplaceCommand(e.OldValue as ICommand, e.NewValue as ICommand);
+
+    private void ReplaceCommand(ICommand? oldCommand, ICommand? newCommand)
+    {
+        if (IsLoaded)
+        {
+            if (oldCommand is not null)
+                oldCommand.CanExecuteChanged -= OnCommandCanExecuteChanged;
+            if (newCommand is not null)
+                newCommand.CanExecuteChanged += OnCommandCanExecuteChanged;
+        }
+        UpdateCommandStates();
+    }
+
+    private void AttachCommandEvents()
+    {
+        if (NewTabCommand is not null)
+            NewTabCommand.CanExecuteChanged += OnCommandCanExecuteChanged;
+        if (ReopenLastClosedCommand is not null)
+            ReopenLastClosedCommand.CanExecuteChanged += OnCommandCanExecuteChanged;
+        if (CloseAllTabsCommand is not null)
+            CloseAllTabsCommand.CanExecuteChanged += OnCommandCanExecuteChanged;
+    }
+
+    private void DetachCommandEvents()
+    {
+        if (NewTabCommand is not null)
+            NewTabCommand.CanExecuteChanged -= OnCommandCanExecuteChanged;
+        if (ReopenLastClosedCommand is not null)
+            ReopenLastClosedCommand.CanExecuteChanged -= OnCommandCanExecuteChanged;
+        if (CloseAllTabsCommand is not null)
+            CloseAllTabsCommand.CanExecuteChanged -= OnCommandCanExecuteChanged;
+    }
+
+    private void OnCommandCanExecuteChanged(object? sender, EventArgs e)
+    {
+        if (Dispatcher.CheckAccess())
+            UpdateCommandStates();
+        else
+            Dispatcher.BeginInvoke(new Action(UpdateCommandStates));
+    }
+
+    private void UpdateCommandStates() =>
+        NewTabButton.IsEnabled = NewTabCommand?.CanExecute(Manager) ?? true;
+
+    private void NewTab_Click(object sender, RoutedEventArgs e) => ExecuteNewTabCommand();
+
+    private void ExecuteNewTabCommand()
+    {
+        if (NewTabCommand is { } command)
+        {
+            if (command.CanExecute(Manager))
+                command.Execute(Manager);
+            return;
+        }
+
+        NewTabRequested?.Invoke(this, EventArgs.Empty);
+    }
 }

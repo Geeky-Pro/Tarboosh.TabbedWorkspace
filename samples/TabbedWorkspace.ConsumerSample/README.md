@@ -1,0 +1,24 @@
+# TabbedWorkspace Consumer MVVM Sample
+
+A standalone WPF host that consumes the public `TabbedWorkspace` control through an application-owned MVVM collection. It uses the browser-style `ChromelessWindow` frame, with tabs and window commands integrated into the caption row.
+
+## Run
+
+```powershell
+dotnet run --project samples/TabbedWorkspace.ConsumerSample/TabbedWorkspace.ConsumerSample.csproj
+```
+
+## Demonstrated contracts
+
+- Application-owned `ObservableCollection<DocumentTabViewModel>`.
+- `DelegateWorkspaceTabItemAdapter<TItem>` mapping without library base-class inheritance.
+- Two-way selection binding to the logical `WorkspaceTab`.
+- Custom tab-header and active-content `DataTemplate` instances.
+- Adapter-driven title and dirty-state updates.
+- Consumer-triggered additions and asynchronous close confirmation for modified tabs.
+- Shared `WorkspaceManager` and `FloatingWindowManager` composition.
+- Browser-style live tab dragging: reorder within the primary strip, tear off into a floating chromeless window, and drag/reattach or merge tabs between participating windows.
+
+The sample uses project references because NuGet packages are not published yet. The primary host consumes the public `TabbedWorkspace` control and does not use `TabStrip` internals. Floating hosts are also composed with `TabbedWorkspace`, sharing the same logical `WorkspaceManager` and `FloatingWindowManager`. The application owns `OpenTabs`; its primary-host bridge mirrors tab removals/additions caused by cross-window transfers. Active content templates receive the object stored in `WorkspaceTab.State`.
+
+The floating host intentionally uses the logical tab state retained in `WorkspaceTab.State` and does not bind a second consumer collection. This avoids creating competing collection ownership for the same logical tab while it is hosted in another window.

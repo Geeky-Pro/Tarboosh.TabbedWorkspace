@@ -1,0 +1,67 @@
+using System;
+using System.Threading;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
+using Tarboosh.TabbedWorkspace;
+using Tarboosh.TabbedWorkspace.Models;
+using Tarboosh.UI.Controls;
+using Xunit;
+
+namespace Tarboosh.TabbedWorkspace.IntegrationTests;
+
+public sealed class WorkspaceAutomationPeerTests
+{
+    [Fact]
+    public void TabHeaderPeer_ExposesTabItemNameAndInvokePattern()
+    {
+        RunOnStaThread(() =>
+        {
+            var manager = new TabManager();
+            var tab = new WorkspaceTab("customer-42", "Customer 42", "customers.details");
+            manager.Add(tab);
+            var header = new TabHeader { Tab = tab, Manager = manager };
+            var activationRequests = 0;
+            header.ActivateRequested += (_, _) => activationRequests++;
+
+            var peer = UIElementAutomationPeer.CreatePeerForElement(header)!;
+
+            Assert.Equal(AutomationControlType.TabItem, peer.GetAutomationControlType());
+            Assert.Equal("Customer 42", peer.GetName());
+            var invoke = Assert.IsAssignableFrom<IInvokeProvider>(
+                peer.GetPattern(PatternInterface.Invoke));
+
+            invoke.Invoke();
+
+            Assert.Equal(1, activationRequests);
+        });
+    }
+
+    [Fact]
+    public void TabStripPeer_ExposesTabControlRoleAndAccessibleName()
+    {
+        RunOnStaThread(() =>
+        {
+            var strip = new TabStrip();
+            var peer = UIElementAutomationPeer.CreatePeerForElement(strip)!;
+
+            Assert.Equal(AutomationControlType.Tab, peer.GetAutomationControlType());
+            Assert.Equal("Workspace tabs", peer.GetName());
+        });
+    }
+
+    private static void RunOnStaThread(Action action)
+    {
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            try { action(); }
+            catch (Exception exception) { failure = exception; }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+
+        if (failure is not null)
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+    }
+}

@@ -3,100 +3,108 @@
 Last reviewed against repository changes: 2026-12-04
 
 ## Overall status
-Early development — Core, browser-style WPF UI, initial floating-window lifecycle, and the first chromeless window host are implemented. The Demo now places tabs in the custom window caption row using WPF WindowChrome. Core remains WPF-independent.
+Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The embeddable `TabbedWorkspace` remains the canonical control, and the optional `TabbedWindow` façade now composes it with a self-contained manager/window/floating-host factory or an injected `WorkspaceManager`. Header customization, consumer MVVM adapters, content resolution, layout persistence, preview packaging, and consumer samples are implemented; schema migrations, resolver placeholders, DPI/accessibility validation, SourceLink, license metadata, and package publishing remain outstanding.
 
 ## Verified implementation
-- [x] .NET solution and project boundaries.
-- [x] Core logical tab model and per-window TabManager.
-- [x] WorkspaceWindow and WorkspaceManager lifecycle coordination.
-- [x] Cross-window logical tab transfer with tab instance/state preservation.
-- [x] WPF FloatingWindowManager maps logical workspace windows to WPF host windows using an application-supplied factory.
-- [x] Tear-off drag outside a host creates a floating window and transfers the logical tab.
-- [x] Cross-window drag/drop onto another tab header or empty tab-strip viewport merges tabs without moving WPF visuals.
-- [x] Closing a floating window reattaches all tabs to the primary window; conflicting IDs cancel close.
-- [x] Tab context menu offers Move to main window; floating hosts automatically close when their final tab is closed or transferred out.
-- [x] Reusable ChromelessWindow based on WPF WindowChrome, retaining resize behavior.
-- [x] Reusable WindowChromeControls for minimize, maximize/restore, and close.
-- [x] Main Demo and floating hosts place the TabStrip in the custom caption row.
-- [x] Unit tests for core lifecycle and transfer behavior.
-- [x] Light and Dark theme resource dictionaries and runtime switching.
-- [x] Reusable WPF TabStrip and TabHeader controls.
-- [x] Active and hover visual states, pinned and unsaved-change indicators.
-- [x] Per-tab Activate, Pin/Unpin, and Close context menu.
-- [x] Overflow menu for selecting tabs.
-- [x] New Tab request event and demo host integration.
-- [x] WorkspaceTab implements INotifyPropertyChanged for title, pin state, closeability, and unsaved-change state.
-- [x] TabManager enforces pinned-first ordering for add, pin/unpin, move, and transfer.
-- [x] Direct removal cannot bypass CanClose or unsaved-change protection.
-- [x] Async TabManager.CloseAsync with host-supplied confirmation and cancellation support.
-- [x] TabStrip routes close button, context-menu close, and Ctrl+W through CloseAsync.
-- [x] Demo includes a sample dirty tab and Yes/No discard confirmation.
-- [x] Ctrl+Tab / Ctrl+Shift+Tab, Ctrl+W, Ctrl+T, Ctrl+1…Ctrl+9 shortcuts routed from the host Window.
-- [x] Numeric shortcuts support both top-row digits and numpad digits.
-- [x] Host-window shortcut routing can be disabled through TabStrip.EnableWindowShortcuts.
-- [x] Ctrl+Shift+T and overflow-menu action reopen the most recently closed tab.
-- [x] Recently closed history defaults to 10 entries and can be disabled or resized through TabManager.RecentlyClosedLimit.
-- [x] Drag-to-reorder starts after the system drag threshold and uses native WPF drag/drop.
-- [x] Drop targets show a directional insertion indicator and validate pinned/unpinned boundaries.
-- [x] Escape/cancel leaves tab order unchanged; invalid drop targets are rejected safely.
-- [x] Reopening preserves the WorkspaceTab instance/state, restores its approximate index, and enforces pinned-first ordering.
-- [x] Mouse-wheel tab navigation while pointer is over the TabStrip.
-- [x] Unit tests for property notifications, pinned ordering, transfer safety, close protection, async close confirmation, and recently closed history.
-- [x] STA WPF integration tests for TabHeader active-state tracking, drop-target setup, TabStrip collection/reopen synchronization, floating host creation, logical transfer, re-attach on close, duplicate-ID close protection, and ChromelessWindow configuration.
-- [x] TabHeader releases mouse capture before starting a drag to make the gesture consistent when the child tab button owns capture.
-- [x] Initial RTL browser-tab layout: window commands on the physical left, tab group flows from right to left, New Tab is appended at the visual left edge of the tab group, and title/close placement follows RTL.
-- [x] RTL-aware before/after insertion-side calculation and mouse-wheel navigation direction.
-- [x] Caption dragging ignores descendants of buttons, including the New Tab button.
-- [x] Custom WPF `TabDragSession` replaces the blocking OLE drag loop for workspace-managed strips and tracks the left-button gesture through capture, move, release, and cancellation.
-- [x] Leaving the source tab-strip region creates a floating host during the active gesture; the host follows the cursor while preserving the pointer's position within the dragged header.
-- [x] Live drag previews valid tab-header insertion positions and empty-strip targets in other workspace windows; the floating drag host becomes translucent while the destination preview is shown.
-- [x] Releasing over a valid target commits through `WorkspaceManager.TransferTab` or `TabManager.Move`; releasing outside a target leaves the tab in its floating host.
-- [x] Escape, lost mouse capture, and host unload trigger rollback; floating source hosts use a drag-hold lease so a temporarily empty source can be restored.
-- [x] Live drag hosts are not owned by the temporary source host, preventing owner shutdown from closing the in-progress dragged tab window.
-- [x] Added integration tests for floating source drag holds and independent drag-host lifetime.
+- Core targets `net10.0` and remains independent of WPF visual types.
+- WPF UI targets `net10.0-windows`.
+- `WorkspaceTab`, `TabManager`, `WorkspaceWindow`, and `WorkspaceManager` provide logical tab/workspace state and cross-window transfer.
+- `TabManager.CloseAsync` supports per-tab asynchronous dirty-state confirmation and cancellation.
+- Recently closed tab history and reopen behavior are implemented.
+- WPF `TabStrip` and `TabHeader` controls provide browser-style presentation, shortcuts, overflow, pinning, close, reorder, and live drag integration.
+- Public `IWorkspaceTabItemAdapter`, default `WorkspaceTabItemAdapter`, and `DelegateWorkspaceTabItemAdapter<TItem>` map consumer items to Core tabs without requiring application view-model inheritance.
+- `TabbedWorkspace.ItemsSource` supports mutable `IList` + `INotifyCollectionChanged` sources (including `ObservableCollection<T>`), synchronizing Add/Remove/Move/Replace/Reset in both directions.
+- Manager/UI close and reorder operations update the consumer collection; external changes update the Core `TabManager`.
+- Dirty or non-closable tabs cannot be removed by an external collection change; the item is restored and `ItemsSourceSynchronizationFailed` is raised. Hosts can use `CloseTabAsync` and `ConfirmUnsavedChangesAsync` to execute guarded closes.
+- Optional adapter `UpdateTab` callbacks receive consumer `INotifyPropertyChanged` changes; handlers are detached when tabs are removed or the bridge is rebuilt.
+- `TabbedWorkspace` exposes `ItemTemplate`, `ItemTemplateSelector`, and `ItemContainerStyle`; these flow through `TabStrip` to the built-in `TabHeader`, preserving its activation, close, context-menu, and drag behavior.
+- Embedding guide now documents adapter setup, collection ownership, synchronization semantics, close behavior, and the runnable consumer sample.
+- Added `samples/TabbedWorkspace.ConsumerSample`, a standalone WPF application that consumes the public `TabbedWorkspace` control using an application-owned `ObservableCollection<DocumentTabViewModel>` and `DelegateWorkspaceTabItemAdapter<TItem>`.
+- The consumer sample demonstrates two-way logical tab selection, custom header/content templates, adapter-driven title/dirty-state updates, collection additions, and host-provided dirty-close confirmation. It uses project references until NuGet packages are available and does not depend on `TabStrip` internals.
+- The consumer sample and embedding guide declare `ItemAdapter` before `ItemsSource` so initial reconciliation has the consumer-item mapping available; debugger validation confirmed the custom adapter is active before the first consumer item is mapped.
+- Added the consumer sample project to the solution and documented its run instructions in the repository README and embedding guide.
+- Both consumer samples apply the built-in Light theme through `ThemeManager` during App initialization; the project-reference sample no longer loads a nonexistent theme pack URI.
+- `scripts/smoke-test-consumer-samples.ps1` launches both samples and verifies their expected main windows; the package-validation workflow runs this startup check after building them.
+- The consumer sample now uses `ChromelessWindow`, preserving the original browser-like experience: horizontal tabs share the caption row with minimize/maximize/close controls. It continues to consume the public `TabbedWorkspace` control and MVVM adapter; it does not use `TabStrip` internals.
+- Added opt-in `TabbedWorkspace.ShowWindowChromeControls` (default `false`). When enabled by a host using `ChromelessWindow`, the control composes reusable window commands beside the tab strip. Ordinary WPF `Window` hosts retain the existing embedded layout by default.
+- Initial embeddable `TabbedWorkspace` UserControl composes `TabStrip` and exposes `Manager`, two-way consumer `SelectedItem`, logical `SelectedTab`, and `SelectedIndex`, read-only `SelectedContent`, `ActiveContentTemplate`/`ActiveContentTemplateSelector`, and floating/shortcut options.
+- Public `TabbedWindow` composes that control, creates a primary logical window and floating-host factory by default, optionally accepts a `WorkspaceManager`, and exposes the logical window, `TabManager`, composed control, and floating coordinator.
+- `TabbedWindow` forwards the common consumer binding surface, synchronizes selection without pushing default null/-1 values into the child, closes the managed workspace through atomic close guards, and preserves tabs/floating hosts when close is canceled.
+- Setting `SelectedItem`/`SelectedTab` to `null` or `SelectedIndex` to `-1` clears active selection without closing tabs; the empty-content presentation is shown. Selection synchronization tracks manager activation and tab-order changes.
+- Embedding usage is documented in `docs/guides/embedding-tabbed-workspace.md`.
+- Built-in Light/Dark/System/High Contrast themes and consumer Custom token overrides are implemented through ThemeManager. Semantic DynamicResource tokens cover colors and tab geometry.
+- English and Arabic built-in UI strings are independently switchable through LocalizationManager; host FlowDirection remains an explicit application choice.
+- WPF integration tests cover theme replacement, custom token overrides, High Contrast resources, and English/Arabic switching.
+- Floating WPF hosts, tear-off, re-attach, cross-window merge, and chromeless WindowChrome foundation are implemented.
+- Dragging the only tab in a floating host now moves the existing host window itself; dragging from a floating host with multiple tabs continues to create a separate floating drag host. A successful drop closes the now-empty original host after the drag hold is released.
+- Consumer sample New Tab is wired through one code-behind subscription only; removed the duplicate XAML event hookup that caused two tabs to be added per click.
+- RTL layout and direction-aware insertion/navigation are implemented.
+- Latest live-drag CI evidence: Windows run #191 passed 40 Core unit tests and 15 WPF integration tests with zero build warnings/errors.
+- Owner manually validated the latest live-drag experience on 2026-12-04.
+- Mixed-DPI/multi-monitor, accessibility, and performance/memory validation remain outstanding.
 
-## UI API snapshot
-- `WorkspaceTheme`: Light and Dark.
-- `ThemeManager.ApplyTheme(ResourceDictionary, WorkspaceTheme)`.
-- `TabStrip.Manager`: binds one logical TabManager.
-- `TabStrip.EnableWindowShortcuts`: enables host-window-level browser shortcuts; defaults to true.
-- `TabStrip.NewTabRequested` and `TabStrip.TabActivated`.
-- `TabStrip.ConfirmUnsavedChangesAsync`: host callback used for dirty-tab close confirmation.
-- `TabStrip.CloseFailed`: reports exceptions raised by the close guard.
-- `TabHeader`: reusable tab visual with Tab and Manager dependency properties.
-- Core remains WPF-independent; the UI layer owns all visual controls.
+## Current API limitations
+- `ItemsSource` requires a mutable `IList` that also implements `INotifyCollectionChanged`; plain `IEnumerable` and read-only collections are not supported by the current adapter.
+- `TabbedWindow` now exists as an optional convenience façade; the embeddable `TabbedWorkspace` remains the primary path for existing application shells. The façade's initial public contract is covered by WPF integration tests and is not yet a stable-release API freeze.
+- `SelectedItem` synchronizes with the active consumer item through `ItemAdapter`; `SelectedTab` exposes the active logical `WorkspaceTab`, and `SelectedIndex` exposes its index. The default adapter maps `SelectedItem` to the tab itself. `SelectedContent` exposes the active `WorkspaceTab.State` object. Header templates/selectors and the standalone consumer sample are implemented; the sample binds both selection forms.
+- Selection clearing is supported through `TabManager.ClearActiveTab`; the tab collection remains unchanged, and the control synchronizes all selection properties to null/-1.
+- `WorkspaceTab.Id` identifies a tab instance and is unique within each `TabManager`; `TabKey` identifies a logical screen, with configurable workspace-wide duplicate policies applied through `WorkspaceManager.OpenTab`.
+- The WPF async content resolver now has regression coverage for close-during-load and cross-window transfer-during-load; late host-owned results are expected to be disposed without replacing destination content. Further hardening remains for dispatcher failure boundaries, async disposal ordering, and cache/lifetime edge cases.
+- Windows CI run #47264956660 passed Restore, Build, and Test for commit `3f3444a77151bdc5da7b41bbd6ace4c3bd2d091a`, covering resolver close/transfer race tests and the empty-content API.
+- `TabbedWorkspace` exposes separate `EmptyContent` and `EmptyContentTemplate` presentation settings, distinct from active, loading, and error states; default empty text is “No tab selected.”
+- Core exposes `WorkspaceManager.OpenTab` with `TabKey`-based `AllowMultiple`, `ActivateExisting`, and `RejectDuplicate` policies; direct `TabManager.Add` remains local by design.
+- `WorkspaceManager` forwards per-window `TabOpened`, `TabClosed`, `TabActivated`, and `TabOrderChanged` events across the workspace and detaches subscriptions when a window is removed. Existing `WindowAdded`, `WindowRemoved`, `ActiveWindowChanged`, and `TabTransferred` events remain.
+- Active-tab removal is configurable (`Next`, `Previous`, `First`, `MostRecentlyUsed`, `None`).
+- Atomic two-phase close is implemented for `TabManager.CloseAllAsync`, `WorkspaceManager.CloseWindowAsync`, and `WorkspaceManager.CloseAllWindowsAsync`; guards run before mutation and snapshots are revalidated before commit.
+- `ThemeManager` supports Light, Dark, System, High Contrast, and Custom token overrides; `LocalizationManager` switches built-in English/Arabic strings. Long-term API compatibility and broader accessibility validation remain outstanding.
+- Core layout persistence v1 captures/restores logical windows, tab IDs/TabKeys/ContentKeys/order/pinned/closable state, active selections, and optional DIP window placement. `WorkspaceTab.State` is never serialized; consumers can rehydrate state with a tab factory.
+- `WorkspaceLayoutFileStore` provides same-directory temporary writes, a `.bak` previous-version copy, structured load results, and backup recovery after malformed/unsupported primary layouts. Debounced autosave is implemented with tab/window/placement change observation, debounce coalescing, explicit `FlushAsync`, and async disposal. Schema migrations and missing-content resolver placeholders remain outstanding.
+- `FloatingWindowManager` tracks primary and floating WPF window placement through `WorkspaceWindowPlacementTracker`; saved bounds are clamped to the current virtual screen with primary-work-area fallback when off-screen.
+- NuGet Core/WPF preview package metadata, XML docs, README inclusion, symbol package generation, Windows pack validation, and local-feed consumer build/startup validation are implemented; publishing, SourceLink, and release automation remain outstanding.
 
-## Validation
-- Browser-style UI foundation CI run #38 succeeded: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46982637927
-- Pinned ordering, transfer safety, keyboard/mouse navigation, reusable header, and tests passed Windows CI run #67: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46984326804
-- Async close-guard and direct-removal regression tests passed Windows CI run #82: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46985203594
-- Host-window shortcut routing and the aligned xUnit v2 integration-test project passed Windows CI run #90: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46988141334
-- Recently closed tab history and UI reopening passed Windows CI run #95 (Restore, Build, and Test; 40 Core tests): https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46988571777
-- Drag/drop UI implementation passed Windows CI run #106 (Restore, Build, Test; 40 Core tests): https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46989222062
-- Windows CI run #114 passed 40 Core unit tests and 3 STA WPF integration tests: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46989877990
-- User manually validated the pre-floating tab interactions (reorder, shortcuts, and related UI) in the Windows demo.
-- Floating-window lifecycle passed CI run #130 (40 Core tests and 6 WPF integration tests): https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46993335898
-- Windows CI run #132 passed 40 Core tests and 6 WPF integration tests without analyzer warnings: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46993690810
-- Windows CI run #146 passed 40 Core tests and 7 WPF integration tests, including explicit per-tab re-attach and empty floating-host cleanup: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/46994256214
-- Owner manually validated cursor-relative tear-off placement on Windows after the `GetCursorPos` accessibility correction; the floating window now opens at the drop location.
-- GitHub Actions run #172 completed Restore and Build successfully, and passed all 40 Core tests plus 10 of 11 WPF integration tests. The remaining position test failed only because it compared fractional coordinates exactly (`640.5` expected vs `641` actual); the assertion now allows WPF's half-DIP rounding.
-- Manual validation of active/inactive tear-off and cursor-relative placement is confirmed by the owner. Caption hit testing, resize/window commands, multi-monitor DPI, cross-window merge, and close/re-attach still need broader manual validation.
-- Windows CI run #153 passed Restore, Build, and Test for the chromeless-window branch: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47002527511.
-- Windows CI run #177 passed Restore, Build, and Test after the initial RTL implementation: 40 Core unit tests and 13 WPF integration tests passed with 0 build warnings and 0 build errors: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47015631013.
-- Windows CI run #187 passed Restore, Build, and Test for the pointer-tracked drag engine: 40 Core unit tests and 15 WPF integration tests passed with 0 build warnings and 0 build errors: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47017249003.
-- Windows CI run #190 passed Restore, Build, and Test after adding overflow-edge auto-scroll: 40 Core unit tests and 15 WPF integration tests passed with 0 build warnings and 0 build errors: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47017685401.
-- Windows CI run #191 passed after the final live-drag documentation update: 40 Core unit tests and 15 WPF integration tests passed with 0 build warnings and 0 build errors: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47017877944.
-- On 2026-12-04, the project owner manually validated the latest live tab-drag experience in the Windows Demo and reported that the result was good. This confirms the interactive drag milestone at the level tested by the owner; mixed-DPI and multi-monitor transitions remain a separate validation item.
+## Productization architecture decisions
+- ADR-0004 establishes an embeddable control as the primary entry point and an optional Window façade by composition.
+- Consumer-owned ItemsSource collections will be adapted into the existing Core engine; no second source of truth or forced view-model inheritance.
+- Cross-window transfer remains logical-only; destination hosts resolve their own WPF views.
+- Full requirements: `docs/specifications/product-requirements-and-public-api.md`.
 
-## Known limitations / not implemented
-- Initial floating WPF host lifecycle, tear-off, cross-window tab drop, close-to-primary re-attach, and explicit per-tab re-attach are implemented. Floating hosts close automatically when their final tab is closed or transferred out; the owner has manually confirmed cursor-relative tear-off placement.
-- ChromelessWindow is an initial implementation; custom caption hit testing, maximize/restore behavior, resize borders, and Windows 10/11 behavior require manual validation.
-- Workspace layout serialization/restoration is not implemented.
-- Owner-confirmed RTL and live-drag validation is recorded; accessibility, mixed-DPI, and multi-monitor validation remain pending.
-- Workspace-wide tab ID uniqueness is not enforced.
+## Validation evidence
+- Latest local validation after the code-defined `TabbedWindow` change: full solution Debug build succeeded; all 64 Core tests and 50 WPF integration tests passed. NU1900 was reported because NuGet vulnerability data was unreachable.
+- Both preview packages were packed to a temporary local feed; the PackageReference sample restored and built with zero warnings/errors, and the Debug smoke check detected both consumer windows. The GitHub Actions package-validation workflow has not yet run.
+- Local `dotnet build Tarboosh.TabbedWorkspace.sln --configuration Release --no-restore` succeeded; restore emitted NU1900 because NuGet vulnerability data was unreachable.
+- Full solution Debug test run passed: 64 Core tests and 47 WPF integration tests; NU1900 warnings reported unreachable NuGet vulnerability data.
+- Both consumer sample executables were built, including the PackageReference sample restored from the updated temporary local feed; `scripts/smoke-test-consumer-samples.ps1 -Configuration Debug` observed both expected main windows after the selection API changes. The updated GitHub Actions workflow has not yet been run.
+- Windows CI run #191 passed Restore, Build, and Test: 40 Core unit tests and 15 WPF integration tests, zero build warnings and errors.
+- https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47017877944
+- Owner manually confirmed the latest live-drag experience on 2026-12-04.
+- Windows CI run #47249101925 passed Restore, Build, and Test for commit `1f8b00a1062cdb0760fbc397ed2ae853833adc45`: 40 Core unit tests and 26 WPF integration tests passed; build reported 0 warnings and 0 errors.
+- Windows CI run #47250565427 passed Restore, Build, and Test for commit `6b220e5464034226558fd06276973418b85f85e0`: 40 Core unit tests and 27 WPF integration tests passed; build reported 0 warnings and 0 errors. This run includes the full TabbedWorkspace → TabStrip → TabHeader template/selector/style forwarding and serialized WPF test execution.
+- Windows CI run #47253278560 passed Restore, Build, and Test for commit `1675f1bb649cee52279525accca448f223f28c8e`, including the new consumer sample project: 40 Core unit tests and 27 WPF integration tests passed; build reported 0 warnings and 0 errors. The sample compiled successfully as part of the solution.
+- Windows CI run #47254732293 passed Restore, Build, and Test for commit `2c9445a2da2bce12244225a668245d2298eb9a48`: 40 Core unit tests and 30 WPF integration tests passed; build reported 0 warnings and 0 errors. This includes initial resolver caching, host-owned disposal, error handling, loading/error template selection, cancellation on tab activation changes, and stale host-owned result disposal.
 
-## Next actions
-1. Complete manual validation of chromeless caption hit testing, resize borders, window controls, maximize/restore, and floating host close/re-attach behavior.
-2. Validate floating-window ownership and pointer placement across monitors with different DPI scales.
-3. Complete accessibility, performance, and memory hardening.
-4. Design and implement versioned workspace layout persistence.
+## Next implementation action
+1. Run the Windows package-validation workflow for the updated façade.
+2. Continue the public command/event contract and package-consumer documentation/API review.
+3. Harden resolver cancellation and stale-completion behavior with deterministic delayed-resolution tests, including dispatcher and lifetime edge cases.
+4. Continue accessibility, DPI/multi-monitor, and release-readiness work; do not treat the façade preview API as frozen.
+
+- The consumer sample now composes a shared `WorkspaceManager` and `FloatingWindowManager`, registers its primary chromeless host, and supplies `WorkspaceWindowId` plus the shared floating manager to the public `TabbedWorkspace` control. This enables the existing pointer-tracked `TabDragSession` path in the consumer sample rather than falling back to the non-workspace legacy drag path.
+- Floating sample windows are created as chromeless hosts containing the public `TabbedWorkspace` control, using the transferred tab's retained `WorkspaceTab.State` for content. The primary consumer collection remains the source of truth for its host; the floating host deliberately does not attach a second ItemsSource bridge to the same logical tabs.
+- Windows CI run #47263542351 (run #295) passed Restore, Build, and Test for the single-tab floating-window drag and duplicate New Tab fixes. Manual pointer-interaction validation in the consumer sample remains outstanding.
+
+- Follow-up CI initially caught a C# namespace/type ambiguity in the floating-host sample constructor; the type is now explicitly qualified as `Tarboosh.UI.Controls.TabbedWorkspace`. A new Windows CI run for the corrected source commit is in progress; the earlier failed run is not treated as validation evidence.
+
+- Windows CI run #47266626519 (run #338) passed Restore, Build, and Test for commit `d7d8ae74d12f4e1b8f8a9408ac0c3bb34ddf0491`, including theme/localization tests.
+
+- Windows CI run #47267329516 (run #352) passed Restore, Build, and Test: 53 Core tests and 38 WPF integration tests, 0 build warnings/errors, for commit `e0e7b6123d4be5a144a1bf72b4f9fc89226b5e9e`.
+
+- Windows CI run #47268412417 (run #375) passed Restore, Build, and Test: 58 Core tests and 40 WPF integration tests, 0 build warnings/errors, for commit `92a003008452c2fac711e471ea56724977907f12`.
+- WPF UI Automation now exposes `TabStrip` as a Tab control and `TabHeader` as an invokable TabItem named from its title. Windows CI run #47269632844 passed: 60 Core tests and 42 WPF integration tests, 0 build warnings/errors.
+- NuGet preview packaging is configured for `Tarboosh.TabbedWorkspace` (`net10.0`) and `Tarboosh.UI` (`net10.0-windows`) at `0.1.0-preview.1`; Windows CI verifies both `.nupkg` and `.snupkg` artifacts, README inclusion, and the UI-to-Core dependency. No package publishing is configured.
+- Added `TabbedWorkspace.PackageConsumerSample`, a separate WPF sample that uses PackageReference for both preview packages; the packaging workflow restores and builds it against a temporary local NuGet feed.
+
+- Windows CI run #391 passed Restore, Build, and Test for commit `50d613c3071eb6fd78aef660bf54b865c920e627`: 60 Core tests and 40 WPF integration tests, 0 build warnings/errors.
+
+- NuGet package validation run #14 passed Restore, Build, Test, Pack, package dependency/README/symbol verification, and artifact upload for commit `85b0ddde53b1d0ff2e5f31a6cfa44141f311765a`: 63 Core tests, 42 WPF integration tests, 0 warnings/errors. https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47270779805
+
+- Latest branch-head Windows CI run #429 and NuGet package validation run #22 passed for commit `0c96c72172eff9579c649f938fcca9a8d4fa0d78`; package artifacts and dependency/README/symbol checks succeeded. https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47271013209

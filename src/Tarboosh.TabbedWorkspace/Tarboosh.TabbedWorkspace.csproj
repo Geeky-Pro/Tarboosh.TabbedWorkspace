@@ -3,5 +3,23 @@
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>Tarboosh.TabbedWorkspace</RootNamespace>
     <AssemblyName>Tarboosh.TabbedWorkspace</AssemblyName>
+    <IsPackable>true</IsPackable>
+    <PackageId>Tarboosh.TabbedWorkspace</PackageId>
+    <Version>0.1.0-preview.1</Version>
+    <Authors>Geeky-Pro</Authors>
+    <Description>Framework-independent tab and workspace lifecycle engine for reusable WPF tabbed workspaces.</Description>
+    <PackageTags>wpf;tabs;workspace;tab-manager;mvvm</PackageTags>
+    <PackageProjectUrl>https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
 </Project>

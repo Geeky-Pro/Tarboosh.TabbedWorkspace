@@ -1,0 +1,100 @@
+name: NuGet package validation
+
+on:
+  push:
+    branches:
+      - feature/public-api-productization
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-pack:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore solution
+        run: dotnet restore Tarboosh.TabbedWorkspace.sln
+
+      - name: Build solution
+        run: dotnet build Tarboosh.TabbedWorkspace.sln --configuration Release --no-restore
+
+      - name: Run tests
+        run: dotnet test Tarboosh.TabbedWorkspace.sln --configuration Release --no-build
+
+      - name: Pack Core
+        run: dotnet pack src/Tarboosh.TabbedWorkspace/Tarboosh.TabbedWorkspace.csproj --configuration Release --no-build --no-restore --output artifacts
+
+      - name: Pack WPF UI
+        run: dotnet pack src/Tarboosh.UI/Tarboosh.UI.csproj --configuration Release --no-build --no-restore --output artifacts
+
+      - name: Verify package outputs and dependency metadata
+        shell: pwsh
+        run: |
+          $corePackage = "artifacts/Tarboosh.TabbedWorkspace.0.1.0-preview.1.nupkg"
+          $uiPackage = "artifacts/Tarboosh.UI.0.1.0-preview.1.nupkg"
+          $coreSymbols = "artifacts/Tarboosh.TabbedWorkspace.0.1.0-preview.1.snupkg"
+          $uiSymbols = "artifacts/Tarboosh.UI.0.1.0-preview.1.snupkg"
+
+          foreach ($path in @($corePackage, $uiPackage, $coreSymbols, $uiSymbols)) {
+            if (-not (Test-Path $path)) {
+              Get-ChildItem artifacts -ErrorAction SilentlyContinue | Format-Table Name, Length
+              throw "Expected package artifact was not produced: $path"
+            }
+          }
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $uiPackage))
+          try {
+            $readme = $archive.GetEntry("README.md")
+            $nuspecEntry = $archive.Entries | Where-Object { $_.FullName -like "*.nuspec" } | Select-Object -First 1
+            if ($null -eq $readme -or $null -eq $nuspecEntry) {
+              throw "WPF UI package is missing README.md or its nuspec."
+            }
+
+            $reader = [System.IO.StreamReader]::new($nuspecEntry.Open())
+            try { [xml]$nuspec = $reader.ReadToEnd() }
+            finally { $reader.Dispose() }
+
+            $coreDependency = $nuspec.SelectSingleNode("//*[local-name()='dependency' and @id='Tarboosh.TabbedWorkspace']")
+            if ($null -eq $coreDependency) {
+              throw "Tarboosh.UI nuspec does not declare its Tarboosh.TabbedWorkspace dependency."
+            }
+          }
+          finally {
+            $archive.Dispose()
+          }
+
+      - name: Create local NuGet feed
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "artifacts/local-feed" | Out-Null
+          Copy-Item "artifacts/*.nupkg" "artifacts/local-feed/"
+
+      - name: Restore package-reference consumer sample
+        run: dotnet restore samples/TabbedWorkspace.PackageConsumerSample/TabbedWorkspace.PackageConsumerSample.csproj --source artifacts/local-feed
+
+      - name: Build package-reference consumer sample
+        run: dotnet build samples/TabbedWorkspace.PackageConsumerSample/TabbedWorkspace.PackageConsumerSample.csproj --configuration Release --no-restore
+
+      - name: Smoke test consumer sample startup
+        shell: pwsh
+        run: ./scripts/smoke-test-consumer-samples.ps1 -Configuration Release
+
+      - name: Upload preview packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: tabbed-workspace-preview-packages
+          path: artifacts/*
+          if-no-files-found: error

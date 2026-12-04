@@ -1,5 +1,6 @@
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
+using Tarboosh.TabbedWorkspace.Events;
 using Xunit;
 
 namespace Tarboosh.TabbedWorkspace.Tests;
@@ -165,6 +166,237 @@ public sealed class WorkspaceManagerTests
             () => manager.TransferTab("source", "destination", "home"));
         Assert.Empty(source.TabManager.Tabs);
         Assert.Same(tab, Assert.Single(destination.TabManager.Tabs));
+    }
+
+    [Fact]
+    public void OpenTab_DefaultsTabKeyToInstanceIdAndAllowsMultipleInstances()
+    {
+        var workspace = new WorkspaceManager();
+        var main = workspace.CreateWindow("main");
+        var secondary = workspace.CreateWindow("secondary", activate: false);
+        var first = new WorkspaceTab("tab-1", "First", "screen.document", tabKey: "document:42");
+        var second = new WorkspaceTab("tab-2", "Second", "screen.document", tabKey: "document:42");
+
+        var firstResult = workspace.OpenTab(main.Id, first);
+        var secondResult = workspace.OpenTab(secondary.Id, second);
+
+        Assert.Equal("tab-1", CreateTab("tab-1").TabKey);
+        Assert.Equal(WorkspaceTabOpenStatus.Added, firstResult.Status);
+        Assert.Equal(WorkspaceTabOpenStatus.Added, secondResult.Status);
+        Assert.Equal(2, workspace.Windows.Sum(window => window.TabManager.Tabs.Count));
+    }
+
+    [Fact]
+    public void OpenTab_ActivateExistingReusesTabAndActivatesItsWindow()
+    {
+        var workspace = new WorkspaceManager { DuplicatePolicy = DuplicateTabPolicy.ActivateExisting };
+        var main = workspace.CreateWindow("main");
+        var secondary = workspace.CreateWindow("secondary", activate: false);
+        var existing = new WorkspaceTab("existing", "Existing", "screen.document", tabKey: "document:42");
+        workspace.OpenTab(main.Id, existing);
+
+        var requested = new WorkspaceTab("requested", "Requested", "screen.document", tabKey: "document:42");
+        var result = workspace.OpenTab(secondary.Id, requested);
+
+        Assert.Equal(WorkspaceTabOpenStatus.ActivatedExisting, result.Status);
+        Assert.Same(existing, result.Tab);
+        Assert.Same(main, result.Window);
+        Assert.Same(main, workspace.ActiveWindow);
+        Assert.Same(existing, main.TabManager.ActiveTab);
+        Assert.Empty(secondary.TabManager.Tabs);
+    }
+
+    [Fact]
+    public void OpenTab_RejectDuplicateReturnsRejectedWithoutMutatingTarget()
+    {
+        var workspace = new WorkspaceManager { DuplicatePolicy = DuplicateTabPolicy.RejectDuplicate };
+        var main = workspace.CreateWindow("main");
+        var secondary = workspace.CreateWindow("secondary", activate: false);
+        workspace.OpenTab(main.Id, new WorkspaceTab("existing", "Existing", "screen.document", tabKey: "document:42"));
+
+        var requested = new WorkspaceTab("requested", "Requested", "screen.document", tabKey: "document:42");
+        var result = workspace.OpenTab(secondary.Id, requested);
+
+        Assert.Equal(WorkspaceTabOpenStatus.Rejected, result.Status);
+        Assert.Same(requested, result.Tab);
+        Assert.Empty(secondary.TabManager.Tabs);
+        Assert.Single(main.TabManager.Tabs);
+    }
+
+    [Fact]
+    public void TransferTab_RejectsDestinationTabKeyDuplicateWhenPolicyRequiresUniqueness()
+    {
+        var workspace = new WorkspaceManager { DuplicatePolicy = DuplicateTabPolicy.RejectDuplicate };
+        var source = workspace.CreateWindow("source");
+        var destination = workspace.CreateWindow("destination", activate: false);
+        var moving = new WorkspaceTab("moving", "Moving", "screen.document", tabKey: "document:42");
+        var existing = new WorkspaceTab("existing", "Existing", "screen.document", tabKey: "document:42");
+        source.TabManager.Add(moving);
+        destination.TabManager.Add(existing);
+
+        Assert.False(workspace.TransferTab("source", "destination", moving.Id));
+        Assert.Same(moving, Assert.Single(source.TabManager.Tabs));
+        Assert.Same(existing, Assert.Single(destination.TabManager.Tabs));
+    }
+
+    [Fact]
+    public void OpenTab_RejectsSameTabInstanceInDifferentWorkspaceWindow()
+    {
+        var workspace = new WorkspaceManager();
+        var main = workspace.CreateWindow("main");
+        var secondary = workspace.CreateWindow("secondary", activate: false);
+        var tab = CreateTab("shared");
+        workspace.OpenTab(main.Id, tab);
+
+        Assert.Throws<InvalidOperationException>(() => workspace.OpenTab(secondary.Id, tab));
+        Assert.Empty(secondary.TabManager.Tabs);
+    }
+
+    [Fact]
+    public async Task CloseWindowAsync_DeclinedGuardLeavesWindowAndTabsUntouched()
+    {
+        var workspace = new WorkspaceManager();
+        var window = workspace.CreateWindow("main");
+        var dirty = CreateTab("dirty");
+        dirty.HasUnsavedChanges = true;
+        window.TabManager.Add(dirty);
+
+        var closed = await workspace.CloseWindowAsync(
+            window.Id,
+            (_, _) => ValueTask.FromResult(false));
+
+        Assert.False(closed);
+        Assert.Contains(window, workspace.Windows);
+        Assert.Same(dirty, Assert.Single(window.TabManager.Tabs));
+    }
+
+    [Fact]
+    public async Task CloseAllWindowsAsync_IsAtomicWhenAnyWindowDeclines()
+    {
+        var workspace = new WorkspaceManager();
+        var first = workspace.CreateWindow("first");
+        var second = workspace.CreateWindow("second", activate: false);
+        var firstDirty = CreateTab("first-dirty");
+        var secondDirty = CreateTab("second-dirty");
+        firstDirty.HasUnsavedChanges = true;
+        secondDirty.HasUnsavedChanges = true;
+        first.TabManager.Add(firstDirty);
+        second.TabManager.Add(secondDirty, activate: false);
+
+        var calls = 0;
+        var closed = await workspace.CloseAllWindowsAsync((tab, _) =>
+        {
+            calls++;
+            return ValueTask.FromResult(!ReferenceEquals(tab, secondDirty));
+        });
+
+        Assert.False(closed);
+        Assert.Equal(2, calls);
+        Assert.Equal(2, workspace.Windows.Count);
+        Assert.Same(firstDirty, Assert.Single(first.TabManager.Tabs));
+        Assert.Same(secondDirty, Assert.Single(second.TabManager.Tabs));
+    }
+
+    [Fact]
+    public async Task CloseAllWindowsAsync_CommitsAllWindowsAfterEveryGuardPasses()
+    {
+        var workspace = new WorkspaceManager();
+        var first = workspace.CreateWindow("first");
+        var second = workspace.CreateWindow("second", activate: false);
+        var firstDirty = CreateTab("first-dirty");
+        var secondDirty = CreateTab("second-dirty");
+        firstDirty.HasUnsavedChanges = true;
+        secondDirty.HasUnsavedChanges = true;
+        first.TabManager.Add(firstDirty);
+        second.TabManager.Add(secondDirty, activate: false);
+
+        var closed = await workspace.CloseAllWindowsAsync((_, _) => ValueTask.FromResult(true));
+
+        Assert.True(closed);
+        Assert.Empty(workspace.Windows);
+        Assert.Null(workspace.ActiveWindow);
+        Assert.Empty(first.TabManager.Tabs);
+        Assert.Empty(second.TabManager.Tabs);
+    }
+
+    [Fact]
+    public void WorkspaceLifecycleEvents_ForwardTabOpenCloseActivationAndOrderChanges()
+    {
+        var workspace = new WorkspaceManager();
+        var window = workspace.CreateWindow("main");
+        var opened = new List<WorkspaceTabEventArgs>();
+        var closed = new List<WorkspaceTabEventArgs>();
+        var activated = new List<WorkspaceTabActivationChangedEventArgs>();
+        var orderChanges = new List<WorkspaceTabOrderChangedEventArgs>();
+        workspace.TabOpened += (_, args) => opened.Add(args);
+        workspace.TabClosed += (_, args) => closed.Add(args);
+        workspace.TabActivated += (_, args) => activated.Add(args);
+        workspace.TabOrderChanged += (_, args) => orderChanges.Add(args);
+
+        var first = CreateTab("first");
+        var second = CreateTab("second");
+        window.TabManager.Add(first);
+        window.TabManager.Add(second, activate: false);
+        window.TabManager.Activate(second.Id);
+        window.TabManager.SetPinned(second.Id, true);
+        window.TabManager.Remove(second.Id);
+
+        Assert.Equal(2, opened.Count);
+        Assert.All(opened, args => Assert.Same(window, args.Window));
+        Assert.Contains(activated, args => ReferenceEquals(args.Tab, first));
+        Assert.Contains(activated, args => ReferenceEquals(args.Tab, second));
+        Assert.Single(closed);
+        Assert.Same(second, closed[0].Tab);
+        Assert.Same(window, closed[0].Window);
+        Assert.Equal(2, orderChanges.Count);
+        Assert.All(orderChanges, args => Assert.Same(window, args.Window));
+    }
+
+    [Fact]
+    public void WorkspaceLifecycleEvents_ForwardTransferAndUnsubscribeRemovedWindows()
+    {
+        var workspace = new WorkspaceManager();
+        var source = workspace.CreateWindow("source");
+        var destination = workspace.CreateWindow("destination", activate: false);
+        var tab = CreateTab("moving");
+        source.TabManager.Add(tab);
+
+        var opened = new List<WorkspaceTabEventArgs>();
+        var closed = new List<WorkspaceTabEventArgs>();
+        var transfers = 0;
+        workspace.TabOpened += (_, args) => opened.Add(args);
+        workspace.TabClosed += (_, args) => closed.Add(args);
+        workspace.TabTransferred += (_, _) => transfers++;
+
+        Assert.True(workspace.TransferTab(source.Id, destination.Id, tab.Id));
+        Assert.Contains(closed, args => ReferenceEquals(args.Window, source) && ReferenceEquals(args.Tab, tab));
+        Assert.Contains(opened, args => ReferenceEquals(args.Window, destination) && ReferenceEquals(args.Tab, tab));
+        Assert.Equal(1, transfers);
+
+        Assert.True(workspace.RemoveWindow(source.Id));
+        source.TabManager.Add(CreateTab("local-only"));
+        Assert.DoesNotContain(opened, args => args.Window.Id == source.Id && args.Tab.Id == "local-only");
+    }
+
+    [Fact]
+    public async Task CloseAllWindowsAsync_PublishesTabClosedEventsBeforeWindowRemoval()
+    {
+        var workspace = new WorkspaceManager();
+        var window = workspace.CreateWindow("main");
+        var tab = CreateTab("tab");
+        window.TabManager.Add(tab);
+        var closed = new List<WorkspaceTabEventArgs>();
+        var removedWindows = new List<WorkspaceWindow>();
+        workspace.TabClosed += (_, args) => closed.Add(args);
+        workspace.WindowRemoved += (_, removed) => removedWindows.Add(removed);
+
+        Assert.True(await workspace.CloseAllWindowsAsync());
+
+        Assert.Single(closed);
+        Assert.Same(window, closed[0].Window);
+        Assert.Same(tab, closed[0].Tab);
+        Assert.Single(removedWindows);
+        Assert.Same(window, removedWindows[0]);
     }
 
     private static WorkspaceTab CreateTab(string id) => new(id, id, $"demo.{id}");

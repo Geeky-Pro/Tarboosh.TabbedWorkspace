@@ -1,31 +1,167 @@
 using System;
 using System.Windows;
+using System.Windows.Media;
 
 namespace Tarboosh.UI;
 
-/// <summary>Applies a built-in theme to the supplied WPF resource dictionary.</summary>
+/// <summary>Applies built-in or consumer-defined themes to WPF resource dictionaries.</summary>
 public static class ThemeManager
 {
+    internal const string BuiltInThemeMarker = "Tarboosh.UI.BuiltInThemeMarker";
+    internal const string CustomThemeMarker = "Tarboosh.UI.CustomThemeMarker";
+
     public static void ApplyTheme(ResourceDictionary resources, WorkspaceTheme theme)
     {
         ArgumentNullException.ThrowIfNull(resources);
 
-        var source = theme switch
+        var effectiveTheme = theme == WorkspaceTheme.System
+            ? ResolveSystemTheme()
+            : theme;
+        if (effectiveTheme == WorkspaceTheme.Custom)
+            throw new ArgumentException(
+                "Use ApplyCustomTheme to provide a custom ResourceDictionary.", nameof(theme));
+
+        RemoveWorkspaceThemeDictionaries(resources);
+        resources.MergedDictionaries.Add(CreateThemeDictionary(effectiveTheme));
+    }
+
+    /// <summary>Applies a built-in base theme followed by consumer resources that override its tokens.</summary>
+    public static void ApplyCustomTheme(
+        ResourceDictionary resources,
+        ResourceDictionary customTheme,
+        WorkspaceTheme baseTheme = WorkspaceTheme.System)
+    {
+        ArgumentNullException.ThrowIfNull(resources);
+        ArgumentNullException.ThrowIfNull(customTheme);
+        if (ReferenceEquals(resources, customTheme))
+            throw new ArgumentException("The custom theme cannot be the target resource dictionary.", nameof(customTheme));
+        if (baseTheme == WorkspaceTheme.Custom)
+            throw new ArgumentException("A custom theme requires a built-in base theme.", nameof(baseTheme));
+
+        ApplyTheme(resources, baseTheme);
+        var wrapper = new ResourceDictionary
         {
-            WorkspaceTheme.Light => new Uri("pack://application:,,,/Tarboosh.UI;component/Themes/Light.xaml", UriKind.Absolute),
-            WorkspaceTheme.Dark => new Uri("pack://application:,,,/Tarboosh.UI;component/Themes/Dark.xaml", UriKind.Absolute),
-            _ => throw new ArgumentOutOfRangeException(nameof(theme))
+            [CustomThemeMarker] = true
+        };
+        wrapper.MergedDictionaries.Add(customTheme);
+        resources.MergedDictionaries.Add(wrapper);
+    }
+
+    internal static ResourceDictionary CreateThemeDictionary(WorkspaceTheme theme)
+    {
+        var dictionary = new ResourceDictionary
+        {
+            [BuiltInThemeMarker] = true
         };
 
+        switch (theme)
+        {
+            case WorkspaceTheme.Light:
+                AddPalette(dictionary,
+                    "#FFF7F8FC", "#FFE9EBF2", "#FFF0E8FF", "#FFFFFFFF",
+                    "#FFDDE0E9", "#FF242333", "#FF777B8C", "#FF6B09EA", "#FFFFE9E9",
+                    "#FF6B09EA", "#FFB8BAC5", "#FF16834A", "#FFB76A00", "#FFC62828");
+                AddGeometry(dictionary, 8);
+                break;
+            case WorkspaceTheme.Dark:
+                AddPalette(dictionary,
+                    "#FF171820", "#FF252631", "#FF342746", "#FF20212B",
+                    "#FF353744", "#FFF1F0F7", "#FFA4A6B5", "#FFB58AFF", "#FF482B34",
+                    "#FFB58AFF", "#FF5B5D6A", "#FF58C98A", "#FFFFB454", "#FFFF7777");
+                AddGeometry(dictionary, 8);
+                break;
+            case WorkspaceTheme.HighContrast:
+                dictionary["Workspace.Surface"] = SystemColors.WindowBrush;
+                dictionary["Workspace.TabSurface"] = SystemColors.ControlBrush;
+                dictionary["Workspace.TabHover"] = SystemColors.HighlightBrush;
+                dictionary["Workspace.TabActive"] = SystemColors.WindowBrush;
+                dictionary["Workspace.Border"] = SystemColors.WindowTextBrush;
+                dictionary["Workspace.Foreground"] = SystemColors.WindowTextBrush;
+                dictionary["Workspace.Muted"] = SystemColors.GrayTextBrush;
+                dictionary["Workspace.Accent"] = SystemColors.HighlightBrush;
+                dictionary["Workspace.DangerHover"] = SystemColors.HighlightBrush;
+                dictionary["Workspace.Focus"] = SystemColors.HighlightBrush;
+                dictionary["Workspace.Disabled"] = SystemColors.GrayTextBrush;
+                dictionary["Workspace.Success"] = SystemColors.HighlightBrush;
+                dictionary["Workspace.Warning"] = SystemColors.HighlightBrush;
+                dictionary["Workspace.Danger"] = SystemColors.HighlightBrush;
+                AddGeometry(dictionary, 4);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(theme));
+        }
+
+        return dictionary;
+    }
+
+    private static void AddPalette(
+        ResourceDictionary dictionary,
+        string surface,
+        string tabSurface,
+        string tabHover,
+        string tabActive,
+        string border,
+        string foreground,
+        string muted,
+        string accent,
+        string dangerHover,
+        string focus,
+        string disabled,
+        string success,
+        string warning,
+        string danger)
+    {
+        dictionary["Workspace.Surface"] = Brush(surface);
+        dictionary["Workspace.TabSurface"] = Brush(tabSurface);
+        dictionary["Workspace.TabHover"] = Brush(tabHover);
+        dictionary["Workspace.TabActive"] = Brush(tabActive);
+        dictionary["Workspace.Border"] = Brush(border);
+        dictionary["Workspace.Foreground"] = Brush(foreground);
+        dictionary["Workspace.Muted"] = Brush(muted);
+        dictionary["Workspace.Accent"] = Brush(accent);
+        dictionary["Workspace.DangerHover"] = Brush(dangerHover);
+        dictionary["Workspace.Focus"] = Brush(focus);
+        dictionary["Workspace.Disabled"] = Brush(disabled);
+        dictionary["Workspace.Success"] = Brush(success);
+        dictionary["Workspace.Warning"] = Brush(warning);
+        dictionary["Workspace.Danger"] = Brush(danger);
+    }
+
+    private static SolidColorBrush Brush(string hex)
+    {
+        var color = (Color)ColorConverter.ConvertFromString(hex);
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
+    }
+
+    private static void AddGeometry(ResourceDictionary dictionary, double radius)
+    {
+        dictionary["Workspace.TabCornerRadius"] = new CornerRadius(radius, radius, 0, 0);
+        dictionary["Workspace.TabHeaderMargin"] = new Thickness(0, 0, 4, 7);
+        dictionary["Workspace.TabHeaderPadding"] = new Thickness(12, 8, 12, 8);
+        dictionary["Workspace.TabHeaderMinWidth"] = 110d;
+        dictionary["Workspace.TabHeaderMaxWidth"] = 230d;
+    }
+
+    private static WorkspaceTheme ResolveSystemTheme()
+    {
+        if (SystemParameters.HighContrast)
+            return WorkspaceTheme.HighContrast;
+
+        var color = SystemColors.WindowColor;
+        var luminance = (0.2126 * color.R) + (0.7152 * color.G) + (0.0722 * color.B);
+        return luminance < 128 ? WorkspaceTheme.Dark : WorkspaceTheme.Light;
+    }
+
+    private static void RemoveWorkspaceThemeDictionaries(ResourceDictionary resources)
+    {
         var dictionaries = resources.MergedDictionaries;
         for (var index = dictionaries.Count - 1; index >= 0; index--)
         {
-            var existing = dictionaries[index].Source?.OriginalString;
-            if (existing?.Contains("/Themes/Light.xaml", StringComparison.OrdinalIgnoreCase) == true ||
-                existing?.Contains("/Themes/Dark.xaml", StringComparison.OrdinalIgnoreCase) == true)
+            if (dictionaries[index].Contains(BuiltInThemeMarker) ||
+                dictionaries[index].Contains(CustomThemeMarker))
                 dictionaries.RemoveAt(index);
         }
-
-        dictionaries.Add(new ResourceDictionary { Source = source });
     }
 }

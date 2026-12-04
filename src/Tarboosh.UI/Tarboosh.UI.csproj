@@ -4,6 +4,27 @@
     <UseWPF>true</UseWPF>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <RootNamespace>Tarboosh.UI</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <PackageId>Tarboosh.UI</PackageId>
+    <Version>0.1.0-preview.1</Version>
+    <Authors>Geeky-Pro</Authors>
+    <Description>Reusable browser-style tabbed workspace controls for WPF applications.</Description>
+    <PackageTags>wpf;tabs;workspace;controls;tabbed-window</PackageTags>
+    <PackageProjectUrl>https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>
-  <ItemGroup><ProjectReference Include="../Tarboosh.TabbedWorkspace/Tarboosh.TabbedWorkspace.csproj" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Tarboosh.TabbedWorkspace/Tarboosh.TabbedWorkspace.csproj" />
+    <InternalsVisibleTo Include="Tarboosh.TabbedWorkspace.IntegrationTests" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
 </Project>

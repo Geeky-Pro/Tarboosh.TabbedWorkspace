@@ -8,6 +8,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Tarboosh.UI", "src\Tarboosh
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Tarboosh.TabbedWorkspace.Demo", "src\Tarboosh.TabbedWorkspace.Demo\Tarboosh.TabbedWorkspace.Demo.csproj", "{2A0B9B10-1D3C-4B16-A5C1-5C9F2A1D1003}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TabbedWorkspace.ConsumerSample", "samples\TabbedWorkspace.ConsumerSample\TabbedWorkspace.ConsumerSample.csproj", "{2A0B9B10-1D3C-4B16-A5C1-5C9F2A1D1006}"
+EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Tarboosh.TabbedWorkspace.Tests", "tests\Tarboosh.TabbedWorkspace.Tests\Tarboosh.TabbedWorkspace.Tests.csproj", "{2A0B9B10-1D3C-4B16-A5C1-5C9F2A1D1004}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Tarboosh.TabbedWorkspace.IntegrationTests", "tests\Tarboosh.TabbedWorkspace.IntegrationTests\Tarboosh.TabbedWorkspace.IntegrationTests.csproj", "{2A0B9B10-1D3C-4B16-A5C1-5C9F2A1D1005}"
@@ -38,6 +40,10 @@ Global
 		{2A0B9B10-1D3C-4B16-A5C1-5C9F2A1D1005}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{2A0B9B10-1D3C-4B16-A5C1-5C9F2A1D1005}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{2A0B9B10-1D3C-4B16-A5C1-5C9F2A1D1005}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2A0B9B10-1D3C-4B16-A5C1-5C9F2A1D1006}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2A0B9B10-1D3C-4B16-A5C1-5C9F2A1D1006}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2A0B9B10-1D3C-4B16-A5C1-5C9F2A1D1006}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2A0B9B10-1D3C-4B16-A5C1-5C9F2A1D1006}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

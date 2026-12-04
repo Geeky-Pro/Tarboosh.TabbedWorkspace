@@ -19,7 +19,9 @@ public sealed class FloatingWindowManager
     private readonly HashSet<string> _floatingWindowIds = new(StringComparer.Ordinal);
     private readonly HashSet<string> _windowsClosing = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> _dragHoldCounts = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, WorkspaceWindowPlacementTracker> _placementTrackers = new(StringComparer.Ordinal);
     private bool _isShuttingDown;
+    private int _emptyFloatingWindowClosureDeferrals;
 
     public FloatingWindowManager(
         WorkspaceManager workspace,
@@ -50,12 +52,29 @@ public sealed class FloatingWindowManager
 
         PrimaryWindowId = workspaceWindowId;
         _windows.Add(workspaceWindowId, window);
+        _placementTrackers[workspaceWindowId] = new WorkspaceWindowPlacementTracker(
+            window,
+            _workspace.Windows.Single(item => string.Equals(item.Id, workspaceWindowId, StringComparison.Ordinal)));
     }
 
     public Window? GetWindow(string workspaceWindowId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(workspaceWindowId);
         return _windows.TryGetValue(workspaceWindowId, out var window) ? window : null;
+    }
+
+    internal bool ShouldMoveFloatingHostWithSingleTab(string workspaceWindowId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(workspaceWindowId);
+
+        if (string.Equals(workspaceWindowId, PrimaryWindowId, StringComparison.Ordinal) ||
+            !_floatingWindowIds.Contains(workspaceWindowId) ||
+            !_windows.ContainsKey(workspaceWindowId))
+            return false;
+
+        var logicalWindow = _workspace.Windows.FirstOrDefault(item =>
+            string.Equals(item.Id, workspaceWindowId, StringComparison.Ordinal));
+        return logicalWindow?.TabManager.Tabs.Count == 1;
     }
  
     /// <summary>
@@ -72,6 +91,25 @@ public sealed class FloatingWindowManager
         _dragHoldCounts.TryGetValue(workspaceWindowId, out var count);
         _dragHoldCounts[workspaceWindowId] = count + 1;
         return new DragHoldLease(this, workspaceWindowId);
+    }
+
+    internal IDisposable DeferEmptyFloatingWindowClosure()
+    {
+        _emptyFloatingWindowClosureDeferrals++;
+        return new EmptyFloatingWindowClosureDeferral(this);
+    }
+
+    private void ReleaseEmptyFloatingWindowClosureDeferral() =>
+        _emptyFloatingWindowClosureDeferrals--;
+
+    private sealed class EmptyFloatingWindowClosureDeferral : IDisposable
+    {
+        private FloatingWindowManager? _owner;
+
+        public EmptyFloatingWindowClosureDeferral(FloatingWindowManager owner) => _owner = owner;
+
+        public void Dispose() =>
+            Interlocked.Exchange(ref _owner, null)?.ReleaseEmptyFloatingWindowClosureDeferral();
     }
 
     private void ReleaseDragHold(string workspaceWindowId)
@@ -230,6 +268,10 @@ public sealed class FloatingWindowManager
             if (logicalWindow is not null && logicalWindow.TabManager.Tabs.Count == 0)
                 _workspace.RemoveWindow(id);
         }
+
+        if (PrimaryWindowId is { } primaryId &&
+            _placementTrackers.Remove(primaryId, out var primaryTracker))
+            primaryTracker.Dispose();
     }
 
     private void RegisterFloatingWindow(WorkspaceWindow logicalWindow, Window window)
@@ -239,6 +281,7 @@ public sealed class FloatingWindowManager
 
         _windows.Add(logicalWindow.Id, window);
         _floatingWindowIds.Add(logicalWindow.Id);
+        _placementTrackers[logicalWindow.Id] = new WorkspaceWindowPlacementTracker(window, logicalWindow);
         logicalWindow.TabManager.TabRemoved += OnFloatingTabRemoved;
         window.Closing += OnFloatingWindowClosing;
         window.Closed += OnFloatingWindowClosed;
@@ -290,7 +333,8 @@ public sealed class FloatingWindowManager
 
     private void OnFloatingTabRemoved(object? sender, WorkspaceTab tab)
     {
-        if (_isShuttingDown || sender is not TabManager tabManager || tabManager.Tabs.Count != 0)
+        if (_isShuttingDown || _emptyFloatingWindowClosureDeferrals > 0 ||
+            sender is not TabManager tabManager || tabManager.Tabs.Count != 0)
             return;
 
         var logicalWindow = _workspace.Windows.FirstOrDefault(item =>
@@ -341,6 +385,8 @@ public sealed class FloatingWindowManager
             string.Equals(item.Id, id, StringComparison.Ordinal));
         if (logicalWindow is not null)
             logicalWindow.TabManager.TabRemoved -= OnFloatingTabRemoved;
+        if (id is not null && _placementTrackers.Remove(id, out var tracker))
+            tracker.Dispose();
 
         window.Closing -= OnFloatingWindowClosing;
         window.Closed -= OnFloatingWindowClosed;
