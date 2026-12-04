@@ -43,7 +43,8 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - `SelectedItem` and `SelectedIndex` dependency properties synchronize with `TabManager.ActiveTab`; `SelectedContent` exposes the active `WorkspaceTab.State` object. `ActiveContentTemplate`/`ActiveContentTemplateSelector` customize its presentation. Header templates/selectors and the standalone consumer sample are implemented. The sample uses the public control in a chromeless browser-style host.
 - `WorkspaceTab.Id` is currently the tab instance identity; workspace-wide uniqueness is not enforced.
 - No separate `TabKey` or configurable duplicate policy exists.
-- An initial WPF-side async content resolver, explicit ownership, and per-host cache policy now exist. Further hardening is still needed for delayed/stale completions, transfer races, dispatcher behavior, and async disposal lifecycle.
+- The WPF async content resolver now has regression coverage for close-during-load and cross-window transfer-during-load; late host-owned results are expected to be disposed without replacing destination content. Further hardening remains for dispatcher failure boundaries, async disposal ordering, and cache/lifetime edge cases.
+- `TabbedWorkspace` exposes separate `EmptyContent` and `EmptyContentTemplate` presentation settings, distinct from active, loading, and error states; default empty text is “No tab selected.”
 - Close protection exists per tab; atomic workspace-wide close orchestration does not.
 - Themes currently expose Light/Dark dictionaries; stable public token/customization contract and localization are incomplete.
 - Versioned JSON workspace layout serialization/restoration is not implemented.
