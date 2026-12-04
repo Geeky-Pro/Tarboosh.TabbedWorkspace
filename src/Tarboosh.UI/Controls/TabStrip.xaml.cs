@@ -27,6 +27,16 @@ public partial class TabStrip : UserControl
     public TabStrip()
     {
         InitializeComponent();
+        if (TryFindResource("Workspace.String.TabAll") is not null)
+        {
+            OverflowButton.SetResourceReference(ToolTipProperty, "Workspace.String.TabAll");
+            OverflowButton.SetResourceReference(AutomationProperties.NameProperty, "Workspace.String.TabAll");
+        }
+        if (TryFindResource("Workspace.String.TabNew") is not null)
+        {
+            NewTabButton.SetResourceReference(ToolTipProperty, "Workspace.String.TabNew");
+            NewTabButton.SetResourceReference(AutomationProperties.NameProperty, "Workspace.String.TabNew");
+        }
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
     }
