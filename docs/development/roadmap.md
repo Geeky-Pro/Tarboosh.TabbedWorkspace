@@ -13,8 +13,8 @@
 - [x] Owner manual validation of the latest live-drag interaction (2026-12-04).
 
 ## Phase 1 — Public API and MVVM foundation
-- [ ] Define stable public control and host composition surface.
-- [x] Add the initial embeddable `TabbedWorkspace` composition control and selection/content-template dependency-property prototype (consumer `ItemsSource` adapter remains outstanding).
+- [x] Define the initial public control and host composition surface; optional `TabbedWindow` façade and final API freeze remain.
+- [x] Add the embeddable `TabbedWorkspace` composition control, selection/content-template dependency properties, and consumer `ItemsSource` adapter.
 - [ ] Implement optional `TabbedWindow` façade by composition.
 - [x] Define `IWorkspaceTabItemAdapter` and explicit consumer-owned ItemsSource collection ownership.
 - [x] Implement observable ItemsSource Add/Remove/Move/Replace/Reset synchronization, reverse synchronization from manager operations, and guarded removal behavior.
@@ -27,7 +27,7 @@
 
 ## Phase 2 — Content resolver and lifetime
 - [x] Define host content resolver contract (`IWorkspaceContentResolver` in the WPF layer).
-- [x] Support asynchronous view creation and cancellation (initial implementation; delayed/stale completion tests remain).
+- [x] Support asynchronous view creation and cancellation, including delayed close/transfer stale-completion regression tests.
 - [x] Define per-host view caching and explicit consumer/host disposal ownership.
 - [x] Preserve logical/view-model state across cross-window transfers without moving WPF visuals; destination hosts resolve their own content.
 - [x] Add configurable loading/error content and resolver-failure integration coverage.
@@ -37,7 +37,7 @@
 - [x] Publish stable DynamicResource design-token keys for semantic colors and tab geometry.
 - [x] Add System/Custom theme modes and High Contrast behavior.
 - [ ] Expose the remaining supported control templates and command/context-menu styles (header templates and item-container styling are already available).
-- [x] Add English and Arabic resource dictionaries for built-in control labels.
+- [x] Add built-in English and Arabic resource sets for control labels.
 - [x] Add runtime theme and localization tests.
 
 ## Phase 4 — Workspace lifecycle
