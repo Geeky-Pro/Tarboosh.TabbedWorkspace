@@ -1,34 +1,20 @@
-<Window x:Class="TabbedWorkspace.ConsumerSample.MainWindow"
+<ui:ChromelessWindow x:Class="TabbedWorkspace.ConsumerSample.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="clr-namespace:Tarboosh.UI;assembly=Tarboosh.UI"
     xmlns:controls="clr-namespace:Tarboosh.UI.Controls;assembly=Tarboosh.UI"
     Title="TabbedWorkspace — Consumer MVVM Sample"
-    Width="1120" Height="720" MinWidth="760" MinHeight="480"
-    WindowStartupLocation="CenterScreen" Background="#F3F5F9">
-    <DockPanel>
-        <Border DockPanel.Dock="Top" Padding="18,12" Background="#202433">
-            <DockPanel>
-                <StackPanel>
-                    <TextBlock Text="TARBOOSH / CONSUMER SAMPLE" Foreground="#B9A7FF"
-                               FontSize="10" FontWeight="Bold"/>
-                    <TextBlock Text="Embedded Tabbed Workspace" Foreground="White"
-                               FontSize="19" FontWeight="SemiBold" Margin="0,3,0,0"/>
-                </StackPanel>
-                <Button DockPanel.Dock="Right" Content="+ Add document"
-                        Click="AddDocument_Click" Padding="14,7" Margin="16,0,0,0"
-                        VerticalAlignment="Center"/>
-            </DockPanel>
-        </Border>
-        <Border Margin="18" CornerRadius="10" Background="White"
-                BorderBrush="#DCE1EA" BorderThickness="1">
-            <controls:TabbedWorkspace x:Name="Workspace"
-                Manager="{Binding TabManager}"
-                ItemAdapter="{Binding TabItemAdapter}"
-                ItemsSource="{Binding OpenTabs}"
-                SelectedItem="{Binding ActiveTab, Mode=TwoWay}"
-                ItemTemplate="{StaticResource DocumentHeaderTemplate}"
-                ActiveContentTemplate="{StaticResource DocumentContentTemplate}"
-                NewTabRequested="Workspace_NewTabRequested"/>
-        </Border>
-    </DockPanel>
-</Window>
+    Width="1180" Height="760" MinWidth="820" MinHeight="540"
+    WindowStartupLocation="CenterScreen"
+    Background="{DynamicResource Workspace.Surface}"
+    FlowDirection="RightToLeft">
+    <controls:TabbedWorkspace x:Name="Workspace"
+        Manager="{Binding TabManager}"
+        ItemAdapter="{Binding TabItemAdapter}"
+        ItemsSource="{Binding OpenTabs}"
+        SelectedItem="{Binding ActiveTab, Mode=TwoWay}"
+        ItemTemplate="{StaticResource DocumentHeaderTemplate}"
+        ActiveContentTemplate="{StaticResource DocumentContentTemplate}"
+        ShowWindowChromeControls="True"
+        NewTabRequested="Workspace_NewTabRequested"/>
+</ui:ChromelessWindow>
