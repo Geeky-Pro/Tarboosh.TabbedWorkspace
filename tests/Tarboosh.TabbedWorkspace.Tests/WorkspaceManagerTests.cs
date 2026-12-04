@@ -167,6 +167,90 @@ public sealed class WorkspaceManagerTests
         Assert.Same(tab, Assert.Single(destination.TabManager.Tabs));
     }
 
+    [Fact]
+    public void OpenTab_DefaultsTabKeyToInstanceIdAndAllowsMultipleInstances()
+    {
+        var workspace = new WorkspaceManager();
+        var main = workspace.CreateWindow("main");
+        var secondary = workspace.CreateWindow("secondary", activate: false);
+        var first = new WorkspaceTab("tab-1", "First", "screen.document", tabKey: "document:42");
+        var second = new WorkspaceTab("tab-2", "Second", "screen.document", tabKey: "document:42");
+
+        var firstResult = workspace.OpenTab(main.Id, first);
+        var secondResult = workspace.OpenTab(secondary.Id, second);
+
+        Assert.Equal("tab-1", CreateTab("tab-1").TabKey);
+        Assert.Equal(WorkspaceTabOpenStatus.Added, firstResult.Status);
+        Assert.Equal(WorkspaceTabOpenStatus.Added, secondResult.Status);
+        Assert.Equal(2, workspace.Windows.Sum(window => window.TabManager.Tabs.Count));
+    }
+
+    [Fact]
+    public void OpenTab_ActivateExistingReusesTabAndActivatesItsWindow()
+    {
+        var workspace = new WorkspaceManager { DuplicatePolicy = DuplicateTabPolicy.ActivateExisting };
+        var main = workspace.CreateWindow("main");
+        var secondary = workspace.CreateWindow("secondary", activate: false);
+        var existing = new WorkspaceTab("existing", "Existing", "screen.document", tabKey: "document:42");
+        workspace.OpenTab(main.Id, existing);
+
+        var requested = new WorkspaceTab("requested", "Requested", "screen.document", tabKey: "document:42");
+        var result = workspace.OpenTab(secondary.Id, requested);
+
+        Assert.Equal(WorkspaceTabOpenStatus.ActivatedExisting, result.Status);
+        Assert.Same(existing, result.Tab);
+        Assert.Same(main, result.Window);
+        Assert.Same(main, workspace.ActiveWindow);
+        Assert.Same(existing, main.TabManager.ActiveTab);
+        Assert.Empty(secondary.TabManager.Tabs);
+    }
+
+    [Fact]
+    public void OpenTab_RejectDuplicateReturnsRejectedWithoutMutatingTarget()
+    {
+        var workspace = new WorkspaceManager { DuplicatePolicy = DuplicateTabPolicy.RejectDuplicate };
+        var main = workspace.CreateWindow("main");
+        var secondary = workspace.CreateWindow("secondary", activate: false);
+        workspace.OpenTab(main.Id, new WorkspaceTab("existing", "Existing", "screen.document", tabKey: "document:42"));
+
+        var requested = new WorkspaceTab("requested", "Requested", "screen.document", tabKey: "document:42");
+        var result = workspace.OpenTab(secondary.Id, requested);
+
+        Assert.Equal(WorkspaceTabOpenStatus.Rejected, result.Status);
+        Assert.Same(requested, result.Tab);
+        Assert.Empty(secondary.TabManager.Tabs);
+        Assert.Single(main.TabManager.Tabs);
+    }
+
+    [Fact]
+    public void TransferTab_RejectsDestinationTabKeyDuplicateWhenPolicyRequiresUniqueness()
+    {
+        var workspace = new WorkspaceManager { DuplicatePolicy = DuplicateTabPolicy.RejectDuplicate };
+        var source = workspace.CreateWindow("source");
+        var destination = workspace.CreateWindow("destination", activate: false);
+        var moving = new WorkspaceTab("moving", "Moving", "screen.document", tabKey: "document:42");
+        var existing = new WorkspaceTab("existing", "Existing", "screen.document", tabKey: "document:42");
+        source.TabManager.Add(moving);
+        destination.TabManager.Add(existing);
+
+        Assert.False(workspace.TransferTab("source", "destination", moving.Id));
+        Assert.Same(moving, Assert.Single(source.TabManager.Tabs));
+        Assert.Same(existing, Assert.Single(destination.TabManager.Tabs));
+    }
+
+    [Fact]
+    public void OpenTab_RejectsSameTabInstanceInDifferentWorkspaceWindow()
+    {
+        var workspace = new WorkspaceManager();
+        var main = workspace.CreateWindow("main");
+        var secondary = workspace.CreateWindow("secondary", activate: false);
+        var tab = CreateTab("shared");
+        workspace.OpenTab(main.Id, tab);
+
+        Assert.Throws<InvalidOperationException>(() => workspace.OpenTab(secondary.Id, tab));
+        Assert.Empty(secondary.TabManager.Tabs);
+    }
+
     private static WorkspaceTab CreateTab(string id) => new(id, id, $"demo.{id}");
     [Fact]
     public void TransferTab_InvalidPinnedInsertion_DoesNotDetachSourceTab()
