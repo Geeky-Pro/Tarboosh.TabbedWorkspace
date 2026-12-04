@@ -1,3 +1,20 @@
+## 2026-12-04 — Embeddable TabbedWorkspace API Prototype
+
+### Implemented
+- Added the first public `TabbedWorkspace` WPF UserControl as an embeddable composition façade over the existing `TabStrip`.
+- Exposed dependency properties for the logical `TabManager`, two-way `SelectedItem`/`SelectedIndex`, active content `ContentTemplate`/`ContentTemplateSelector`, workspace window identity, floating-window coordination, tear-off, and host shortcuts.
+- Active content is presented from `WorkspaceTab.State`; no WPF view or visual was added to Core.
+- Added STA integration tests for manager-to-selection synchronization and selection changes through both selection properties.
+
+### Scope and limitations
+- This is a thin public API prototype; it does not yet implement generic consumer `ItemsSource` adaptation or collection ownership semantics.
+- Header templates/selectors, content resolver/lifetime contracts, optional `TabbedWindow`, and full MVVM consumer sample remain future work.
+- Existing `TabStrip` and Core APIs remain intact.
+
+### Validation
+- Windows CI was triggered by source changes. The run associated with an earlier commit was still in progress at the time of this update; the latest test commit requires its own completed CI result.
+- No local Windows WPF build/test is claimed.
+
 ## 2026-12-04 — Public API Productization Kickoff
 
 ### Added
