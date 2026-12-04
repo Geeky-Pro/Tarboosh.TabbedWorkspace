@@ -179,7 +179,7 @@ public partial class TabbedWorkspace : UserControl
         var index = (int)e.NewValue;
         if (index >= 0 && index < control.Manager.Tabs.Count)
             control.Manager.Activate(control.Manager.Tabs[index].Id);
-        else if (index != -1)
+        else
             control.SynchronizeSelection(control.Manager.ActiveTab);
     }
 
