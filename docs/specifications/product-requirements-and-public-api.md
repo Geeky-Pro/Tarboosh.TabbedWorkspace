@@ -134,6 +134,12 @@ The public API should cover:
 - Keyboard shortcuts with opt-out and host-level routing configuration.
 - Typed results for expected failures; cancellation should not be reported as an exceptional failure.
 
+### MVVM command integration
+
+The public WPF `TabbedWorkspace` exposes optional `ICommand` hooks for `NewTabCommand`, `ReopenLastClosedCommand`, and `CloseAllTabsCommand`. Each command receives the current `TabManager` as its parameter. If no command is supplied, built-in event/Core behavior remains available. Direct asynchronous methods include `CloseTabAsync` and `CloseAllTabsAsync`.
+
+Additional command coverage for close-others/close-to-right, pin/unpin, and host/window actions remains future work.
+
 ### Close guard
 
 Retain per-tab asynchronous close guards and add workspace-level orchestration.
