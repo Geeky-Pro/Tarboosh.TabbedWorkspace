@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
 using Tarboosh.UI.Adapters;
+using Tarboosh.UI.Content;
 
 namespace Tarboosh.UI.Controls;
 
@@ -18,11 +19,18 @@ public partial class TabbedWorkspace : UserControl
 {
     private bool _updatingSelection;
     private WorkspaceItemsSourceBridge? _itemsSourceBridge;
+    private readonly Dictionary<string, WorkspaceContentResolution> _contentCache = new(StringComparer.Ordinal);
+    private CancellationTokenSource? _contentResolutionCancellation;
+    private WorkspaceContentResolution? _activeContentResolution;
+    private string? _contentTabId;
+    private long _contentResolutionVersion;
 
     public TabbedWorkspace()
     {
         InitializeComponent();
         PART_TabStrip.ConfirmUnsavedChangesAsync = ConfirmUnsavedChangesAsync;
+        Loaded += Control_Loaded;
+        Unloaded += Control_Unloaded;
         SetCurrentValue(ManagerProperty, new TabManager());
     }
 
@@ -125,6 +133,50 @@ public partial class TabbedWorkspace : UserControl
                 FrameworkPropertyMetadataOptions.BindsTwoWayByDefault,
                 OnSelectedIndexChanged));
 
+    /// <summary>Resolves the active logical tab into content owned by this WPF host.</summary>
+    public IWorkspaceContentResolver? ContentResolver
+    {
+        get => (IWorkspaceContentResolver?)GetValue(ContentResolverProperty);
+        set => SetValue(ContentResolverProperty, value);
+    }
+
+    public static readonly DependencyProperty ContentResolverProperty =
+        DependencyProperty.Register(nameof(ContentResolver), typeof(IWorkspaceContentResolver),
+            typeof(TabbedWorkspace), new PropertyMetadata(null, OnContentConfigurationChanged));
+
+    /// <summary>Controls whether resolved content is recreated or cached within this host.</summary>
+    public WorkspaceContentCachePolicy ContentCachePolicy
+    {
+        get => (WorkspaceContentCachePolicy)GetValue(ContentCachePolicyProperty);
+        set => SetValue(ContentCachePolicyProperty, value);
+    }
+
+    public static readonly DependencyProperty ContentCachePolicyProperty =
+        DependencyProperty.Register(nameof(ContentCachePolicy), typeof(WorkspaceContentCachePolicy),
+            typeof(TabbedWorkspace), new PropertyMetadata(WorkspaceContentCachePolicy.None, OnContentConfigurationChanged));
+
+    /// <summary>Content displayed while the resolver is running. Defaults to a simple text message.</summary>
+    public object? LoadingContent
+    {
+        get => GetValue(LoadingContentProperty);
+        set => SetValue(LoadingContentProperty, value);
+    }
+
+    public static readonly DependencyProperty LoadingContentProperty =
+        DependencyProperty.Register(nameof(LoadingContent), typeof(object), typeof(TabbedWorkspace),
+            new PropertyMetadata("Loading…"));
+
+    /// <summary>Content displayed when resolution fails. Detailed errors are reported by ContentResolutionFailed.</summary>
+    public object? ErrorContent
+    {
+        get => GetValue(ErrorContentProperty);
+        set => SetValue(ErrorContentProperty, value);
+    }
+
+    public static readonly DependencyProperty ErrorContentProperty =
+        DependencyProperty.Register(nameof(ErrorContent), typeof(object), typeof(TabbedWorkspace),
+            new PropertyMetadata("Unable to load this tab."));
+
     /// <summary>Template used to present the active tab's State object.</summary>
     public DataTemplate? ActiveContentTemplate
     {
@@ -223,6 +275,8 @@ public partial class TabbedWorkspace : UserControl
     public event EventHandler<WorkspaceTab>? TabActivated;
     public event EventHandler<Exception>? CloseFailed;
     public event EventHandler<Exception>? ItemsSourceSynchronizationFailed;
+    public event EventHandler<WorkspaceContentResolutionFailedEventArgs>? ContentResolutionFailed;
+    public event EventHandler<Exception>? ContentDisposalFailed;
 
     private static void OnManagerChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
     {
@@ -231,12 +285,14 @@ public partial class TabbedWorkspace : UserControl
         {
             oldManager.ActiveTabChanged -= control.Manager_ActiveTabChanged;
             oldManager.TabOrderChanged -= control.Manager_TabOrderChanged;
+            oldManager.TabRemoved -= control.Manager_TabRemoved;
         }
 
         if (e.NewValue is TabManager newManager)
         {
             newManager.ActiveTabChanged += control.Manager_ActiveTabChanged;
             newManager.TabOrderChanged += control.Manager_TabOrderChanged;
+            newManager.TabRemoved += control.Manager_TabRemoved;
             control.SynchronizeSelection(newManager.ActiveTab);
         }
         else
@@ -244,7 +300,11 @@ public partial class TabbedWorkspace : UserControl
             control.SynchronizeSelection(null);
         }
 
+        control.ClearResolvedContent();
+        control._contentTabId = null;
         control.RebuildItemsSourceBridge();
+        if (e.NewValue is TabManager manager)
+            control.ResolveContentForTab(manager.ActiveTab, force: true);
     }
 
     private static void OnItemsSourceChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e) =>
@@ -315,6 +375,19 @@ public partial class TabbedWorkspace : UserControl
     private void Manager_ActiveTabChanged(object? sender, WorkspaceTab? activeTab) =>
         SynchronizeSelection(activeTab);
 
+    private void Manager_TabRemoved(object? sender, WorkspaceTab tab)
+    {
+        CancelPendingResolutionFor(tab);
+        if (_contentCache.Remove(tab.Id, out var cached))
+            _ = DisposeResolutionAsync(cached);
+
+        if (string.Equals(_contentTabId, tab.Id, StringComparison.Ordinal))
+        {
+            ReleaseActiveResolution();
+            _contentTabId = null;
+        }
+    }
+
     private void Manager_TabOrderChanged(object? sender, EventArgs e) =>
         SynchronizeSelection(Manager.ActiveTab);
 
@@ -336,15 +409,183 @@ public partial class TabbedWorkspace : UserControl
         {
             SetCurrentValue(SelectedItemProperty, activeTab);
             SetCurrentValue(SelectedIndexProperty, activeTab is null ? -1 : GetTabIndex(Manager, activeTab));
-            SetValue(SelectedContentPropertyKey, activeTab?.State);
+            if (activeTab is null)
+                SetValue(SelectedContentPropertyKey, null);
         }
         finally
         {
             _updatingSelection = false;
         }
 
+        ResolveContentForTab(activeTab);
         GetBindingExpression(SelectedItemProperty)?.UpdateSource();
         GetBindingExpression(SelectedIndexProperty)?.UpdateSource();
+    }
+
+    private static void OnContentConfigurationChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
+    {
+        var control = (TabbedWorkspace)dependencyObject;
+        control.ClearResolvedContent();
+        control._contentTabId = null;
+        control.ResolveContentForTab(control.Manager?.ActiveTab, force: true);
+    }
+
+    private void ResolveContentForTab(WorkspaceTab? tab, bool force = false)
+    {
+        if (!force && string.Equals(_contentTabId, tab?.Id, StringComparison.Ordinal))
+            return;
+
+        CancelPendingResolution();
+        ReleaseActiveResolution();
+        _contentTabId = tab?.Id;
+
+        if (tab is null)
+        {
+            SetValue(SelectedContentPropertyKey, null);
+            return;
+        }
+
+        if (ContentResolver is null)
+        {
+            SetValue(SelectedContentPropertyKey, tab.State);
+            return;
+        }
+
+        if (ContentCachePolicy == WorkspaceContentCachePolicy.PerHost &&
+            _contentCache.TryGetValue(tab.Id, out var cached))
+        {
+            SetValue(SelectedContentPropertyKey, cached.Content);
+            return;
+        }
+
+        SetValue(SelectedContentPropertyKey, LoadingContent);
+        var cancellation = new CancellationTokenSource();
+        _contentResolutionCancellation = cancellation;
+        var version = ++_contentResolutionVersion;
+        _ = ResolveContentAsync(tab, version, cancellation);
+    }
+
+    private async Task ResolveContentAsync(WorkspaceTab tab, long version, CancellationTokenSource cancellation)
+    {
+        WorkspaceContentResolution? resolution = null;
+        try
+        {
+            var resolver = ContentResolver;
+            if (resolver is null)
+                return;
+
+            resolution = await resolver.ResolveAsync(
+                new WorkspaceContentRequest(tab, WorkspaceWindowId),
+                cancellation.Token);
+
+            if (resolution is null)
+                throw new InvalidOperationException("The content resolver returned a null resolution.");
+
+            if (cancellation.IsCancellationRequested ||
+                version != _contentResolutionVersion ||
+                !ReferenceEquals(Manager.ActiveTab, tab) ||
+                !Manager.Tabs.Contains(tab))
+            {
+                await DisposeResolutionAsync(resolution);
+                return;
+            }
+
+            if (ContentCachePolicy == WorkspaceContentCachePolicy.PerHost)
+                _contentCache[tab.Id] = resolution;
+            else
+                _activeContentResolution = resolution;
+
+            SetValue(SelectedContentPropertyKey, resolution.Content);
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            if (resolution is not null)
+                await DisposeResolutionAsync(resolution);
+        }
+        catch (Exception exception)
+        {
+            if (version == _contentResolutionVersion &&
+                ReferenceEquals(Manager.ActiveTab, tab))
+            {
+                SetValue(SelectedContentPropertyKey, ErrorContent);
+                ContentResolutionFailed?.Invoke(
+                    this,
+                    new WorkspaceContentResolutionFailedEventArgs(tab, exception));
+            }
+        }
+        finally
+        {
+            if (ReferenceEquals(_contentResolutionCancellation, cancellation))
+                _contentResolutionCancellation = null;
+            cancellation.Dispose();
+        }
+    }
+
+    private void CancelPendingResolution()
+    {
+        _contentResolutionVersion++;
+        _contentResolutionCancellation?.Cancel();
+        _contentResolutionCancellation = null;
+    }
+
+    private void CancelPendingResolutionFor(WorkspaceTab tab)
+    {
+        if (string.Equals(_contentTabId, tab.Id, StringComparison.Ordinal))
+            CancelPendingResolution();
+    }
+
+    private void ReleaseActiveResolution()
+    {
+        if (_activeContentResolution is { } resolution)
+        {
+            _activeContentResolution = null;
+            _ = DisposeResolutionAsync(resolution);
+        }
+    }
+
+    private void ClearResolvedContent()
+    {
+        CancelPendingResolution();
+        ReleaseActiveResolution();
+        foreach (var resolution in _contentCache.Values)
+            _ = DisposeResolutionAsync(resolution);
+        _contentCache.Clear();
+    }
+
+    private async Task DisposeResolutionAsync(WorkspaceContentResolution resolution)
+    {
+        if (resolution.Ownership != WorkspaceContentOwnership.Host)
+            return;
+
+        try
+        {
+            switch (resolution.Content)
+            {
+                case IAsyncDisposable asyncDisposable:
+                    await asyncDisposable.DisposeAsync();
+                    break;
+                case IDisposable disposable:
+                    disposable.Dispose();
+                    break;
+            }
+        }
+        catch (Exception exception)
+        {
+            ContentDisposalFailed?.Invoke(this, exception);
+        }
+    }
+
+    private void Control_Loaded(object sender, RoutedEventArgs e)
+    {
+        _contentTabId = null;
+        ResolveContentForTab(Manager?.ActiveTab, force: true);
+    }
+
+    private void Control_Unloaded(object sender, RoutedEventArgs e)
+    {
+        ClearResolvedContent();
+        _contentTabId = null;
+        SetValue(SelectedContentPropertyKey, null);
     }
 
     private void TabStrip_NewTabRequested(object? sender, EventArgs e) =>
