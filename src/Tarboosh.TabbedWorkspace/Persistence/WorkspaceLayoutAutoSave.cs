@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Tarboosh.TabbedWorkspace.Models;
 
 namespace Tarboosh.TabbedWorkspace.Persistence;
@@ -99,7 +100,25 @@ public sealed class WorkspaceLayoutAutoSave : IAsyncDisposable
         ScheduleSnapshot();
     }
 
-    private void OnTabChanged(object? sender, WorkspaceTab tab) => ScheduleSnapshot();
+    private void OnTabAdded(object? sender, WorkspaceTab tab)
+    {
+        tab.PropertyChanged += OnTabPropertyChanged;
+        ScheduleSnapshot();
+    }
+
+    private void OnTabRemoved(object? sender, WorkspaceTab tab)
+    {
+        tab.PropertyChanged -= OnTabPropertyChanged;
+        ScheduleSnapshot();
+    }
+
+    private void OnTabPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(WorkspaceTab.Title) or
+            nameof(WorkspaceTab.IsPinned) or
+            nameof(WorkspaceTab.CanClose))
+            ScheduleSnapshot();
+    }
     private void OnActiveTabChanged(object? sender, WorkspaceTab? tab) => ScheduleSnapshot();
     private void OnTabOrderChanged(object? sender, EventArgs e) => ScheduleSnapshot();
     private void OnPlacementChanged(object? sender, EventArgs e) => ScheduleSnapshot();
@@ -107,8 +126,10 @@ public sealed class WorkspaceLayoutAutoSave : IAsyncDisposable
 
     private void Subscribe(WorkspaceWindow window)
     {
-        window.TabManager.TabAdded += OnTabChanged;
-        window.TabManager.TabRemoved += OnTabChanged;
+        window.TabManager.TabAdded += OnTabAdded;
+        window.TabManager.TabRemoved += OnTabRemoved;
+        foreach (var tab in window.TabManager.Tabs)
+            tab.PropertyChanged += OnTabPropertyChanged;
         window.TabManager.ActiveTabChanged += OnActiveTabChanged;
         window.TabManager.TabOrderChanged += OnTabOrderChanged;
         window.PlacementChanged += OnPlacementChanged;
@@ -116,8 +137,10 @@ public sealed class WorkspaceLayoutAutoSave : IAsyncDisposable
 
     private void Unsubscribe(WorkspaceWindow window)
     {
-        window.TabManager.TabAdded -= OnTabChanged;
-        window.TabManager.TabRemoved -= OnTabChanged;
+        window.TabManager.TabAdded -= OnTabAdded;
+        window.TabManager.TabRemoved -= OnTabRemoved;
+        foreach (var tab in window.TabManager.Tabs)
+            tab.PropertyChanged -= OnTabPropertyChanged;
         window.TabManager.ActiveTabChanged -= OnActiveTabChanged;
         window.TabManager.TabOrderChanged -= OnTabOrderChanged;
         window.PlacementChanged -= OnPlacementChanged;
