@@ -62,7 +62,7 @@ public static class ThemeManager
         if (SystemParameters.HighContrast)
             return WorkspaceTheme.HighContrast;
 
-        var color = SystemParameters.WindowColor;
+        var color = SystemColors.WindowColor;
         var luminance = (0.2126 * color.R) + (0.7152 * color.G) + (0.0722 * color.B);
         return luminance < 128 ? WorkspaceTheme.Dark : WorkspaceTheme.Light;
     }
