@@ -13,6 +13,21 @@ public partial class WindowChromeControls : UserControl
     public WindowChromeControls()
     {
         InitializeComponent();
+        if (TryFindResource("Workspace.String.WindowClose") is not null)
+        {
+            CloseWindowButton.SetResourceReference(ToolTipProperty, "Workspace.String.WindowClose");
+            CloseWindowButton.SetResourceReference(AutomationProperties.NameProperty, "Workspace.String.WindowClose");
+        }
+        if (TryFindResource("Workspace.String.WindowMaximizeRestore") is not null)
+        {
+            MaximizeButton.SetResourceReference(ToolTipProperty, "Workspace.String.WindowMaximizeRestore");
+            MaximizeButton.SetResourceReference(AutomationProperties.NameProperty, "Workspace.String.WindowMaximizeRestore");
+        }
+        if (TryFindResource("Workspace.String.WindowMinimize") is not null)
+        {
+            MinimizeWindowButton.SetResourceReference(ToolTipProperty, "Workspace.String.WindowMinimize");
+            MinimizeWindowButton.SetResourceReference(AutomationProperties.NameProperty, "Workspace.String.WindowMinimize");
+        }
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
     }
