@@ -395,3 +395,16 @@ For each future implementation task, add date, changed files/features, decisions
 ### Follow-up validation — Host dispatcher exposure
 - Added the owning WPF `Dispatcher` to `WorkspaceContentRequest` and documented dispatcher affinity for resolvers that create WPF visuals after asynchronous work.
 - Windows CI run #47255565898 passed Restore, Build, and Test for commit `af9d28f657385b4dcdca4329e8a5e7dbd36772d6`: 40 Core unit tests and 30 WPF integration tests passed; 0 build warnings and 0 errors. https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47255565898
+
+
+## 2026-12-04 — Restore Browser-Style Consumer Sample Window
+
+### Corrected
+- Replaced the consumer sample's ordinary WPF `Window` and oversized dark application header with the existing `ChromelessWindow` host, matching the original browser-style reference experience.
+- Tabs now occupy the window caption row, with reusable minimize/maximize/close controls at the leading edge. The tab strip remains horizontal and supports the sample's existing MVVM collection, header/content templates, and close confirmation.
+- Added opt-in `TabbedWorkspace.ShowWindowChromeControls` (default false), so the reusable control can compose caption commands for chromeless hosts without forcing that window style on normal WPF applications.
+- Applied the shared Light theme dictionary in the consumer sample and aligned content colors with workspace design tokens.
+- Updated the sample README, embedding guide, and repository README. Added a WPF integration test for the optional caption-control API.
+
+### Validation
+- Source and XAML changes have been committed to `feature/public-api-productization`. Windows CI validation is pending; do not treat this correction as runtime-verified until the workflow passes and the sample is manually launched on Windows.
