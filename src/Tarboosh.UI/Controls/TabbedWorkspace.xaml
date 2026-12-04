@@ -10,8 +10,18 @@
         </Grid.RowDefinitions>
         <DockPanel Grid.Row="0" LastChildFill="True" FlowDirection="LeftToRight">
             <controls:WindowChromeControls DockPanel.Dock="Left"
-                Visibility="{Binding ShowWindowChromeControls, RelativeSource={RelativeSource AncestorType={x:Type controls:TabbedWorkspace}}, Converter={StaticResource BooleanToVisibilityConverter}}"
-                shell:WindowChrome.IsHitTestVisibleInChrome="True"/>
+                shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                <controls:WindowChromeControls.Style>
+                    <Style TargetType="{x:Type controls:WindowChromeControls}">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ShowWindowChromeControls, RelativeSource={RelativeSource AncestorType={x:Type controls:TabbedWorkspace}}}" Value="True">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </controls:WindowChromeControls.Style>
+            </controls:WindowChromeControls>
             <controls:TabStrip x:Name="PART_TabStrip"
             FlowDirection="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType={x:Type controls:TabbedWorkspace}}}"
             shell:WindowChrome.IsHitTestVisibleInChrome="True"
