@@ -1,3 +1,29 @@
+## 2026-12-04 — Consumer ItemsSource Adapter Foundation
+
+### Implemented
+- Added public `IWorkspaceTabItemAdapter`, a default `WorkspaceTabItemAdapter`, and `DelegateWorkspaceTabItemAdapter<TItem>` so application view models can map to Core tabs without inheriting from a library base class.
+- Added a WPF-side ItemsSource bridge that requires a mutable `IList` and `INotifyCollectionChanged` source (including `ObservableCollection<T>`).
+- Synchronized source Add/Remove/Move/Replace/Reset operations into the existing `TabManager`, and mirrored manager/UI tab additions, removals, and reorder operations back to the consumer collection.
+- Added optional adapter `UpdateTab` handling for consumer `INotifyPropertyChanged` changes, with explicit event unsubscription.
+- Rejected invalid pinned ordering and blocked external collection removals for dirty or non-closable tabs; rejected changes restore the consumer item and raise `ItemsSourceSynchronizationFailed`.
+- Exposed `ConfirmUnsavedChangesAsync` and `CloseTabAsync` on `TabbedWorkspace` so host close confirmation runs through the existing Core close guard.
+- Expanded the embedding guide and added integration coverage for collection changes, custom view-model mapping, metadata updates, dirty close protection, reset, replacement, and event cleanup.
+
+### Ownership contract
+- The application retains ownership of the collection instance. The bridge does not replace or dispose it.
+- The bridge mutates the consumer collection only to reflect workspace UI/Core operations; applications may also mutate the collection directly.
+- Dirty or non-closable items must be closed through the workspace close workflow rather than removed directly from the collection.
+
+### Validation
+- Windows CI run #47248630646 passed Restore, Build, and Test: 40 Core unit tests and 25 WPF integration tests; 0 build warnings and 0 errors.
+- https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47248630646
+- No local Windows WPF build/test is claimed; validation was performed by the Windows GitHub Actions runner.
+
+### Remaining work
+- Header templates/selectors and item-container customization.
+- A standalone consumer-style MVVM sample.
+- Async content resolution and per-host view lifetime contracts.
+
 ## 2026-12-04 — Embeddable TabbedWorkspace API Prototype
 
 ### Implemented
