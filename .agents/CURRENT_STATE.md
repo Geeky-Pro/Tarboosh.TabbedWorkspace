@@ -53,7 +53,7 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Atomic two-phase close is implemented for `TabManager.CloseAllAsync`, `WorkspaceManager.CloseWindowAsync`, and `WorkspaceManager.CloseAllWindowsAsync`; guards run before mutation and snapshots are revalidated before commit.
 - Themes currently expose Light/Dark dictionaries; stable public token/customization contract and localization are incomplete.
 - Core layout persistence v1 captures/restores logical windows, tab IDs/TabKeys/ContentKeys/order/pinned/closable state, active selections, and optional DIP window placement. `WorkspaceTab.State` is never serialized; consumers can rehydrate state with a tab factory.
-- `WorkspaceLayoutFileStore` provides same-directory temporary writes, a `.bak` previous-version copy, structured load results, and backup recovery after malformed/unsupported primary layouts. Debounced autosave and schema migrations remain outstanding.
+- `WorkspaceLayoutFileStore` provides same-directory temporary writes, a `.bak` previous-version copy, structured load results, and backup recovery after malformed/unsupported primary layouts. Debounced autosave is implemented with tab/window/placement change observation, debounce coalescing, explicit `FlushAsync`, and async disposal. Schema migrations and missing-content resolver placeholders remain outstanding.
 - `FloatingWindowManager` tracks primary and floating WPF window placement through `WorkspaceWindowPlacementTracker`; saved bounds are clamped to the current virtual screen with primary-work-area fallback when off-screen.
 - NuGet package metadata, pack validation, and release workflows are not implemented.
 
@@ -88,3 +88,5 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Windows CI run #47267329516 (run #352) passed Restore, Build, and Test: 53 Core tests and 38 WPF integration tests, 0 build warnings/errors, for commit `e0e7b6123d4be5a144a1bf72b4f9fc89226b5e9e`.
 
 - Windows CI run #47268412417 (run #375) passed Restore, Build, and Test: 58 Core tests and 40 WPF integration tests, 0 build warnings/errors, for commit `92a003008452c2fac711e471ea56724977907f12`.
+
+- Windows CI run #391 passed Restore, Build, and Test for commit `50d613c3071eb6fd78aef660bf54b865c920e627`: 60 Core tests and 40 WPF integration tests, 0 build warnings/errors.
