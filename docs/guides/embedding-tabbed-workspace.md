@@ -1,6 +1,6 @@
 # Embedding TabbedWorkspace
 
-The primary WPF entry point is `TabbedWorkspace`, an embeddable control for an existing application `Window`. It does not impose a custom or chromeless window frame.
+The primary WPF entry point is `TabbedWorkspace`, an embeddable control for an existing application `Window`. It does not impose a custom or chromeless window frame by default. Hosts using `ChromelessWindow` can opt into integrated minimize/maximize/close commands in the browser tab caption row with `ShowWindowChromeControls="True"`.
 
 ## Bind a consumer-owned collection
 
@@ -12,6 +12,7 @@ Use a mutable `ObservableCollection<T>` and an item adapter to map application v
     xmlns:controls="clr-namespace:Tarboosh.UI.Controls;assembly=Tarboosh.UI">
     <controls:TabbedWorkspace
         x:Name="Workspace"
+        ShowWindowChromeControls="True"
         Manager="{Binding TabManager}"
         ItemAdapter="{Binding TabItemAdapter}"
         ItemsSource="{Binding OpenTabs}"
@@ -125,7 +126,7 @@ A runnable consumer-style application is available at [samples/TabbedWorkspace.C
 dotnet run --project samples/TabbedWorkspace.ConsumerSample/TabbedWorkspace.ConsumerSample.csproj
 ```
 
-The sample currently uses project references to the source projects. Once package IDs and package APIs are finalized, the sample will be switched to package references and validated against a local NuGet feed.
+The sample uses `ChromelessWindow` and opts into `ShowWindowChromeControls` so the browser-style tab strip shares the window caption row, while still consuming the public `TabbedWorkspace` control rather than reaching into `TabStrip`. It uses project references to the source projects. Once package IDs and package APIs are finalized, the sample will be switched to package references and validated against a local NuGet feed.
 
 
 ## Asynchronous content resolution and lifetime
