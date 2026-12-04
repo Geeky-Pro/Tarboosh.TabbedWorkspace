@@ -2,7 +2,7 @@ using System.Threading;
 using System.Windows;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
-using Tarboosh.UI.Controls;
+using TabbedWorkspaceControl = Tarboosh.UI.Controls.TabbedWorkspace;
 using Xunit;
 
 namespace Tarboosh.TabbedWorkspace.IntegrationTests;
@@ -21,7 +21,7 @@ public sealed class TabbedWorkspaceControlTests
             manager.Add(first);
             manager.Add(second, activate: false);
 
-            var workspace = new TabbedWorkspace { Manager = manager };
+            var workspace = new TabbedWorkspaceControl { Manager = manager };
 
             Assert.Same(first, workspace.SelectedItem);
             Assert.Equal(0, workspace.SelectedIndex);
