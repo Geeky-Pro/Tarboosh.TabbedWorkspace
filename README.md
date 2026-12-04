@@ -2,9 +2,6 @@
 
 A reusable browser-style tabbed workspace engine and WPF control library for .NET 10 applications.
 
-<text>
-</text>
-
 **Current status:** productization preview. Core tab lifecycle, embeddable WPF control, floating-window workflows, consumer-owned MVVM collection adapters, content resolution, themes/localization, workspace persistence, and the initial UI Automation contract are implemented. Preview NuGet packages are built by CI but are not published to NuGet.org.
 
 ## Product scope
