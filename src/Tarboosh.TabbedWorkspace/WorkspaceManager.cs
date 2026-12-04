@@ -258,9 +258,9 @@ public sealed class WorkspaceManager
         var duplicateKey = destinationTabs.Tabs.FirstOrDefault(existing =>
             !ReferenceEquals(existing, tab) &&
             string.Equals(existing.TabKey, tab.TabKey, StringComparison.Ordinal));
-        if (duplicateKey is not null && DuplicateTabPolicy != DuplicateTabPolicy.AllowMultiple)
+        if (duplicateKey is not null && DuplicatePolicy != DuplicateTabPolicy.AllowMultiple)
         {
-            if (DuplicateTabPolicy == DuplicateTabPolicy.ActivateExisting)
+            if (DuplicatePolicy == DuplicateTabPolicy.ActivateExisting)
             {
                 destinationTabs.Activate(duplicateKey.Id);
                 SetActiveWindow(destination);
