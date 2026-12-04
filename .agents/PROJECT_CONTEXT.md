@@ -8,7 +8,7 @@ Last reviewed: 2026-12-04
 - **Owner namespace:** Geeky-Pro
 - **Product type:** Reusable, embeddable browser-style tabbed workspace library for WPF applications.
 - **Primary technology:** C#, .NET 10, WPF.
-- **Maturity:** Early development. Core lifecycle, browser UI, RTL foundation, live drag, and floating-window lifecycle are implemented. The consumer-facing ItemsSource adapter, header customization, and runnable consumer MVVM sample are implemented; resolver ownership and per-host caching have an initial implementation; persistence, lifecycle hardening, and NuGet release workflow remain outstanding.
+- **Maturity:** Early development. Core lifecycle, browser UI, RTL foundation, live drag, and floating-window lifecycle are implemented. The consumer-facing ItemsSource adapter, header customization, and runnable consumer MVVM sample are implemented; resolver ownership and per-host caching have an initial implementation; layout persistence v1 and atomic backup storage are implemented; debounced autosave, schema migrations, lifecycle refinements, and NuGet release workflow remain outstanding.
 
 ## 2. Vision and goal
 Build a polished, reusable browser-style tabbed workspace that can be embedded in independent WPF applications and distributed through NuGet. The interaction model should feel familiar to users of modern desktop browsers while using an original Tarboosh visual language.
