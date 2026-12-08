@@ -1,6 +1,6 @@
 # Current Project State
 
-Last reviewed against repository changes: 2026-12-08 (P0 and CI-validated final documentation HEAD: f54dba74df7f629d70abc36bfa056c4528ed09c8)
+Last reviewed against repository changes: 2026-12-08 (P0 and CI-validated final HEAD: b62ca886993d9fab553bf5bc1d502e420e11240b)
 
 ## Overall status
 Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The embeddable `TabbedWorkspace` remains the canonical control, and the optional `TabbedWindow` façade now composes it with a self-contained manager/window/floating-host factory or an injected `WorkspaceManager`. Header customization, consumer MVVM adapters, content resolution, layout persistence, preview packaging, and consumer samples are implemented; schema migrations, resolver placeholders, DPI/accessibility validation, SourceLink, license metadata, and package publishing remain outstanding.
