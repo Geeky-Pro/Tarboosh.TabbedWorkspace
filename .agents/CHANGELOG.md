@@ -1,3 +1,20 @@
+## 2026-12-08 — P0 Lifecycle and Caption Reconciliation
+
+### Implemented
+- Corrected the caption double-click integration test to expect Normal -> Maximized -> Normal; production behavior no longer minimizes on the second double-click.
+- Added post-deferral reconciliation for empty floating hosts. When an async close guard or concurrent tab change ends a deferral, an empty floating host is closed unless it is in a drag hold or closing state.
+- Added WPF integration reproductions for cancellation/concurrent removal, post-deferral empty-host reconciliation, and multiple primary TabbedWindow hosts sharing a WorkspaceManager.
+
+### Ownership status
+- The current injected-manager contract remains unchanged: each `TabbedWindow` creates a private `FloatingWindowManager`, and closing one primary host can close all logical windows in the supplied manager.
+- Sharing a `WorkspaceManager` across multiple independent primary hosts is not yet a safe, fully owned API contract. No breaking ownership redesign was introduced; the unresolved multi-host behavior is covered by a regression test.
+
+### Validation
+- Full local Release build succeeded with zero warnings/errors.
+- Core tests: 64/64 passed.
+- WPF integration tests: 54/54 passed.
+- Local package feed restore/build and both consumer startup smoke checks passed at the time of validation.
+
 ## 2026-12-08 — Correct TabStrip and Application-Header Layout
 
 ### Implemented

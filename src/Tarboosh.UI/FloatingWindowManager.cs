@@ -99,8 +99,32 @@ public sealed class FloatingWindowManager
         return new EmptyFloatingWindowClosureDeferral(this);
     }
 
-    private void ReleaseEmptyFloatingWindowClosureDeferral() =>
-        _emptyFloatingWindowClosureDeferrals--;
+    private void ReleaseEmptyFloatingWindowClosureDeferral()
+    {
+        if (Interlocked.Decrement(ref _emptyFloatingWindowClosureDeferrals) != 0)
+            return;
+
+        ReconcileEmptyFloatingWindows();
+    }
+
+    private void ReconcileEmptyFloatingWindows()
+    {
+        if (_isShuttingDown)
+            return;
+
+        foreach (var logicalWindow in _workspace.Windows.ToArray())
+        {
+            if (string.Equals(logicalWindow.Id, PrimaryWindowId, StringComparison.Ordinal) ||
+                !_floatingWindowIds.Contains(logicalWindow.Id) ||
+                _windowsClosing.Contains(logicalWindow.Id) ||
+                _dragHoldCounts.ContainsKey(logicalWindow.Id) ||
+                logicalWindow.TabManager.Tabs.Count != 0)
+                continue;
+
+            if (_windows.TryGetValue(logicalWindow.Id, out var window))
+                window.Close();
+        }
+    }
 
     private sealed class EmptyFloatingWindowClosureDeferral : IDisposable
     {

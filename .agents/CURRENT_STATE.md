@@ -1,6 +1,6 @@
 # Current Project State
 
-Last reviewed against repository changes: 2026-12-04
+Last reviewed against repository changes: 2026-12-08 (working tree HEAD: 35498c2; P0 reconciliation tests and deferral fix pending final commit)
 
 ## Overall status
 Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The embeddable `TabbedWorkspace` remains the canonical control, and the optional `TabbedWindow` façade now composes it with a self-contained manager/window/floating-host factory or an injected `WorkspaceManager`. Header customization, consumer MVVM adapters, content resolution, layout persistence, preview packaging, and consumer samples are implemented; schema migrations, resolver placeholders, DPI/accessibility validation, SourceLink, license metadata, and package publishing remain outstanding.
@@ -29,7 +29,8 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Added opt-in `TabbedWorkspace.ShowWindowChromeControls` (default `false`). When enabled by a host using `ChromelessWindow`, the control composes reusable window commands beside the tab strip. Ordinary WPF `Window` hosts retain the existing embedded layout by default.
 - Initial embeddable `TabbedWorkspace` UserControl composes `TabStrip` and exposes `Manager`, two-way consumer `SelectedItem`, logical `SelectedTab`, and `SelectedIndex`, read-only `SelectedContent`, `ActiveContentTemplate`/`ActiveContentTemplateSelector`, and floating/shortcut options.
 - Public `TabbedWindow` composes that control, creates a primary logical window and floating-host factory by default, optionally accepts a `WorkspaceManager`, and exposes the logical window, `TabManager`, composed control, and floating coordinator.
-- `TabbedWorkspace` now exposes application-owned `ApplicationHeader` and `ApplicationToolbar` regions; `TabbedWindow` forwards them. Their layout is TabStrip, header, toolbar, active content. Floating hosts do not receive the main application header automatically.
+- Unresolved ownership limitation: multiple independent primary `TabbedWindow` instances can share a `WorkspaceManager`, but each creates a private `FloatingWindowManager`. A workspace-wide close clears every logical window without reconciling every primary WPF host owned by other private coordinators. This is reproduced by a test but remains an owner-approved API decision rather than supported behavior.
+- `TabbedWorkspace` now exposes application-owned
 - `TabbedWorkspace.ConsumerSample` now includes an Arabic RTL `بيانات الشركة` menu workflow. It is a visual placeholder: it does not integrate the accounting application's real `Frm_Company_Info`, database services, or ERP business logic.
 - `TabbedWindow` forwards the common consumer binding surface, synchronizes selection without pushing default null/-1 values into the child, closes the managed workspace through atomic close guards, and preserves tabs/floating hosts when close is canceled.
 - Setting `SelectedItem`/`SelectedTab` to `null` or `SelectedIndex` to `-1` clears active selection without closing tabs; the empty-content presentation is shown. Selection synchronization tracks manager activation and tab-order changes.
@@ -47,7 +48,8 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 
 ## Current API limitations
 - `ItemsSource` requires a mutable `IList` that also implements `INotifyCollectionChanged`; plain `IEnumerable` and read-only collections are not supported by the current adapter.
-- `TabbedWindow` now exists as an optional convenience façade; the embeddable `TabbedWorkspace` remains the primary path for existing application shells. The façade's initial public contract is covered by WPF integration tests and is not yet a stable-release API freeze.
+- `TabbedWindow` now exists as an optional convenience façade- `TabbedWindow` now exists as an optional convenience façade; the embeddable `TabbedWorkspace` remains the primary path for existing application shells.
+- Ownership decision remains unresolved for a `WorkspaceManager` shared by multiple independent primary `TabbedWindow` hosts: each injected host creates a private `FloatingWindowManager`, while close-all closes every logical window. A reproduction test records that closing one host can leave another primary WPF host visible while clearing shared logical state. This is not treated as a stable multi-primary-host API contract.
 - `SelectedItem` synchronizes with the active consumer item through `ItemAdapter`; `SelectedTab` exposes the active logical `WorkspaceTab`, and `SelectedIndex` exposes its index. The default adapter maps `SelectedItem` to the tab itself. `SelectedContent` exposes the active `WorkspaceTab.State` object. Header templates/selectors and the standalone consumer sample are implemented; the sample binds both selection forms.
 - Selection clearing is supported through `TabManager.ClearActiveTab`; the tab collection remains unchanged, and the control synchronizes all selection properties to null/-1.
 - `WorkspaceTab.Id` identifies a tab instance and is unique within each `TabManager`; `TabKey` identifies a logical screen, with configurable workspace-wide duplicate policies applied through `WorkspaceManager.OpenTab`.
@@ -71,7 +73,7 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Full requirements: `docs/specifications/product-requirements-and-public-api.md`.
 
 ## Validation evidence
-- Latest local validation after the application-header and caption-state reconciliation: full solution Debug build succeeded; all 64 Core tests and 51 WPF integration tests pass. The caption test verifies Normal -> Maximized -> Normal and does not minimize on the restore double-click.
+- P0 local Release validation: full solution build succeeded with zero warnings/errors; 64 Core tests and 54 WPF integration tests pass. The caption test verifies Normal -> Maximized -> Normal and does not minimize on the restore double-click.
 - Both preview packages were packed to a temporary local feed; the PackageReference sample restored and built with zero warnings/errors, and the Debug smoke check detected both consumer windows. GitHub Actions CI status must be rechecked after the caption-test correction is pushed.
 - Local `dotnet build Tarboosh.TabbedWorkspace.sln --configuration Release --no-restore` succeeded; restore emitted NU1900 because NuGet vulnerability data was unreachable.
 - Full solution Debug test run passed: 64 Core tests and 47 WPF integration tests; NU1900 warnings reported unreachable NuGet vulnerability data.
@@ -85,7 +87,8 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Windows CI run #47254732293 passed Restore, Build, and Test for commit `2c9445a2da2bce12244225a668245d2298eb9a48`: 40 Core unit tests and 30 WPF integration tests passed; build reported 0 warnings and 0 errors. This includes initial resolver caching, host-owned disposal, error handling, loading/error template selection, cancellation on tab activation changes, and stale host-owned result disposal.
 
 ## Next implementation action
-1. Push the corrected caption test and re-run Windows build/test/package CI for the updated branch head.
+1. Commit/push the P0 deferral fix and tests, then run Windows build/test/package CI for the updated branch head.
+2. Make an explicit owner-approved decision on shared `WorkspaceManager` plus shared/private `FloatingWindowManager` ownership before exposing multi-primary-host usage as supported.
 2. Run the Windows package-validation workflow for the updated façade.
 2. Continue the public command/event contract and package-consumer documentation/API review.
 3. Harden resolver cancellation and stale-completion behavior with deterministic delayed-resolution tests, including dispatcher and lifetime edge cases.

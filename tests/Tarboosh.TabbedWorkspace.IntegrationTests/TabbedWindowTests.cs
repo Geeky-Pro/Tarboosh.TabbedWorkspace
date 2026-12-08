@@ -167,6 +167,116 @@ public sealed class TabbedWindowTests
         });
     }
 
+    [Fact]
+    public void FloatingHost_EmptyAfterDeferralReleaseReconcilesItsWindow()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspaceManager = new WorkspaceManager();
+            var window = new TabbedWindow(workspaceManager);
+            window.Show();
+            window.UpdateLayout();
+
+            var tab = new WorkspaceTab("removed-during-close", "Removed", "document");
+            window.TabManager.Add(tab);
+
+            var floatingWindow = Assert.IsType<TabbedWindow>(
+                window.FloatingWindowManager.TearOffTab(window.WorkspaceWindow.Id, tab.Id));
+            floatingWindow.Show();
+
+            using (window.FloatingWindowManager.DeferEmptyFloatingWindowClosure())
+            {
+                var floatingLogicalWindow = Assert.Single(workspaceManager.Windows,
+                    item => item.Id != window.WorkspaceWindow.Id);
+                Assert.True(floatingLogicalWindow.TabManager.Remove(tab.Id));
+                Assert.True(floatingWindow.IsVisible);
+            }
+
+            PumpDispatcher();
+
+            Assert.False(floatingWindow.IsVisible);
+            Assert.True(window.IsVisible);
+        });
+    }
+
+    [Fact]
+    public void InjectedManager_MultiplePrimaryHostsKeepIndependentFloatingManagers()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspaceManager = new WorkspaceManager();
+            var first = new TabbedWindow(workspaceManager);
+            var second = new TabbedWindow(workspaceManager);
+            first.Show();
+            second.Show();
+
+            var tab = new WorkspaceTab("owned-by-first", "First Host Tab", "document");
+            first.TabManager.Add(tab);
+
+            var floatingWindow = Assert.IsType<TabbedWindow>(
+                first.FloatingWindowManager.TearOffTab(first.WorkspaceWindow.Id, tab.Id));
+            floatingWindow.Show();
+
+            second.Close();
+            PumpDispatcher();
+
+            Assert.Empty(workspaceManager.Windows);
+            Assert.True(first.IsVisible);
+            Assert.False(floatingWindow.IsVisible);
+            Assert.NotSame(first.FloatingWindowManager, second.FloatingWindowManager);
+
+            first.Close();
+            PumpDispatcher();
+        });
+    }
+
+    [Fact]
+    public void FloatingHost_CancellationAndConcurrentRemovalDeferralClosesOnlyEmptyHost()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspaceManager = new WorkspaceManager();
+            var window = new TabbedWindow(workspaceManager);
+            window.Show();
+
+            var tab = new WorkspaceTab("concurrent-remove", "Concurrent", "document")
+            {
+                HasUnsavedChanges = true
+            };
+            window.TabManager.Add(tab);
+
+            var floatingWindow = Assert.IsType<TabbedWindow>(
+                window.FloatingWindowManager.TearOffTab(window.WorkspaceWindow.Id, tab.Id));
+            floatingWindow.Show();
+
+            var guardStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var guardResult = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            window.ConfirmUnsavedChangesAsync = async (_, _) =>
+            {
+                guardStarted.TrySetResult(true);
+                return await guardResult.Task;
+            };
+
+            var wasClosed = false;
+            window.Closed += (_, _) => wasClosed = true;
+
+            window.Close();
+            Assert.True(guardStarted.Task.Wait(TimeSpan.FromSeconds(5)));
+
+            var floatingLogicalWindow = Assert.Single(workspaceManager.Windows,
+                item => item.Id != window.WorkspaceWindow.Id);
+            tab.HasUnsavedChanges = false;
+            var removed = floatingLogicalWindow.TabManager.Remove(tab.Id);
+            Assert.True(removed, $"Concurrent removal failed. Floating tabs: {string.Join(',', floatingLogicalWindow.TabManager.Tabs.Select(item => item.Id))}; target: {tab.Id}");
+            guardResult.TrySetResult(false);
+            PumpDispatcher();
+
+            Assert.False(wasClosed, $"Primary window closed concurrently; visible={window.IsVisible}");
+            Assert.False(floatingWindow.IsVisible);
+            Assert.Empty(workspaceManager.Windows.SelectMany(item => item.TabManager.Tabs));
+        });
+    }
+
     private sealed record ConsumerItem(string Id, string Title);
 
     private sealed class SelectionViewModel

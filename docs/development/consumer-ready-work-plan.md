@@ -52,6 +52,8 @@ The current public product entry point is the embeddable `TabbedWorkspace` contr
 
 **Exit criteria:** Met for the initial façade: a WPF consumer can create a top-level host without wiring private `TabStrip` details; existing shells retain the embeddable control; integration coverage verifies binding, manager injection, atomic close cancellation, and floating-host lifecycle.
 
+**P0 follow-up:** post-deferral empty-host reconciliation and concurrent/canceled close coverage are implemented. Multi-primary-host ownership remains intentionally unresolved: two independent `TabbedWindow` instances injected with the same `WorkspaceManager` still have private floating coordinators and can leave another primary host visible after a workspace-wide close.
+
 ### Phase 2 — Complete common browser-style workflows (P2)
 
 1. Review the intended public command/event contract: New Tab, close active, close others/to the right, pin/unpin, reopen, close all, and relevant window actions. Reuse existing Core operations rather than duplicating behavior in controls.

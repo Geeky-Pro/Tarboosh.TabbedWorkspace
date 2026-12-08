@@ -68,7 +68,7 @@ For the current consumer-readiness assessment, priorities, and testable phase ex
 - [ ] Complete selection-item semantics, keyboard-only audit, and screen-reader validation.
 - [ ] Profile tab creation, drag, switching, and large tab counts.
 - [ ] Verify event unsubscription and memory cleanup.
-- [ ] Validate chromeless resize, caption hit testing, and window commands. Caption double-click Normal -> Maximized -> Normal behavior is covered by a WPF integration test.
+- [ ] Validate chromeless resize, caption hit testing, and remaining window commands. Caption double-click Normal -> Maximized -> Normal behavior is covered by a WPF integration test.
 
 ## Phase 7 — NuGet and release
 - [x] Define Core/WPF package IDs, preview version, descriptions/tags, repository metadata, and package README inclusion.
