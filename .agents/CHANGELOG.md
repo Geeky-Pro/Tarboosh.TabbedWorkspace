@@ -1,3 +1,30 @@
+## 2026-12-08 — Correct TabStrip and Application-Header Layout
+
+### Implemented
+- Added `ApplicationHeader`, `ApplicationHeaderTemplate`, `ApplicationToolbar`, and `ApplicationToolbarTemplate` to `TabbedWorkspace` and forwarded them through `TabbedWindow`.
+- Corrected the vertical composition to TabStrip, application-owned header menu, optional toolbar, then active workspace content.
+- Updated `TabbedWorkspace.ConsumerSample` to place the Arabic ERP menu inside `ApplicationHeader`, so it remains below the TabStrip and outside individual tab content.
+- Floating hosts receive the TabStrip and tab content only; they do not inherit the main application's ERP header by default.
+
+### Validation
+- Full solution build succeeded with zero warnings and zero errors.
+- The layout contract was added to `TabbedWindowTests` integration coverage.
+
+## 2026-12-08 — Consumer Company-Information Tab Demo
+
+### Implemented
+- Added a practical Arabic RTL menu scenario to `TabbedWorkspace.ConsumerSample`.
+- Matched the supplied accounting shell design with an orange 50-pixel menu bar, a hamburger toggle, and an interactive `ملف` submenu.
+- The `بيانات الشركة` menu action opens a dedicated company-information tab, activates an existing tab when selected again, and uses `TabKey = "company.info"` for single-instance behavior.
+- Added editable company fields, save/cancel and close-tab commands, dirty-state tracking, dedicated content-template selection, screenshot-matched page header/footer, and close-confirmation integration.
+- Updated floating-host content template selection so the company page can be resolved after logical tab transfer.
+
+### Validation
+- `ConsumerSample` project build succeeded.
+- Full Debug solution test run passed: 64 Core tests and 50 WPF integration tests.
+- The redesigned consumer project built with zero warnings and zero errors.
+- Both consumer executables passed the startup smoke check.
+
 ## 2026-12-04 — Optional TabbedWindow façade
 
 ### Implemented

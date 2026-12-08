@@ -761,6 +761,13 @@ public partial class TabStrip : UserControl
         if (IsWithinTabHeader(source) || IsWithinButton(source))
             return;
 
+        if (e.ClickCount == 2 && Window.GetWindow(this) is ChromelessWindow chromelessWindow)
+        {
+            chromelessWindow.ToggleCaptionWindowState();
+            e.Handled = true;
+            return;
+        }
+
         try
         {
             Window.GetWindow(this)?.DragMove();

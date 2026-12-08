@@ -68,6 +68,10 @@ public class TabbedWindow : ChromelessWindow
 
         Bind(nameof(ItemAdapter), TabbedWorkspaceControl.ItemAdapterProperty);
         Bind(nameof(ItemsSource), TabbedWorkspaceControl.ItemsSourceProperty);
+        Bind(nameof(ApplicationHeader), TabbedWorkspaceControl.ApplicationHeaderProperty);
+        Bind(nameof(ApplicationHeaderTemplate), TabbedWorkspaceControl.ApplicationHeaderTemplateProperty);
+        Bind(nameof(ApplicationToolbar), TabbedWorkspaceControl.ApplicationToolbarProperty);
+        Bind(nameof(ApplicationToolbarTemplate), TabbedWorkspaceControl.ApplicationToolbarTemplateProperty);
         Bind(nameof(ItemTemplate), TabbedWorkspaceControl.ItemTemplateProperty);
         Bind(nameof(ItemTemplateSelector), TabbedWorkspaceControl.ItemTemplateSelectorProperty);
         Bind(nameof(ItemContainerStyle), TabbedWorkspaceControl.ItemContainerStyleProperty);
@@ -161,6 +165,44 @@ public class TabbedWindow : ChromelessWindow
 
     public static readonly DependencyProperty SelectedIndexProperty =
         RegisterTwoWayProperty(nameof(SelectedIndex), typeof(int), -1, OnSelectedIndexChanged);
+
+    /// <summary>Application-owned persistent UI placed below TabStrip and above workspace content.</summary>
+    public object? ApplicationHeader
+    {
+        get => GetValue(ApplicationHeaderProperty);
+        set => SetValue(ApplicationHeaderProperty, value);
+    }
+
+    public static readonly DependencyProperty ApplicationHeaderProperty =
+        RegisterProperty(nameof(ApplicationHeader), typeof(object));
+
+    public DataTemplate? ApplicationHeaderTemplate
+    {
+        get => (DataTemplate?)GetValue(ApplicationHeaderTemplateProperty);
+        set => SetValue(ApplicationHeaderTemplateProperty, value);
+    }
+
+    public static readonly DependencyProperty ApplicationHeaderTemplateProperty =
+        RegisterProperty(nameof(ApplicationHeaderTemplate), typeof(DataTemplate));
+
+    /// <summary>Optional application-owned toolbar placed below the header and above workspace content.</summary>
+    public object? ApplicationToolbar
+    {
+        get => GetValue(ApplicationToolbarProperty);
+        set => SetValue(ApplicationToolbarProperty, value);
+    }
+
+    public static readonly DependencyProperty ApplicationToolbarProperty =
+        RegisterProperty(nameof(ApplicationToolbar), typeof(object));
+
+    public DataTemplate? ApplicationToolbarTemplate
+    {
+        get => (DataTemplate?)GetValue(ApplicationToolbarTemplateProperty);
+        set => SetValue(ApplicationToolbarTemplateProperty, value);
+    }
+
+    public static readonly DependencyProperty ApplicationToolbarTemplateProperty =
+        RegisterProperty(nameof(ApplicationToolbarTemplate), typeof(DataTemplate));
 
     /// <summary>Template for content inside each built-in tab header.</summary>
     public DataTemplate? ItemTemplate

@@ -63,12 +63,16 @@ public sealed class TabbedWindowTests
                 value => new WorkspaceTab(value.Id, value.Title, "invoice", state: value),
                 tab => (ConsumerItem)tab.State!);
             var viewModel = new SelectionViewModel { SelectedItem = item };
+            var applicationHeader = new System.Windows.Controls.Border();
+            var applicationToolbar = new System.Windows.Controls.Border();
             var window = new TabbedWindow
             {
                 DataContext = viewModel,
                 WorkspaceManager = workspaceManager,
                 ItemAdapter = adapter,
-                ItemsSource = items
+                ItemsSource = items,
+                ApplicationHeader = applicationHeader,
+                ApplicationToolbar = applicationToolbar
             };
             window.SetBinding(TabbedWindow.SelectedItemProperty,
                 new Binding(nameof(SelectionViewModel.SelectedItem)) { Mode = BindingMode.TwoWay });
@@ -81,6 +85,8 @@ public sealed class TabbedWindowTests
             Assert.Same(Assert.Single(workspaceManager.Windows), window.WorkspaceWindow);
             Assert.Same(items, window.Workspace.ItemsSource);
             Assert.Same(adapter, window.Workspace.ItemAdapter);
+            Assert.Same(applicationHeader, window.Workspace.ApplicationHeader);
+            Assert.Same(applicationToolbar, window.Workspace.ApplicationToolbar);
             var tab = Assert.Single(window.TabManager.Tabs);
             Assert.Same(item, window.Workspace.SelectedItem);
             Assert.Same(item, window.SelectedItem);
@@ -100,6 +106,24 @@ public sealed class TabbedWindowTests
             window.Close();
             PumpDispatcher();
             Assert.Empty(workspaceManager.Windows);
+        });
+    }
+
+    [Fact]
+    public void ChromelessWindow_CaptionDoubleClickTogglesNormalMaximizedAndMinimized()
+    {
+        RunOnStaThread(() =>
+        {
+            var window = new ChromelessWindow
+            {
+                WindowState = WindowState.Normal
+            };
+
+            window.ToggleCaptionWindowState();
+            Assert.Equal(WindowState.Maximized, window.WindowState);
+
+            window.ToggleCaptionWindowState();
+            Assert.Equal(WindowState.Minimized, window.WindowState);
         });
     }
 

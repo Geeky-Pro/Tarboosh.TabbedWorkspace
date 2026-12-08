@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -32,10 +33,54 @@ public partial class MainWindow : ChromelessWindow
 
         _floatingWindowManager.RegisterPrimaryWindow(_mainWorkspaceWindow.Id, this);
         Workspace.NewTabRequested += Workspace_NewTabRequested;
+        _viewModel.CompanyCloseRequested += OnCompanyCloseRequested;
         Closing += (_, _) => _floatingWindowManager.Shutdown();
     }
 
     private void Workspace_NewTabRequested(object? sender, EventArgs e) => _viewModel.AddDocument();
+
+    private void OpenCompanyInfo_Click(object sender, RoutedEventArgs e)
+    {
+        _viewModel.OpenCompanyInfo();
+    }
+
+    private void MenuToggle_Click(object sender, RoutedEventArgs e)
+    {
+        var fileMenu = FindFileMenu();
+        if (fileMenu is not null)
+            fileMenu.IsSubmenuOpen = !fileMenu.IsSubmenuOpen;
+    }
+
+    private MenuItem? FindFileMenu()
+    {
+        if (Workspace.ApplicationHeader is not DependencyObject header)
+            return null;
+
+        foreach (var menuItem in FindVisualChildren<MenuItem>(header))
+        {
+            if (Equals(menuItem.Header, "ملف"))
+                return menuItem;
+        }
+
+        return null;
+    }
+
+    private static IEnumerable<T> FindVisualChildren<T>(DependencyObject parent)
+        where T : DependencyObject
+    {
+        for (var index = 0; index < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); index++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(parent, index);
+            if (child is T match)
+                yield return match;
+
+            foreach (var descendant in FindVisualChildren<T>(child))
+                yield return descendant;
+        }
+    }
+
+    private async void OnCompanyCloseRequested(object? sender, EventArgs e) =>
+        await Workspace.CloseTabAsync("company-info");
 
     private Window CreateFloatingWindow(WorkspaceWindow workspaceWindow)
     {
@@ -59,7 +104,7 @@ public partial class MainWindow : ChromelessWindow
             ShowWindowChromeControls = true,
             FlowDirection = FlowDirection.RightToLeft,
             ItemTemplate = (DataTemplate)Application.Current.FindResource("DocumentHeaderTemplate"),
-            ActiveContentTemplate = (DataTemplate)Application.Current.FindResource("DocumentContentTemplate"),
+            ActiveContentTemplateSelector = (DataTemplateSelector)Application.Current.FindResource("DocumentContentTemplateSelector"),
             ConfirmUnsavedChangesAsync = ConfirmUnsavedChangesAsync
         };
 

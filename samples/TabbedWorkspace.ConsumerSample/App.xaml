@@ -13,6 +13,8 @@
                                Visibility="{Binding HasUnsavedChanges, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>
             </DataTemplate>
+            <local:DocumentContentTemplateSelector x:Key="DocumentContentTemplateSelector"/>
+
             <DataTemplate x:Key="DocumentContentTemplate" DataType="{x:Type local:DocumentTabViewModel}">
                 <Border Padding="28" Margin="18" CornerRadius="10" BorderThickness="1"
                         BorderBrush="{DynamicResource Workspace.Border}" Background="{DynamicResource Workspace.TabActive}">
@@ -26,6 +28,175 @@
                                    Margin="0,18,0,0" FontSize="11" Foreground="{DynamicResource Workspace.Muted}"/>
                     </StackPanel>
                 </Border>
+            </DataTemplate>
+
+            <DataTemplate x:Key="CompanyInfoContentTemplate" DataType="{x:Type local:DocumentTabViewModel}">
+                <Grid Background="White" FlowDirection="RightToLeft">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="58"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="72"/>
+                    </Grid.RowDefinitions>
+
+                    <Border Grid.Row="0" BorderBrush="#E1E6EB" BorderThickness="0,0,0,1" Background="#FFFFFF">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="44"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="260"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Button Grid.Column="0"
+                                    Command="{Binding CloseCompanyCommand}"
+                                    Width="32" Height="32"
+                                    Margin="6,0,0,0"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Center"
+                                    BorderThickness="0"
+                                    Background="Transparent"
+                                    Foreground="#777777"
+                                    FontFamily="Segoe UI Symbol"
+                                    FontSize="16"
+                                    Content="×"/>
+
+                            <TextBlock Grid.Column="1"
+                                       Text="Hey Arvin, you are in dashboard"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       Foreground="#374655"
+                                       FontSize="14"/>
+
+                            <StackPanel Grid.Column="2" Orientation="Horizontal"
+                                        HorizontalAlignment="Right" VerticalAlignment="Center"
+                                        Margin="0,0,24,0">
+                                <TextBlock Text="📄" FontSize="14" Margin="0,0,8,0"
+                                           Foreground="#D9A31A" VerticalAlignment="Center"/>
+                                <TextBlock Text="بيانات المؤسسة"
+                                           Foreground="#4880FF"
+                                           FontSize="16" FontWeight="Bold"
+                                           VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <ScrollViewer Grid.Row="1"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="20,18,20,14">
+                            <TextBlock Text="البيانات الاساسية"
+                                       FontSize="15" FontWeight="Bold"
+                                       Foreground="#0F1F34"
+                                       HorizontalAlignment="Right"/>
+                            <Separator Margin="0,8,0,12" Background="#DDE3EA"/>
+
+                            <Grid HorizontalAlignment="Center" MaxWidth="760">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="360"/>
+                                    <ColumnDefinition Width="40"/>
+                                    <ColumnDefinition Width="360"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="18"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <StackPanel Grid.Row="0" Grid.Column="2">
+                                    <TextBlock Text="اسم المؤسسة" Margin="0,0,0,5" Foreground="#374655"/>
+                                    <TextBox Text="{Binding CompanyName, UpdateSourceTrigger=PropertyChanged}"
+                                             Height="38" Padding="8,7"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="0" Grid.Column="0">
+                                    <TextBlock Text="مجال العمل" Margin="0,0,0,5" Foreground="#374655"/>
+                                    <TextBox Text="{Binding CompanyActivity, UpdateSourceTrigger=PropertyChanged}"
+                                             Height="38" Padding="8,7"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="2" Grid.Column="2">
+                                    <TextBlock Text="السجل التجاري" Margin="0,0,0,5" Foreground="#374655"/>
+                                    <TextBox Text="{Binding CommercialRegistration, UpdateSourceTrigger=PropertyChanged}"
+                                             Height="38" Padding="8,7"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="2" Grid.Column="0">
+                                    <TextBlock Text="الرقم الضريبي" Margin="0,0,0,5" Foreground="#374655"/>
+                                    <TextBox Text="{Binding TaxNumber, UpdateSourceTrigger=PropertyChanged}"
+                                             Height="38" Padding="8,7"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock Text="بيانات الاتصال"
+                                       FontSize="15" FontWeight="Bold"
+                                       Foreground="#0F1F34"
+                                       HorizontalAlignment="Right"
+                                       Margin="0,24,0,0"/>
+                            <Separator Margin="0,8,0,12" Background="#DDE3EA"/>
+
+                            <Grid HorizontalAlignment="Center" MaxWidth="760">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="360"/>
+                                    <ColumnDefinition Width="40"/>
+                                    <ColumnDefinition Width="360"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="18"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <StackPanel Grid.Row="0" Grid.Column="2">
+                                    <TextBlock Text="رقم الهاتف" Margin="0,0,0,5" Foreground="#374655"/>
+                                    <TextBox Text="{Binding Phone, UpdateSourceTrigger=PropertyChanged}"
+                                             Height="38" Padding="8,7"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="0" Grid.Column="0">
+                                    <TextBlock Text="الموبايل" Margin="0,0,0,5" Foreground="#374655"/>
+                                    <TextBox Text="{Binding Mobile, UpdateSourceTrigger=PropertyChanged}"
+                                             Height="38" Padding="8,7"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="2" Grid.Column="2">
+                                    <TextBlock Text="الفاكس" Margin="0,0,0,5" Foreground="#374655"/>
+                                    <TextBox Text="{Binding Fax, UpdateSourceTrigger=PropertyChanged}"
+                                             Height="38" Padding="8,7"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="2" Grid.Column="0">
+                                    <TextBlock Text="الايميل" Margin="0,0,0,5" Foreground="#374655"/>
+                                    <TextBox Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}"
+                                             Height="38" Padding="8,7"/>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <Border Grid.Row="2" BorderBrush="#E1E6EB" BorderThickness="0,1,0,0" Background="#F6F6F6">
+                        <DockPanel LastChildFill="False" VerticalAlignment="Center">
+                            <Button DockPanel.Dock="Left"
+                                    Command="{Binding SaveCompanyCommand}"
+                                    Content="حفظ"
+                                    Width="130" Height="44"
+                                    Margin="28,0,0,0"
+                                    FontSize="16"
+                                    FontWeight="SemiBold"
+                                    Foreground="White"
+                                    BorderThickness="0"
+                                    Background="#4880FF"/>
+                            <Button DockPanel.Dock="Right"
+                                    Command="{Binding CancelCompanyCommand}"
+                                    Content="إلغاء"
+                                    Width="130" Height="44"
+                                    Margin="0,0,28,0"
+                                    FontSize="16"
+                                    Foreground="#777777"
+                                    BorderBrush="#B9B9B9"
+                                    BorderThickness="1"
+                                    Background="Transparent"/>
+                        </DockPanel>
+                    </Border>
+                </Grid>
             </DataTemplate>
         </ResourceDictionary>
     </Application.Resources>

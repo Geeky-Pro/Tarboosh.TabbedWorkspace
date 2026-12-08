@@ -15,6 +15,70 @@
         SelectedItem="{Binding ActiveItem, Mode=TwoWay}"
         SelectedTab="{Binding ActiveTab, Mode=TwoWay}"
         ItemTemplate="{StaticResource DocumentHeaderTemplate}"
-        ActiveContentTemplate="{StaticResource DocumentContentTemplate}"
-        ShowWindowChromeControls="True"/>
+        ActiveContentTemplateSelector="{StaticResource DocumentContentTemplateSelector}"
+        ShowWindowChromeControls="True">
+        <controls:TabbedWorkspace.ApplicationHeader>
+            <Border Height="50" Background="#CF4A20">
+                <DockPanel LastChildFill="False" FlowDirection="RightToLeft">
+                    <Button DockPanel.Dock="Right"
+                            Width="50" Height="50" Padding="0"
+                            BorderThickness="0" Background="Transparent"
+                            Foreground="White" FontFamily="Segoe UI Symbol"
+                            FontSize="24" Content="☰"
+                            Click="MenuToggle_Click"/>
+
+                    <Menu DockPanel.Dock="Right"
+                          Height="50"
+                          BorderThickness="0" FlowDirection="RightToLeft"
+                          VerticalAlignment="Top">
+                        <MenuItem Header="ملف" Height="50" Padding="10,0"
+                                  Foreground="White" FontSize="16" StaysOpenOnClick="False">
+                            <MenuItem Header="بيانات الشركة" Click="OpenCompanyInfo_Click"/>
+                            <Separator/>
+                            <MenuItem Header="قاعدة البيانات">
+                                <MenuItem Header="حفظ نسخة احتياطية"/>
+                                <MenuItem Header="إسترجاع نسخة احتياطية"/>
+                                <MenuItem Header="الحفظ التلقائي لقاعدة البيانات"/>
+                                <MenuItem Header="محو محتويات البرنامج"/>
+                            </MenuItem>
+                            <Separator/>
+                            <MenuItem Header="الشركات">
+                                <MenuItem Header="إضافة شركة"/>
+                                <MenuItem Header="فتح شركة"/>
+                                <MenuItem Header="حذف شركة"/>
+                            </MenuItem>
+                            <Separator/>
+                            <MenuItem Header="الفروع">
+                                <MenuItem Header="إضافة فرع"/>
+                                <MenuItem Header="مراجعة الفروع"/>
+                            </MenuItem>
+                            <Separator/>
+                            <MenuItem Header="الخصائص"/>
+                            <Separator/>
+                            <MenuItem Header="إعدادات الجهاز الحالي"/>
+                            <Separator/>
+                            <MenuItem Header="استيراد من إكسل">
+                                <MenuItem Header="استيراد الأصناف"/>
+                                <MenuItem Header="استيراد العملاء"/>
+                                <MenuItem Header="استيراد الموردين"/>
+                            </MenuItem>
+                            <Separator/>
+                            <MenuItem Header="شريط الاخبار"/>
+                            <Separator/>
+                            <MenuItem Header="خروج"/>
+                        </MenuItem>
+
+                        <MenuItem Header="الفهرس" Height="50" Padding="12,0" Foreground="White" FontSize="16"/>
+                        <MenuItem Header="المبيعات" Height="50" Padding="12,0" Foreground="White" FontSize="16"/>
+                        <MenuItem Header="المشتريات" Height="50" Padding="12,0" Foreground="White" FontSize="16"/>
+                        <MenuItem Header="المخازن" Height="50" Padding="12,0" Foreground="White" FontSize="16"/>
+                        <MenuItem Header="الحسابات" Height="50" Padding="12,0" Foreground="White" FontSize="16"/>
+                        <MenuItem Header="العملاء والموردين" Height="50" Padding="12,0" Foreground="White" FontSize="16"/>
+                        <MenuItem Header="الموظفين" Height="50" Padding="12,0" Foreground="White" FontSize="16"/>
+                        <MenuItem Header="التقارير" Height="50" Padding="12,0" Foreground="White" FontSize="16"/>
+                    </Menu>
+                </DockPanel>
+            </Border>
+        </controls:TabbedWorkspace.ApplicationHeader>
+    </controls:TabbedWorkspace>
 </ui:ChromelessWindow>

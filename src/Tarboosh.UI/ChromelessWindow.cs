@@ -23,4 +23,12 @@ public class ChromelessWindow : Window
             UseAeroCaptionButtons = false
         });
     }
+
+    /// <summary>Toggles the window between normal and maximized state for caption double-click.</summary>
+    public void ToggleCaptionWindowState()
+    {
+        WindowState = WindowState == WindowState.Maximized
+            ? WindowState.Normal
+            : WindowState.Maximized;
+    }
 }

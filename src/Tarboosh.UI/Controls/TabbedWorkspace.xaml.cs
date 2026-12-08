@@ -50,7 +50,49 @@ public partial class TabbedWorkspace : UserControl
         DependencyProperty.Register(nameof(ShowWindowChromeControls), typeof(bool), typeof(TabbedWorkspace),
             new PropertyMetadata(false));
 
-    /// <summary>Logical tab manager. The supplied manager remains the source of truth for tab state.</summary>
+    /// <summary>Application-owned persistent UI placed below the TabStrip and above the active workspace content.</summary>
+    public object? ApplicationHeader
+    {
+        get => GetValue(ApplicationHeaderProperty);
+        set => SetValue(ApplicationHeaderProperty, value);
+    }
+
+    public static readonly DependencyProperty ApplicationHeaderProperty =
+        DependencyProperty.Register(nameof(ApplicationHeader), typeof(object), typeof(TabbedWorkspace),
+            new PropertyMetadata(null));
+
+    public DataTemplate? ApplicationHeaderTemplate
+    {
+        get => (DataTemplate?)GetValue(ApplicationHeaderTemplateProperty);
+        set => SetValue(ApplicationHeaderTemplateProperty, value);
+    }
+
+    public static readonly DependencyProperty ApplicationHeaderTemplateProperty =
+        DependencyProperty.Register(nameof(ApplicationHeaderTemplate), typeof(DataTemplate), typeof(TabbedWorkspace),
+            new PropertyMetadata(null));
+
+    /// <summary>Optional application-owned toolbar placed below the persistent header and above workspace content.</summary>
+    public object? ApplicationToolbar
+    {
+        get => GetValue(ApplicationToolbarProperty);
+        set => SetValue(ApplicationToolbarProperty, value);
+    }
+
+    public static readonly DependencyProperty ApplicationToolbarProperty =
+        DependencyProperty.Register(nameof(ApplicationToolbar), typeof(object), typeof(TabbedWorkspace),
+            new PropertyMetadata(null));
+
+    public DataTemplate? ApplicationToolbarTemplate
+    {
+        get => (DataTemplate?)GetValue(ApplicationToolbarTemplateProperty);
+        set => SetValue(ApplicationToolbarTemplateProperty, value);
+    }
+
+    public static readonly DependencyProperty ApplicationToolbarTemplateProperty =
+        DependencyProperty.Register(nameof(ApplicationToolbarTemplate), typeof(DataTemplate), typeof(TabbedWorkspace),
+            new PropertyMetadata(null));
+
+    /// <summary>Logical tab manager.</summary>
     public TabManager Manager
     {
         get => (TabManager)GetValue(ManagerProperty);

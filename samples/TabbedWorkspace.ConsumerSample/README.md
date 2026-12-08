@@ -16,6 +16,9 @@ dotnet run --project samples/TabbedWorkspace.ConsumerSample/TabbedWorkspace.Cons
 - Custom tab-header and active-content `DataTemplate` instances.
 - Adapter-driven title and dirty-state updates.
 - Consumer-triggered additions and asynchronous close confirmation for modified tabs.
+- A practical Arabic RTL menu action that opens `بيانات الشركة` once per `TabKey`, activates an existing tab on repeat selection, and presents editable company fields through a dedicated content template.
+- A screenshot-matched orange top menu bar with a working left-side hamburger toggle and a `ملف` submenu containing the company-information action and accounting navigation groups.
+- Application-owned company data state with save/cancel and close-tab behavior, dirty-state synchronization, and a screenshot-matched white page header/footer.
 - Shared `WorkspaceManager` and `FloatingWindowManager` composition.
 - Browser-style live tab dragging: reorder within the primary strip, tear off into a floating chromeless window, and drag/reattach or merge tabs between participating windows.
 

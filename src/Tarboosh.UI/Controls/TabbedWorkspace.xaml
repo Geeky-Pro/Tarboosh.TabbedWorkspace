@@ -6,6 +6,8 @@
     <Grid Background="{DynamicResource Workspace.Surface}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <DockPanel Grid.Row="0" LastChildFill="True" FlowDirection="LeftToRight">
@@ -37,8 +39,16 @@
             TabActivated="TabStrip_TabActivated"
             CloseFailed="TabStrip_CloseFailed"/>
         </DockPanel>
-        <ContentPresenter x:Name="PART_ContentPresenter"
+        <ContentPresenter x:Name="PART_ApplicationHeader"
             Grid.Row="1"
+            Content="{Binding ApplicationHeader, RelativeSource={RelativeSource AncestorType={x:Type controls:TabbedWorkspace}}}"
+            ContentTemplate="{Binding ApplicationHeaderTemplate, RelativeSource={RelativeSource AncestorType={x:Type controls:TabbedWorkspace}}}"/>
+        <ContentPresenter x:Name="PART_ApplicationToolbar"
+            Grid.Row="2"
+            Content="{Binding ApplicationToolbar, RelativeSource={RelativeSource AncestorType={x:Type controls:TabbedWorkspace}}}"
+            ContentTemplate="{Binding ApplicationToolbarTemplate, RelativeSource={RelativeSource AncestorType={x:Type controls:TabbedWorkspace}}}"/>
+        <ContentPresenter x:Name="PART_ContentPresenter"
+            Grid.Row="3"
             Content="{Binding SelectedContent, RelativeSource={RelativeSource AncestorType={x:Type controls:TabbedWorkspace}}}"/>
     </Grid>
 </UserControl>
