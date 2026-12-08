@@ -19,6 +19,11 @@ dotnet run --project samples/TabbedWorkspace.ConsumerSample/TabbedWorkspace.Cons
 - A practical Arabic RTL menu action that opens `بيانات الشركة` once per `TabKey`, activates an existing tab on repeat selection, and presents editable company fields through a dedicated content template.
 - A screenshot-matched orange top menu bar with a working left-side hamburger toggle and a `ملف` submenu containing the company-information action and accounting navigation groups.
 - Application-owned company data state with save/cancel and close-tab behavior, dirty-state synchronization, and a screenshot-matched white page header/footer.
+
+## Placeholder scope
+
+The menu and company screen are a visual integration demonstration; they are not the actual accounting application's `Frm_Company_Info`. The company ViewModel fields and save/cancel handlers are sample placeholders, not real database or ERP services. Other menu groups are currently navigation placeholders unless explicitly wired in the sample.
+
 - Shared `WorkspaceManager` and `FloatingWindowManager` composition.
 - Browser-style live tab dragging: reorder within the primary strip, tear off into a floating chromeless window, and drag/reattach or merge tabs between participating windows.
 

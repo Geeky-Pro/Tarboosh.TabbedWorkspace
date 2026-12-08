@@ -30,7 +30,7 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Initial embeddable `TabbedWorkspace` UserControl composes `TabStrip` and exposes `Manager`, two-way consumer `SelectedItem`, logical `SelectedTab`, and `SelectedIndex`, read-only `SelectedContent`, `ActiveContentTemplate`/`ActiveContentTemplateSelector`, and floating/shortcut options.
 - Public `TabbedWindow` composes that control, creates a primary logical window and floating-host factory by default, optionally accepts a `WorkspaceManager`, and exposes the logical window, `TabManager`, composed control, and floating coordinator.
 - `TabbedWorkspace` now exposes application-owned `ApplicationHeader` and `ApplicationToolbar` regions; `TabbedWindow` forwards them. Their layout is TabStrip, header, toolbar, active content. Floating hosts do not receive the main application header automatically.
-- `TabbedWorkspace.ConsumerSample` now includes an Arabic RTL `بيانات الشركة` menu workflow
+- `TabbedWorkspace.ConsumerSample` now includes an Arabic RTL `بيانات الشركة` menu workflow. It is a visual placeholder: it does not integrate the accounting application's real `Frm_Company_Info`, database services, or ERP business logic.
 - `TabbedWindow` forwards the common consumer binding surface, synchronizes selection without pushing default null/-1 values into the child, closes the managed workspace through atomic close guards, and preserves tabs/floating hosts when close is canceled.
 - Setting `SelectedItem`/`SelectedTab` to `null` or `SelectedIndex` to `-1` clears active selection without closing tabs; the empty-content presentation is shown. Selection synchronization tracks manager activation and tab-order changes.
 - Embedding usage is documented in `docs/guides/embedding-tabbed-workspace.md`.
@@ -71,8 +71,8 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Full requirements: `docs/specifications/product-requirements-and-public-api.md`.
 
 ## Validation evidence
-- Latest local validation after the code-defined `TabbedWindow` change: full solution Debug build succeeded; all 64 Core tests and 50 WPF integration tests passed. NU1900 was reported because NuGet vulnerability data was unreachable.
-- Both preview packages were packed to a temporary local feed; the PackageReference sample restored and built with zero warnings/errors, and the Debug smoke check detected both consumer windows. The GitHub Actions package-validation workflow has not yet run.
+- Latest local validation after the application-header and caption-state reconciliation: full solution Debug build succeeded; all 64 Core tests and 51 WPF integration tests pass. The caption test verifies Normal -> Maximized -> Normal and does not minimize on the restore double-click.
+- Both preview packages were packed to a temporary local feed; the PackageReference sample restored and built with zero warnings/errors, and the Debug smoke check detected both consumer windows. GitHub Actions CI status must be rechecked after the caption-test correction is pushed.
 - Local `dotnet build Tarboosh.TabbedWorkspace.sln --configuration Release --no-restore` succeeded; restore emitted NU1900 because NuGet vulnerability data was unreachable.
 - Full solution Debug test run passed: 64 Core tests and 47 WPF integration tests; NU1900 warnings reported unreachable NuGet vulnerability data.
 - Both consumer sample executables were built, including the PackageReference sample restored from the updated temporary local feed; `scripts/smoke-test-consumer-samples.ps1 -Configuration Debug` observed both expected main windows after the selection API changes. The updated GitHub Actions workflow has not yet been run.
@@ -85,7 +85,8 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Windows CI run #47254732293 passed Restore, Build, and Test for commit `2c9445a2da2bce12244225a668245d2298eb9a48`: 40 Core unit tests and 30 WPF integration tests passed; build reported 0 warnings and 0 errors. This includes initial resolver caching, host-owned disposal, error handling, loading/error template selection, cancellation on tab activation changes, and stale host-owned result disposal.
 
 ## Next implementation action
-1. Run the Windows package-validation workflow for the updated façade.
+1. Push the corrected caption test and re-run Windows build/test/package CI for the updated branch head.
+2. Run the Windows package-validation workflow for the updated façade.
 2. Continue the public command/event contract and package-consumer documentation/API review.
 3. Harden resolver cancellation and stale-completion behavior with deterministic delayed-resolution tests, including dispatcher and lifetime edge cases.
 4. Continue accessibility, DPI/multi-monitor, and release-readiness work; do not treat the façade preview API as frozen.

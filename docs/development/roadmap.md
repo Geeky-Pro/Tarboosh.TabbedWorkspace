@@ -16,7 +16,7 @@ For the current consumer-readiness assessment, priorities, and testable phase ex
 
 ## Phase 1 — Public API and MVVM foundation
 - [x] Define the initial public control and host composition surface; optional `TabbedWindow` façade and final API freeze remain.
-- [x] Add the embeddable `TabbedWorkspace` composition control, selection/content-template dependency properties, and consumer `ItemsSource` adapter.
+- [x] Add the embeddable `TabbedWorkspace` composition control, selection/content-template dependency properties, consumer `ItemsSource` adapter, and application-owned `ApplicationHeader`/`ApplicationToolbar` shell regions below the TabStrip.
 - [x] Implement optional `TabbedWindow` façade by composition, with standalone defaults, manager injection, guarded close, and floating-host lifecycle coverage.
 - [x] Define `IWorkspaceTabItemAdapter` and explicit consumer-owned ItemsSource collection ownership.
 - [x] Implement observable ItemsSource Add/Remove/Move/Replace/Reset synchronization, reverse synchronization from manager operations, and guarded removal behavior.
@@ -25,7 +25,7 @@ For the current consumer-readiness assessment, priorities, and testable phase ex
 - [x] Add tab header templates/selectors and item-container customization while retaining the built-in interactive TabHeader container.
 - [ ] Add public commands, lifecycle events, and API documentation.
 - [x] Add STA integration tests for custom item adapters, item property updates, collection changes, guarded close, and subscription cleanup.
-- [x] Add a standalone consumer-style MVVM sample using the public API (project-reference equivalent until NuGet packages exist).
+- [x] Add a standalone consumer-style MVVM sample using the public API (project-reference equivalent until NuGet packages exist), including the RTL Arabic application menu and placeholder company-information tab workflow.
 
 ## Phase 2 — Content resolver and lifetime
 - [x] Define host content resolver contract (`IWorkspaceContentResolver` in the WPF layer).
@@ -68,7 +68,7 @@ For the current consumer-readiness assessment, priorities, and testable phase ex
 - [ ] Complete selection-item semantics, keyboard-only audit, and screen-reader validation.
 - [ ] Profile tab creation, drag, switching, and large tab counts.
 - [ ] Verify event unsubscription and memory cleanup.
-- [ ] Validate chromeless resize, caption hit testing, and window commands.
+- [ ] Validate chromeless resize, caption hit testing, and window commands. Caption double-click Normal -> Maximized -> Normal behavior is covered by a WPF integration test.
 
 ## Phase 7 — NuGet and release
 - [x] Define Core/WPF package IDs, preview version, descriptions/tags, repository metadata, and package README inclusion.

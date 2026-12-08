@@ -110,7 +110,7 @@ public sealed class TabbedWindowTests
     }
 
     [Fact]
-    public void ChromelessWindow_CaptionDoubleClickTogglesNormalMaximizedAndMinimized()
+    public void ChromelessWindow_CaptionDoubleClickTogglesNormalAndMaximized()
     {
         RunOnStaThread(() =>
         {
@@ -123,7 +123,7 @@ public sealed class TabbedWindowTests
             Assert.Equal(WindowState.Maximized, window.WindowState);
 
             window.ToggleCaptionWindowState();
-            Assert.Equal(WindowState.Minimized, window.WindowState);
+            Assert.Equal(WindowState.Normal, window.WindowState);
         });
     }
 

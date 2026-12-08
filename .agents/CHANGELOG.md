@@ -9,6 +9,7 @@
 ### Validation
 - Full solution build succeeded with zero warnings and zero errors.
 - The layout contract was added to `TabbedWindowTests` integration coverage.
+- Caption double-click now has a corrected test: Normal -> Maximized -> Normal, never Minimized.
 
 ## 2026-12-08 — Consumer Company-Information Tab Demo
 
@@ -21,7 +22,7 @@
 
 ### Validation
 - `ConsumerSample` project build succeeded.
-- Full Debug solution test run passed: 64 Core tests and 50 WPF integration tests.
+- Full Debug solution test run passed: 64 Core tests and 51 WPF integration tests.
 - The redesigned consumer project built with zero warnings and zero errors.
 - Both consumer executables passed the startup smoke check.
 
