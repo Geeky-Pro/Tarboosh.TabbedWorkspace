@@ -73,7 +73,9 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Full requirements: `docs/specifications/product-requirements-and-public-api.md`.
 
 ## Validation evidence
-- P0 local Release validation: full solution build succeeded with zero warnings/errors; 64 Core tests and 54 WPF integration tests pass. The caption test verifies Normal -> Maximized -> Normal and does not minimize on the restore double-click.
+- P0 local Release validation: full solution build succeeded with zero warnings/errors; 64 Core tests and 54 WPF integration tests pass.
+- GitHub P0 validation: Build and Test run #453 succeeded at commit `160d92f6fc3505113f7fc5b9c0cf116e44b5cf43`: 64 Core and 54 WPF tests passed with 0 build warnings/errors.
+- GitHub NuGet package validation run #76 succeeded at the same commit: restore/build/tests, Core/UI pack, README/nuspec/dependency verification, local-feed consumer restore/build, and startup smoke check all passed.
 - Both preview packages were packed to a temporary local feed; the PackageReference sample restored and built with zero warnings/errors, and the Debug smoke check detected both consumer windows. GitHub Actions CI status must be rechecked after the caption-test correction is pushed.
 - Local `dotnet build Tarboosh.TabbedWorkspace.sln --configuration Release --no-restore` succeeded; restore emitted NU1900 because NuGet vulnerability data was unreachable.
 - Full solution Debug test run passed: 64 Core tests and 47 WPF integration tests; NU1900 warnings reported unreachable NuGet vulnerability data.
