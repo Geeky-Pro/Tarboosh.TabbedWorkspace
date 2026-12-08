@@ -14,8 +14,9 @@
 - Core tests: 64/64 passed.
 - WPF integration tests: 54/54 passed.
 - Local package feed restore/build and both consumer startup smoke checks passed at the time of validation.
-- GitHub Actions Build and Test run #453 succeeded: 64 Core and 54 WPF tests, 0 warnings/errors.
-- GitHub Actions NuGet package validation run #76 succeeded: restore/build/test/pack/README-dependency-symbol verification/local-feed consumer/smoke check all passed.
+- GitHub Actions Build and Test run #454 at final P0 documentation HEAD succeeded: 64 Core and 54 WPF tests, 0 warnings/errors; run #453 at code HEAD 160d92f also succeeded.
+- GitHub Actions NuGet package validation run #78 at final P0 documentation HEAD succeeded; run #76 at code HEAD 160d92f also succeeded.
+- GitHub Actions NuGet package validation runs #76 and #78 succeeded: restore/build/test/pack/README-dependency-symbol verification/local-feed consumer/smoke check all passed.
 
 ## 2026-12-08 — Correct TabStrip and Application-Header Layout
 
