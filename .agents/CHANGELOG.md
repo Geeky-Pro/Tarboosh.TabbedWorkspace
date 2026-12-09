@@ -636,3 +636,15 @@ For each future implementation task, add date, changed files/features, decisions
 - Added `samples/TabbedWorkspace.PackageConsumerSample`, intentionally outside the solution so normal project-reference development builds do not require published packages.
 - Extended the Windows pack workflow to create a local feed from the freshly packed `.nupkg` files, restore the sample using only that feed, and build the sample against the actual NuGet package contents.
 - Latest NuGet package validation run #41 passed the local-feed restore and package-reference consumer build for commit `3d437acdc484f96d330b0f5a732af4ca5c67269a`: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47271364777.
+
+## 2026-12-09 — Screen Catalog API Design Approved
+
+### Documentation
+- Marked the Screen Catalog public API design as approved for implementation following the accepted ADR 0012 review.
+- Updated the current-state roadmap to sequence ADR 0011 ownership enforcement before the G1/G5 Core lifecycle work and the UI-layer Screen Catalog implementation.
+- Recorded that G1/G5 must be re-audited against current source and tests before implementation; design documentation is not implementation evidence.
+- Submitted these documentation-only alignment changes for owner review in PR #4; no merge or runtime implementation is included in this milestone.
+
+### Validation
+- Documentation and branch comparison were inspected through GitHub. No build or test run is claimed for this documentation-only change.
+
