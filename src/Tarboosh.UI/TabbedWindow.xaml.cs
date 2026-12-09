@@ -1,0 +1,574 @@
+using System;
+using System.Collections;
+using System.ComponentModel;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Input;
+using System.Windows.Threading;
+using Tarboosh.TabbedWorkspace;
+using Tarboosh.TabbedWorkspace.Models;
+using Tarboosh.UI.Adapters;
+using Tarboosh.UI.Content;
+using Tarboosh.UI.Controls;
+using TabbedWorkspaceControl = global::Tarboosh.UI.Controls.TabbedWorkspace;
+
+namespace Tarboosh.UI;
+
+/// <summary>
+/// Optional top-level browser-style workspace window. It composes the embeddable workspace control
+/// and owns one logical workspace window; the default constructor creates the workspace services.
+/// </summary>
+public class TabbedWindow : ChromelessWindow
+{
+    private bool _configuringWorkspace;
+    private bool _isPrimaryHost;
+    private bool _closeInProgress;
+    private bool _allowClose;
+    private readonly TabbedWorkspaceControl PART_Workspace = new();
+    private bool _synchronizingSelection;
+    private bool _selectionSynchronizationHooked;
+    private WorkspaceManager _workspaceManager = null!;
+    private WorkspaceWindow _workspaceWindow = null!;
+    private FloatingWindowManager _floatingWindowManager = null!;
+
+    public TabbedWindow()
+    {
+        Content = PART_Workspace;
+        BindWorkspaceProperties();
+        Closing += OnClosing;
+
+        var workspaceManager = new WorkspaceManager();
+        var workspaceWindow = workspaceManager.CreateWindow();
+        InitializeWorkspace(workspaceManager, workspaceWindow,
+            CreateFloatingWindowManager(workspaceManager), isPrimaryHost: true);
+    }
+
+    /// <summary>Creates a top-level host and a new logical window in the supplied workspace manager.</summary>
+    public TabbedWindow(WorkspaceManager workspaceManager)
+    {
+        ArgumentNullException.ThrowIfNull(workspaceManager);
+        Content = PART_Workspace;
+        BindWorkspaceProperties();
+        Closing += OnClosing;
+
+        var workspaceWindow = workspaceManager.CreateWindow();
+        InitializeWorkspace(workspaceManager, workspaceWindow,
+            CreateFloatingWindowManager(workspaceManager), isPrimaryHost: true);
+    }
+
+    private void BindWorkspaceProperties()
+    {
+        void Bind(string path, DependencyProperty targetProperty) =>
+            BindingOperations.SetBinding(PART_Workspace, targetProperty,
+                new Binding(path) { Source = this, Mode = BindingMode.OneWay });
+
+        Bind(nameof(ItemAdapter), TabbedWorkspaceControl.ItemAdapterProperty);
+        Bind(nameof(ItemsSource), TabbedWorkspaceControl.ItemsSourceProperty);
+        Bind(nameof(ApplicationHeader), TabbedWorkspaceControl.ApplicationHeaderProperty);
+        Bind(nameof(ApplicationHeaderTemplate), TabbedWorkspaceControl.ApplicationHeaderTemplateProperty);
+        Bind(nameof(ApplicationToolbar), TabbedWorkspaceControl.ApplicationToolbarProperty);
+        Bind(nameof(ApplicationToolbarTemplate), TabbedWorkspaceControl.ApplicationToolbarTemplateProperty);
+        Bind(nameof(ItemTemplate), TabbedWorkspaceControl.ItemTemplateProperty);
+        Bind(nameof(ItemTemplateSelector), TabbedWorkspaceControl.ItemTemplateSelectorProperty);
+        Bind(nameof(ItemContainerStyle), TabbedWorkspaceControl.ItemContainerStyleProperty);
+        Bind(nameof(ContentResolver), TabbedWorkspaceControl.ContentResolverProperty);
+        Bind(nameof(ContentCachePolicy), TabbedWorkspaceControl.ContentCachePolicyProperty);
+        Bind(nameof(ActiveContentTemplate), TabbedWorkspaceControl.ActiveContentTemplateProperty);
+        Bind(nameof(ActiveContentTemplateSelector), TabbedWorkspaceControl.ActiveContentTemplateSelectorProperty);
+        Bind(nameof(ConfirmUnsavedChangesAsync), TabbedWorkspaceControl.ConfirmUnsavedChangesAsyncProperty);
+        Bind(nameof(NewTabCommand), TabbedWorkspaceControl.NewTabCommandProperty);
+        Bind(nameof(ReopenLastClosedCommand), TabbedWorkspaceControl.ReopenLastClosedCommandProperty);
+        Bind(nameof(CloseAllTabsCommand), TabbedWorkspaceControl.CloseAllTabsCommandProperty);
+        Bind(nameof(EnableTearOff), TabbedWorkspaceControl.EnableTearOffProperty);
+        Bind(nameof(EnableWindowShortcuts), TabbedWorkspaceControl.EnableWindowShortcutsProperty);
+    }
+
+    /// <summary>The logical workspace manager used by this window. Assigning a manager creates a new logical window in it.</summary>
+    public WorkspaceManager WorkspaceManager
+    {
+        get => (WorkspaceManager)GetValue(WorkspaceManagerProperty);
+        set => SetValue(WorkspaceManagerProperty, value);
+    }
+
+    public static readonly DependencyProperty WorkspaceManagerProperty =
+        DependencyProperty.Register(nameof(WorkspaceManager), typeof(WorkspaceManager), typeof(TabbedWindow),
+            new PropertyMetadata(null, OnWorkspaceManagerChanged));
+
+    /// <summary>The logical workspace window hosted by this WPF window.</summary>
+    public WorkspaceWindow WorkspaceWindow => (WorkspaceWindow)GetValue(WorkspaceWindowProperty);
+
+    private static readonly DependencyPropertyKey WorkspaceWindowPropertyKey =
+        DependencyProperty.RegisterReadOnly(nameof(WorkspaceWindow), typeof(WorkspaceWindow), typeof(TabbedWindow),
+            new PropertyMetadata(null));
+
+    public static readonly DependencyProperty WorkspaceWindowProperty = WorkspaceWindowPropertyKey.DependencyProperty;
+
+    /// <summary>The Core tab manager owned by <see cref="WorkspaceWindow"/>.</summary>
+    public TabManager TabManager => WorkspaceWindow.TabManager;
+
+    /// <summary>The composed embeddable workspace control for advanced host-specific configuration.</summary>
+    public TabbedWorkspaceControl Workspace => PART_Workspace;
+
+    /// <summary>The floating-window coordinator created for this host.</summary>
+    public FloatingWindowManager FloatingWindowManager => _floatingWindowManager;
+
+    /// <summary>Consumer-owned observable collection adapted into the logical tab manager.</summary>
+    public IEnumerable? ItemsSource
+    {
+        get => (IEnumerable?)GetValue(ItemsSourceProperty);
+        set => SetValue(ItemsSourceProperty, value);
+    }
+
+    public static readonly DependencyProperty ItemsSourceProperty =
+        RegisterProperty(nameof(ItemsSource), typeof(IEnumerable));
+
+    /// <summary>Maps consumer items to logical workspace tabs.</summary>
+    public IWorkspaceTabItemAdapter ItemAdapter
+    {
+        get => (IWorkspaceTabItemAdapter)GetValue(ItemAdapterProperty);
+        set => SetValue(ItemAdapterProperty, value);
+    }
+
+    public static readonly DependencyProperty ItemAdapterProperty =
+        RegisterProperty(nameof(ItemAdapter), typeof(IWorkspaceTabItemAdapter), WorkspaceTabItemAdapter.Instance);
+
+    /// <summary>The consumer item represented by the active tab. Supports two-way binding.</summary>
+    public object? SelectedItem
+    {
+        get => GetValue(SelectedItemProperty);
+        set => SetValue(SelectedItemProperty, value);
+    }
+
+    public static readonly DependencyProperty SelectedItemProperty =
+        RegisterTwoWayProperty(nameof(SelectedItem), typeof(object), propertyChanged: OnSelectedItemChanged);
+
+    /// <summary>The active logical tab. Supports two-way binding.</summary>
+    public WorkspaceTab? SelectedTab
+    {
+        get => (WorkspaceTab?)GetValue(SelectedTabProperty);
+        set => SetValue(SelectedTabProperty, value);
+    }
+
+    public static readonly DependencyProperty SelectedTabProperty =
+        RegisterTwoWayProperty(nameof(SelectedTab), typeof(WorkspaceTab), propertyChanged: OnSelectedTabChanged);
+
+    /// <summary>The active tab index, or -1 when no tab is selected. Supports two-way binding.</summary>
+    public int SelectedIndex
+    {
+        get => (int)GetValue(SelectedIndexProperty);
+        set => SetValue(SelectedIndexProperty, value);
+    }
+
+    public static readonly DependencyProperty SelectedIndexProperty =
+        RegisterTwoWayProperty(nameof(SelectedIndex), typeof(int), -1, OnSelectedIndexChanged);
+
+    /// <summary>Application-owned persistent UI placed below TabStrip and above workspace content.</summary>
+    public object? ApplicationHeader
+    {
+        get => GetValue(ApplicationHeaderProperty);
+        set => SetValue(ApplicationHeaderProperty, value);
+    }
+
+    public static readonly DependencyProperty ApplicationHeaderProperty =
+        RegisterProperty(nameof(ApplicationHeader), typeof(object));
+
+    public DataTemplate? ApplicationHeaderTemplate
+    {
+        get => (DataTemplate?)GetValue(ApplicationHeaderTemplateProperty);
+        set => SetValue(ApplicationHeaderTemplateProperty, value);
+    }
+
+    public static readonly DependencyProperty ApplicationHeaderTemplateProperty =
+        RegisterProperty(nameof(ApplicationHeaderTemplate), typeof(DataTemplate));
+
+    /// <summary>Optional application-owned toolbar placed below the header and above workspace content.</summary>
+    public object? ApplicationToolbar
+    {
+        get => GetValue(ApplicationToolbarProperty);
+        set => SetValue(ApplicationToolbarProperty, value);
+    }
+
+    public static readonly DependencyProperty ApplicationToolbarProperty =
+        RegisterProperty(nameof(ApplicationToolbar), typeof(object));
+
+    public DataTemplate? ApplicationToolbarTemplate
+    {
+        get => (DataTemplate?)GetValue(ApplicationToolbarTemplateProperty);
+        set => SetValue(ApplicationToolbarTemplateProperty, value);
+    }
+
+    public static readonly DependencyProperty ApplicationToolbarTemplateProperty =
+        RegisterProperty(nameof(ApplicationToolbarTemplate), typeof(DataTemplate));
+
+    /// <summary>Template for content inside each built-in tab header.</summary>
+    public DataTemplate? ItemTemplate
+    {
+        get => (DataTemplate?)GetValue(ItemTemplateProperty);
+        set => SetValue(ItemTemplateProperty, value);
+    }
+
+    public static readonly DependencyProperty ItemTemplateProperty =
+        RegisterProperty(nameof(ItemTemplate), typeof(DataTemplate));
+
+    public DataTemplateSelector? ItemTemplateSelector
+    {
+        get => (DataTemplateSelector?)GetValue(ItemTemplateSelectorProperty);
+        set => SetValue(ItemTemplateSelectorProperty, value);
+    }
+
+    public static readonly DependencyProperty ItemTemplateSelectorProperty =
+        RegisterProperty(nameof(ItemTemplateSelector), typeof(DataTemplateSelector));
+
+    /// <summary>Style applied to the built-in tab header containers.</summary>
+    public Style? ItemContainerStyle
+    {
+        get => (Style?)GetValue(ItemContainerStyleProperty);
+        set => SetValue(ItemContainerStyleProperty, value);
+    }
+
+    public static readonly DependencyProperty ItemContainerStyleProperty =
+        RegisterProperty(nameof(ItemContainerStyle), typeof(Style));
+
+    /// <summary>Resolves an active logical tab into content owned by this WPF host.</summary>
+    public IWorkspaceContentResolver? ContentResolver
+    {
+        get => (IWorkspaceContentResolver?)GetValue(ContentResolverProperty);
+        set => SetValue(ContentResolverProperty, value);
+    }
+
+    public static readonly DependencyProperty ContentResolverProperty =
+        RegisterProperty(nameof(ContentResolver), typeof(IWorkspaceContentResolver));
+
+    /// <summary>Controls whether resolved content is recreated or cached within this host.</summary>
+    public WorkspaceContentCachePolicy ContentCachePolicy
+    {
+        get => (WorkspaceContentCachePolicy)GetValue(ContentCachePolicyProperty);
+        set => SetValue(ContentCachePolicyProperty, value);
+    }
+
+    public static readonly DependencyProperty ContentCachePolicyProperty =
+        RegisterProperty(nameof(ContentCachePolicy), typeof(WorkspaceContentCachePolicy), WorkspaceContentCachePolicy.None);
+
+    /// <summary>Template used to present resolved active content or the active tab state.</summary>
+    public DataTemplate? ActiveContentTemplate
+    {
+        get => (DataTemplate?)GetValue(ActiveContentTemplateProperty);
+        set => SetValue(ActiveContentTemplateProperty, value);
+    }
+
+    public static readonly DependencyProperty ActiveContentTemplateProperty =
+        RegisterProperty(nameof(ActiveContentTemplate), typeof(DataTemplate));
+
+    public DataTemplateSelector? ActiveContentTemplateSelector
+    {
+        get => (DataTemplateSelector?)GetValue(ActiveContentTemplateSelectorProperty);
+        set => SetValue(ActiveContentTemplateSelectorProperty, value);
+    }
+
+    public static readonly DependencyProperty ActiveContentTemplateSelectorProperty =
+        RegisterProperty(nameof(ActiveContentTemplateSelector), typeof(DataTemplateSelector));
+
+    /// <summary>Host callback used when a tab with unsaved changes is closed.</summary>
+    public Func<WorkspaceTab, CancellationToken, ValueTask<bool>>? ConfirmUnsavedChangesAsync
+    {
+        get => (Func<WorkspaceTab, CancellationToken, ValueTask<bool>>?)GetValue(ConfirmUnsavedChangesAsyncProperty);
+        set => SetValue(ConfirmUnsavedChangesAsyncProperty, value);
+    }
+
+    public static readonly DependencyProperty ConfirmUnsavedChangesAsyncProperty =
+        RegisterProperty(nameof(ConfirmUnsavedChangesAsync), typeof(Func<WorkspaceTab, CancellationToken, ValueTask<bool>>));
+
+    /// <summary>Optional command invoked by the new-tab button and Ctrl+T.</summary>
+    public ICommand? NewTabCommand
+    {
+        get => (ICommand?)GetValue(NewTabCommandProperty);
+        set => SetValue(NewTabCommandProperty, value);
+    }
+
+    public static readonly DependencyProperty NewTabCommandProperty =
+        RegisterProperty(nameof(NewTabCommand), typeof(ICommand));
+
+    /// <summary>Optional command invoked to reopen the most recently closed tab.</summary>
+    public ICommand? ReopenLastClosedCommand
+    {
+        get => (ICommand?)GetValue(ReopenLastClosedCommandProperty);
+        set => SetValue(ReopenLastClosedCommandProperty, value);
+    }
+
+    public static readonly DependencyProperty ReopenLastClosedCommandProperty =
+        RegisterProperty(nameof(ReopenLastClosedCommand), typeof(ICommand));
+
+    /// <summary>Optional command for the close-all-tabs action.</summary>
+    public ICommand? CloseAllTabsCommand
+    {
+        get => (ICommand?)GetValue(CloseAllTabsCommandProperty);
+        set => SetValue(CloseAllTabsCommandProperty, value);
+    }
+
+    public static readonly DependencyProperty CloseAllTabsCommandProperty =
+        RegisterProperty(nameof(CloseAllTabsCommand), typeof(ICommand));
+
+    public bool EnableTearOff
+    {
+        get => (bool)GetValue(EnableTearOffProperty);
+        set => SetValue(EnableTearOffProperty, value);
+    }
+
+    public static readonly DependencyProperty EnableTearOffProperty =
+        RegisterProperty(nameof(EnableTearOff), typeof(bool), true);
+
+    public bool EnableWindowShortcuts
+    {
+        get => (bool)GetValue(EnableWindowShortcutsProperty);
+        set => SetValue(EnableWindowShortcutsProperty, value);
+    }
+
+    public static readonly DependencyProperty EnableWindowShortcutsProperty =
+        RegisterProperty(nameof(EnableWindowShortcuts), typeof(bool), true);
+
+    public event EventHandler<Exception>? WindowCloseFailed;
+
+    private static DependencyProperty RegisterProperty(string name, Type propertyType, object? defaultValue = null) =>
+        DependencyProperty.Register(name, propertyType, typeof(TabbedWindow), new PropertyMetadata(defaultValue));
+
+    private static DependencyProperty RegisterTwoWayProperty(
+        string name,
+        Type propertyType,
+        object? defaultValue = null,
+        PropertyChangedCallback? propertyChanged = null) =>
+        DependencyProperty.Register(name, propertyType, typeof(TabbedWindow),
+            new FrameworkPropertyMetadata(defaultValue, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, propertyChanged));
+
+    private static readonly DependencyPropertyDescriptor SelectedItemDescriptor =
+        DependencyPropertyDescriptor.FromProperty(TabbedWorkspaceControl.SelectedItemProperty, typeof(TabbedWorkspaceControl))!;
+    private static readonly DependencyPropertyDescriptor SelectedTabDescriptor =
+        DependencyPropertyDescriptor.FromProperty(TabbedWorkspaceControl.SelectedTabProperty, typeof(TabbedWorkspaceControl))!;
+    private static readonly DependencyPropertyDescriptor SelectedIndexDescriptor =
+        DependencyPropertyDescriptor.FromProperty(TabbedWorkspaceControl.SelectedIndexProperty, typeof(TabbedWorkspaceControl))!;
+
+    private static void OnSelectedItemChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
+    {
+        var window = (TabbedWindow)dependencyObject;
+        window.ApplySelectionToWorkspace(() =>
+            window.PART_Workspace.SetCurrentValue(TabbedWorkspaceControl.SelectedItemProperty, e.NewValue));
+    }
+
+    private static void OnSelectedTabChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
+    {
+        var window = (TabbedWindow)dependencyObject;
+        window.ApplySelectionToWorkspace(() =>
+            window.PART_Workspace.SetCurrentValue(TabbedWorkspaceControl.SelectedTabProperty, e.NewValue));
+    }
+
+    private static void OnSelectedIndexChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
+    {
+        var window = (TabbedWindow)dependencyObject;
+        window.ApplySelectionToWorkspace(() =>
+            window.PART_Workspace.SetCurrentValue(TabbedWorkspaceControl.SelectedIndexProperty, e.NewValue));
+    }
+
+    private static FloatingWindowManager CreateFloatingWindowManager(WorkspaceManager workspaceManager)
+    {
+        FloatingWindowManager? floatingWindowManager = null;
+        floatingWindowManager = new FloatingWindowManager(workspaceManager,
+            workspaceWindow => new TabbedWindow(workspaceManager, workspaceWindow, floatingWindowManager!));
+        return floatingWindowManager;
+    }
+
+    private TabbedWindow(
+        WorkspaceManager workspaceManager,
+        WorkspaceWindow workspaceWindow,
+        FloatingWindowManager floatingWindowManager)
+    {
+        Content = PART_Workspace;
+        BindWorkspaceProperties();
+        Closing += OnClosing;
+        InitializeWorkspace(workspaceManager, workspaceWindow, floatingWindowManager,
+            isPrimaryHost: false);
+    }
+
+    private void InitializeWorkspace(
+        WorkspaceManager workspaceManager,
+        WorkspaceWindow workspaceWindow,
+        FloatingWindowManager floatingWindowManager,
+        bool isPrimaryHost)
+    {
+        if (!workspaceManager.Windows.Contains(workspaceWindow))
+            throw new ArgumentException("The logical workspace window is not registered with the supplied manager.", nameof(workspaceWindow));
+        if (!ReferenceEquals(floatingWindowManager.Workspace, workspaceManager))
+            throw new ArgumentException("The floating-window manager must use the same workspace manager.", nameof(floatingWindowManager));
+
+        _workspaceManager = workspaceManager;
+        _workspaceWindow = workspaceWindow;
+        _floatingWindowManager = floatingWindowManager;
+        _isPrimaryHost = isPrimaryHost;
+
+        _configuringWorkspace = true;
+        try
+        {
+            SetCurrentValue(WorkspaceManagerProperty, workspaceManager);
+            SetValue(WorkspaceWindowPropertyKey, workspaceWindow);
+        }
+        finally
+        {
+            _configuringWorkspace = false;
+        }
+
+        HookWorkspaceSelectionSynchronization();
+        PART_Workspace.Manager = workspaceWindow.TabManager;
+        PART_Workspace.WorkspaceWindowId = workspaceWindow.Id;
+        PART_Workspace.FloatingWindowManager = floatingWindowManager;
+        PART_Workspace.ShowWindowChromeControls = true;
+
+        if (isPrimaryHost && floatingWindowManager.PrimaryWindowId is null)
+            floatingWindowManager.RegisterPrimaryWindow(workspaceWindow.Id, this);
+    }
+
+    private void HookWorkspaceSelectionSynchronization()
+    {
+        if (_selectionSynchronizationHooked)
+            return;
+
+        SelectedItemDescriptor.AddValueChanged(PART_Workspace, OnWorkspaceSelectionChanged);
+        SelectedTabDescriptor.AddValueChanged(PART_Workspace, OnWorkspaceSelectionChanged);
+        SelectedIndexDescriptor.AddValueChanged(PART_Workspace, OnWorkspaceSelectionChanged);
+        Closed += OnWindowClosed;
+        _selectionSynchronizationHooked = true;
+    }
+
+    private void OnWorkspaceSelectionChanged(object? sender, EventArgs e)
+    {
+        if (_synchronizingSelection)
+            return;
+
+        _synchronizingSelection = true;
+        try
+        {
+            SetCurrentValue(SelectedItemProperty, PART_Workspace.SelectedItem);
+            SetCurrentValue(SelectedTabProperty, PART_Workspace.SelectedTab);
+            SetCurrentValue(SelectedIndexProperty, PART_Workspace.SelectedIndex);
+        }
+        finally
+        {
+            _synchronizingSelection = false;
+        }
+    }
+
+    private void ApplySelectionToWorkspace(Action updateWorkspace)
+    {
+        if (_synchronizingSelection || PART_Workspace is null)
+            return;
+
+        _synchronizingSelection = true;
+        try
+        {
+            updateWorkspace();
+            SetCurrentValue(SelectedItemProperty, PART_Workspace.SelectedItem);
+            SetCurrentValue(SelectedTabProperty, PART_Workspace.SelectedTab);
+            SetCurrentValue(SelectedIndexProperty, PART_Workspace.SelectedIndex);
+        }
+        finally
+        {
+            _synchronizingSelection = false;
+        }
+    }
+
+    private void OnWindowClosed(object? sender, EventArgs e)
+    {
+        SelectedItemDescriptor.RemoveValueChanged(PART_Workspace, OnWorkspaceSelectionChanged);
+        SelectedTabDescriptor.RemoveValueChanged(PART_Workspace, OnWorkspaceSelectionChanged);
+        SelectedIndexDescriptor.RemoveValueChanged(PART_Workspace, OnWorkspaceSelectionChanged);
+    }
+
+    private static void OnWorkspaceManagerChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
+    {
+        var window = (TabbedWindow)dependencyObject;
+        if (window._configuringWorkspace || window._workspaceWindow is null)
+            return;
+
+        if (!window._isPrimaryHost)
+        {
+            window.RestoreWorkspaceManager(e.OldValue as WorkspaceManager);
+            throw new InvalidOperationException("The workspace manager cannot be changed on a floating host.");
+        }
+
+        if (ReferenceEquals(e.NewValue, window._workspaceManager))
+            return;
+
+        if (window._floatingWindowManager.Windows.Count > 1 ||
+            window._floatingWindowManager.Windows.Keys.Any(id =>
+                window._workspaceManager.Windows.FirstOrDefault(item => item.Id == id)?.TabManager.Tabs.Count > 0))
+        {
+            window.RestoreWorkspaceManager(e.OldValue as WorkspaceManager);
+            throw new InvalidOperationException("The workspace manager cannot be changed while this host has open tabs or floating windows.");
+        }
+
+        var nextManager = e.NewValue as WorkspaceManager ?? new WorkspaceManager();
+        window._floatingWindowManager.Shutdown();
+        window._workspaceManager.RemoveWindow(window._workspaceWindow.Id);
+        var nextWindow = nextManager.CreateWindow();
+        window.InitializeWorkspace(nextManager, nextWindow,
+            CreateFloatingWindowManager(nextManager), isPrimaryHost: true);
+    }
+
+    private void RestoreWorkspaceManager(WorkspaceManager? workspaceManager)
+    {
+        _configuringWorkspace = true;
+        try
+        {
+            SetCurrentValue(WorkspaceManagerProperty, workspaceManager);
+        }
+        finally
+        {
+            _configuringWorkspace = false;
+        }
+    }
+
+    private async void OnClosing(object? sender, CancelEventArgs e)
+    {
+        if (!_isPrimaryHost || _allowClose)
+            return;
+
+        e.Cancel = true;
+        if (_closeInProgress)
+            return;
+
+        _closeInProgress = true;
+        try
+        {
+            using var closeDeferral = _floatingWindowManager.DeferEmptyFloatingWindowClosure();
+            var closed = await _workspaceManager.CloseAllWindowsAsync(ConfirmUnsavedChangesAsync);
+            if (!closed)
+                return;
+
+            _floatingWindowManager.Shutdown();
+            ScheduleClose();
+        }
+        catch (Exception exception)
+        {
+            if (!_workspaceManager.Windows.Contains(_workspaceWindow))
+            {
+                _floatingWindowManager.Shutdown();
+                ScheduleClose();
+            }
+
+            if (WindowCloseFailed is null)
+                throw;
+            WindowCloseFailed.Invoke(this, exception);
+        }
+        finally
+        {
+            _closeInProgress = false;
+        }
+    }
+
+    private void ScheduleClose()
+    {
+        _allowClose = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(Close));
+    }
+}

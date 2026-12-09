@@ -1,0 +1,9 @@
+<ui:TabbedWindow x:Class="TabbedWorkspace.PackageConsumerSample.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:Tarboosh.UI;assembly=Tarboosh.UI"
+        Title="TabbedWorkspace NuGet Consumer"
+        Width="1100"
+        Height="720"
+        WindowStartupLocation="CenterScreen"
+        ItemsSource="{Binding Tabs}" />

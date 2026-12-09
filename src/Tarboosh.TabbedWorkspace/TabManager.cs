@@ -7,6 +7,7 @@ public sealed class TabManager
 {
     private readonly List<WorkspaceTab> _tabs = [];
     private readonly List<ClosedTabEntry> _recentlyClosed = [];
+    private readonly List<string> _activationHistory = [];
     private int _recentlyClosedLimit = 10;
 
     public IReadOnlyList<WorkspaceTab> Tabs => _tabs;
@@ -32,6 +33,9 @@ public sealed class TabManager
 
     public WorkspaceTab? ActiveTab { get; private set; }
 
+    /// <summary>Controls the next active tab when the active tab is removed. Defaults to the existing next-then-previous behavior.</summary>
+    public ActiveTabRemovalBehavior ActiveTabRemovalBehavior { get; set; } = global::Tarboosh.TabbedWorkspace.ActiveTabRemovalBehavior.Next;
+
     public event EventHandler<WorkspaceTab>? TabAdded;
     public event EventHandler<WorkspaceTab>? TabRemoved;
     public event EventHandler<WorkspaceTab?>? ActiveTabChanged;
@@ -51,7 +55,10 @@ public sealed class TabManager
         _recentlyClosed.RemoveAll(entry => string.Equals(entry.Tab.Id, tab.Id, StringComparison.Ordinal));
         _tabs.Insert(insertionIndex, tab);
         if (activate || ActiveTab is null)
+        {
             ActiveTab = tab;
+            RecordActivation(tab);
+        }
 
         TabAdded?.Invoke(this, tab);
         if (!ReferenceEquals(previousActive, ActiveTab))
@@ -70,7 +77,20 @@ public sealed class TabManager
             return true;
 
         ActiveTab = tab;
+        RecordActivation(tab);
         ActiveTabChanged?.Invoke(this, ActiveTab);
+        return true;
+    }
+
+    /// <summary>Clears the active tab without removing it from this manager.</summary>
+    /// <returns><see langword="true"/> when an active tab was cleared; otherwise, <see langword="false"/>.</returns>
+    public bool ClearActiveTab()
+    {
+        if (ActiveTab is null)
+            return false;
+
+        ActiveTab = null;
+        ActiveTabChanged?.Invoke(this, null);
         return true;
     }
 
@@ -108,6 +128,127 @@ public sealed class TabManager
     }
 
     /// <summary>
+    /// Closes every tab as one two-phase operation. All close guards must pass and the original
+    /// tab snapshot must remain unchanged before any tab is removed.
+    /// </summary>
+    public async ValueTask<bool> CloseAllAsync(
+        Func<WorkspaceTab, CancellationToken, ValueTask<bool>>? confirmUnsavedChanges = null,
+        CancellationToken cancellationToken = default)
+    {
+        var preparation = await PrepareCloseAllAsync(confirmUnsavedChanges, cancellationToken);
+        if (preparation is null || !CanCommitCloseAll(preparation))
+            return false;
+
+        var commit = CommitCloseAll(preparation);
+        PublishCloseAll(commit);
+        return true;
+    }
+
+    internal sealed class ClosePreparation(
+        TabManager owner,
+        WorkspaceTab[] tabs,
+        WorkspaceTab? previousActive,
+        HashSet<string> confirmedDirtyIds)
+    {
+        internal TabManager Owner { get; } = owner;
+        internal WorkspaceTab[] Tabs { get; } = tabs;
+        internal WorkspaceTab? PreviousActive { get; } = previousActive;
+        internal HashSet<string> ConfirmedDirtyIds { get; } = confirmedDirtyIds;
+    }
+
+    internal sealed record CloseCommit(WorkspaceTab[] RemovedTabs, WorkspaceTab? PreviousActive);
+
+    internal async ValueTask<ClosePreparation?> PrepareCloseAllAsync(
+        Func<WorkspaceTab, CancellationToken, ValueTask<bool>>? confirmUnsavedChanges,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var snapshot = _tabs.ToArray();
+        if (snapshot.Any(tab => !tab.CanClose))
+            return null;
+
+        var confirmedDirtyIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var tab in snapshot)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!tab.HasUnsavedChanges)
+                continue;
+
+            if (confirmUnsavedChanges is null ||
+                !await confirmUnsavedChanges(tab, cancellationToken))
+                return null;
+
+            confirmedDirtyIds.Add(tab.Id);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        return new ClosePreparation(this, snapshot, ActiveTab, confirmedDirtyIds);
+    }
+
+    internal bool CanCommitCloseAll(ClosePreparation preparation)
+    {
+        if (!ReferenceEquals(preparation.Owner, this) ||
+            _tabs.Count != preparation.Tabs.Length)
+            return false;
+
+        for (var index = 0; index < preparation.Tabs.Length; index++)
+        {
+            var tab = preparation.Tabs[index];
+            if (!ReferenceEquals(_tabs[index], tab) ||
+                !tab.CanClose ||
+                (tab.HasUnsavedChanges && !preparation.ConfirmedDirtyIds.Contains(tab.Id)))
+                return false;
+        }
+
+        return true;
+    }
+
+    internal CloseCommit CommitCloseAll(ClosePreparation preparation)
+    {
+        if (!CanCommitCloseAll(preparation))
+            throw new InvalidOperationException("The tab collection changed after close preparation.");
+
+        var removed = preparation.Tabs;
+        for (var index = removed.Length - 1; index >= 0; index--)
+        {
+            var tab = removed[index];
+            if (tab.HasUnsavedChanges)
+                tab.HasUnsavedChanges = false;
+            RecordRecentlyClosed(tab, index);
+        }
+
+        _tabs.Clear();
+        ActiveTab = null;
+        _activationHistory.Clear();
+        return new CloseCommit(removed, preparation.PreviousActive);
+    }
+
+    internal void PublishCloseAll(CloseCommit commit)
+    {
+        List<Exception>? failures = null;
+        foreach (var tab in commit.RemovedTabs)
+        {
+            try { TabRemoved?.Invoke(this, tab); }
+            catch (Exception exception) { (failures ??= []).Add(exception); }
+        }
+
+        if (commit.PreviousActive is not null)
+        {
+            try { ActiveTabChanged?.Invoke(this, null); }
+            catch (Exception exception) { (failures ??= []).Add(exception); }
+        }
+
+        if (commit.RemovedTabs.Length > 0)
+        {
+            try { TabOrderChanged?.Invoke(this, EventArgs.Empty); }
+            catch (Exception exception) { (failures ??= []).Add(exception); }
+        }
+
+        if (failures is not null)
+            throw new AggregateException("One or more observers failed while the tabs were being closed.", failures);
+    }
+
+    /// <summary>
     /// Removes a clean, closable tab immediately. Use CloseAsync for tabs with unsaved changes.
     /// </summary>
     public bool Remove(string tabId)
@@ -133,8 +274,12 @@ public sealed class TabManager
         var previousActive = ActiveTab;
         _tabs.RemoveAt(index);
         RecordRecentlyClosed(removed, index);
+        _activationHistory.RemoveAll(id => string.Equals(id, removed.Id, StringComparison.Ordinal));
         if (ReferenceEquals(ActiveTab, removed))
-            ActiveTab = _tabs.Count == 0 ? null : _tabs[Math.Min(index, _tabs.Count - 1)];
+        {
+            ActiveTab = GetReplacementActiveTab(index);
+            RecordActivation(ActiveTab);
+        }
 
         TabRemoved?.Invoke(this, removed);
         if (!ReferenceEquals(previousActive, ActiveTab))
@@ -233,8 +378,12 @@ public sealed class TabManager
 
         var tab = _tabs[index];
         _tabs.RemoveAt(index);
+        _activationHistory.RemoveAll(id => string.Equals(id, tab.Id, StringComparison.Ordinal));
         if (ReferenceEquals(ActiveTab, tab))
-            ActiveTab = _tabs.Count == 0 ? null : _tabs[Math.Min(index, _tabs.Count - 1)];
+        {
+            ActiveTab = GetReplacementActiveTab(index);
+            RecordActivation(ActiveTab);
+        }
 
         currentActive = ActiveTab;
         return tab;
@@ -264,7 +413,10 @@ public sealed class TabManager
         previousActive = ActiveTab;
         _tabs.Insert(index, tab);
         if (activate || ActiveTab is null)
+        {
             ActiveTab = tab;
+            RecordActivation(tab);
+        }
         currentActive = ActiveTab;
     }
 
@@ -288,6 +440,49 @@ public sealed class TabManager
         if (!ReferenceEquals(previousActive, currentActive))
             ActiveTabChanged?.Invoke(this, currentActive);
         TabOrderChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    internal void SetActiveTabForRestore(string? tabId)
+    {
+        WorkspaceTab? requested = null;
+        if (tabId is not null)
+        {
+            requested = Find(tabId)
+                ?? throw new ArgumentException($"Tab '{tabId}' does not exist in this manager.", nameof(tabId));
+        }
+
+        if (ReferenceEquals(ActiveTab, requested))
+            return;
+
+        ActiveTab = requested;
+        _activationHistory.Clear();
+        RecordActivation(requested);
+        ActiveTabChanged?.Invoke(this, ActiveTab);
+    }
+
+    private void RecordActivation(WorkspaceTab? tab)
+    {
+        if (tab is null)
+            return;
+
+        _activationHistory.RemoveAll(id => string.Equals(id, tab.Id, StringComparison.Ordinal));
+        _activationHistory.Insert(0, tab.Id);
+    }
+
+    private WorkspaceTab? GetReplacementActiveTab(int removedIndex)
+    {
+        if (_tabs.Count == 0 || ActiveTabRemovalBehavior == global::Tarboosh.TabbedWorkspace.ActiveTabRemovalBehavior.None)
+            return null;
+
+        return ActiveTabRemovalBehavior switch
+        {
+            global::Tarboosh.TabbedWorkspace.ActiveTabRemovalBehavior.First => _tabs[0],
+            global::Tarboosh.TabbedWorkspace.ActiveTabRemovalBehavior.Previous =>
+                removedIndex > 0 ? _tabs[removedIndex - 1] : _tabs[0],
+            global::Tarboosh.TabbedWorkspace.ActiveTabRemovalBehavior.MostRecentlyUsed =>
+                _activationHistory.Select(Find).FirstOrDefault(tab => tab is not null) ?? _tabs[0],
+            _ => removedIndex < _tabs.Count ? _tabs[removedIndex] : _tabs[^1]
+        };
     }
 
     private WorkspaceTab? Find(string tabId) =>

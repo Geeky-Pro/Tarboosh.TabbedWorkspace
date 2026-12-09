@@ -8,13 +8,22 @@ This file indexes durable project decisions. Full rationale belongs in numbered 
 | ADR-0001 | Custom .NET 10 WPF tabbed workspace; horizontal browser-style tabs; Core/UI separation; no docking/split layouts; layout-only persistence | Accepted | [ADR 0001](../docs/architecture/decisions/0001-project-scope-and-architecture.md) |
 | ADR-0002 | Floating WPF hosts are registered by a UI-layer manager; tear-off and cross-window transfer move logical tab state only; closing a floating host reattaches tabs to primary | Accepted | [ADR 0002](../docs/architecture/decisions/0002-floating-window-host-lifecycle.md) |
 | ADR-0003 | Live tab drag uses a WPF pointer-tracked session, logical-only transfer, preview-before-commit, safe rollback, and host-inherited RTL layout semantics | Accepted | [ADR 0003](../docs/architecture/decisions/0003-live-tab-drag-and-rtl.md) |
+| ADR-0004 | Public API uses an embeddable WPF control as the primary entry point, an optional Window façade, and an adapter between consumer-owned MVVM items and the existing Core engine | Accepted | [ADR 0004](../docs/architecture/decisions/0004-public-api-composition-and-mvvm.md) |
+| ADR-0005 | Async content resolution belongs to the WPF host, with explicit consumer/host ownership and opt-in per-host caching; transferred tabs resolve fresh content in the destination host | Accepted | [ADR 0005](../docs/architecture/decisions/0005-content-resolution-and-host-lifetime.md) |
+| ADR-0006 | Stable DynamicResource tokens, independent Light/Dark/System/High Contrast/Custom themes, and independently switchable English/Arabic resources | Accepted | [ADR 0006](../docs/architecture/decisions/0006-theme-tokens-and-localization.md) |
+| ADR-0007 | Separate tab instance ID from logical TabKey; workspace duplicate policies; configurable active-tab fallback; atomic two-phase tab/window/workspace close | Accepted | [ADR 0007](../docs/architecture/decisions/0007-workspace-identity-and-lifecycle.md) |
+| ADR-0008 | Versioned JSON layout-only persistence, Core serializer/restore, atomic file store with backup recovery, and WPF monitor-aware placement tracking | Accepted | [ADR 0008](../docs/architecture/decisions/0008-layout-only-persistence.md) |
+| ADR-0009 | WPF UI Automation exposes the tab strip as Tab and each header as an invokable TabItem, while Core remains automation-independent | Accepted | [ADR 0009](../docs/architecture/decisions/0009-ui-automation-tabs.md) |
+| ADR-0010 | Separate Core/WPF NuGet preview packages with Windows pack validation only; no publishing or license selection without owner approval | Accepted | [ADR 0010](../docs/architecture/decisions/0010-nuget-preview-packaging.md) |
+| ADR-0011 | Single-primary workspace ownership: one `WorkspaceManager` serves one primary host plus its floating hosts; multiple independent primaries use separate managers; second-primary registration must fail fast | Accepted | [ADR 0011](../docs/architecture/decisions/0011-single-primary-workspace-ownership.md) |
 
 ## Explicit constraints
 - Do not introduce vertical tabs, docking panels, or split layouts.
 - Do not transfer live WPF visual instances between windows.
-- Do not implement floating windows before Core lifecycle stability.
 - Do not serialize business-document data.
-- Do not add a license file until the owner selects a license.
+- Do not add or change license files without the owner's explicit decision.
+- Consumer-owned `ItemsSource` collections must not be silently treated as library-owned collections.
+- Do not share one `WorkspaceManager` between multiple independent primary hosts (ADR 0011).
 
 ## How to record a decision
 1. Identify whether the choice has long-term architectural or product impact.

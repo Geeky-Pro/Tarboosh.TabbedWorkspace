@@ -1,0 +1,143 @@
+<ui:ChromelessWindow
+    x:Class="TabbedWorkspace.ConsumerSample.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:Tarboosh.UI.Controls;assembly=Tarboosh.UI"
+    xmlns:ui="clr-namespace:Tarboosh.UI;assembly=Tarboosh.UI"
+    Title="TabbedWorkspace — Consumer MVVM Sample"
+    Width="1180"
+    Height="760"
+    MinWidth="820"
+    MinHeight="540"
+    Background="{DynamicResource Workspace.Surface}"
+    FlowDirection="RightToLeft"
+    WindowStartupLocation="CenterScreen">
+    <controls:TabbedWorkspace
+        x:Name="Workspace"
+        ActiveContentTemplateSelector="{StaticResource DocumentContentTemplateSelector}"
+        ItemAdapter="{Binding TabItemAdapter}"
+        ItemTemplate="{StaticResource DocumentHeaderTemplate}"
+        ItemsSource="{Binding OpenTabs}"
+        Manager="{Binding TabManager}"
+        SelectedItem="{Binding ActiveItem, Mode=TwoWay}"
+        SelectedTab="{Binding ActiveTab, Mode=TwoWay}"
+        ShowWindowChromeControls="True">
+        <controls:TabbedWorkspace.ApplicationHeader>
+            <Border Height="50" Background="#CF4A20">
+                <DockPanel FlowDirection="LeftToRight" LastChildFill="False">
+                    <Button
+                        Width="50"
+                        Height="50"
+                        Padding="0"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Click="MenuToggle_Click"
+                        Content="☰"
+                        DockPanel.Dock="Right"
+                        FontFamily="Segoe UI Symbol"
+                        FontSize="24"
+                        Foreground="White" />
+
+                    <Menu
+                        Height="50"
+                        VerticalAlignment="Top"
+                        Background="#CF4A20"
+                        BorderThickness="0"
+                        DockPanel.Dock="Right"
+                        FlowDirection="RightToLeft">
+                        <MenuItem
+                            Height="50"
+                            Padding="10,0"
+                            FontSize="16"
+                            Foreground="White"
+                            Header="ملف"
+                            StaysOpenOnClick="False">
+                            <MenuItem Click="OpenCompanyInfo_Click" Header="بيانات الشركة" />
+                            <Separator />
+                            <MenuItem Header="قاعدة البيانات">
+                                <MenuItem Header="حفظ نسخة احتياطية" />
+                                <MenuItem Header="إسترجاع نسخة احتياطية" />
+                                <MenuItem Header="الحفظ التلقائي لقاعدة البيانات" />
+                                <MenuItem Header="محو محتويات البرنامج" />
+                            </MenuItem>
+                            <Separator />
+                            <MenuItem Header="الشركات">
+                                <MenuItem Header="إضافة شركة" />
+                                <MenuItem Header="فتح شركة" />
+                                <MenuItem Header="حذف شركة" />
+                            </MenuItem>
+                            <Separator />
+                            <MenuItem Header="الفروع">
+                                <MenuItem Header="إضافة فرع" />
+                                <MenuItem Header="مراجعة الفروع" />
+                            </MenuItem>
+                            <Separator />
+                            <MenuItem Header="الخصائص" />
+                            <Separator />
+                            <MenuItem Header="إعدادات الجهاز الحالي" />
+                            <Separator />
+                            <MenuItem Header="استيراد من إكسل">
+                                <MenuItem Header="استيراد الأصناف" />
+                                <MenuItem Header="استيراد العملاء" />
+                                <MenuItem Header="استيراد الموردين" />
+                            </MenuItem>
+                            <Separator />
+                            <MenuItem Header="شريط الاخبار" />
+                            <Separator />
+                            <MenuItem Header="خروج" />
+                        </MenuItem>
+
+                        <MenuItem
+                            Height="50"
+                            Padding="12,0"
+                            FontSize="16"
+                            Foreground="White"
+                            Header="الفهرس" />
+                        <MenuItem
+                            Height="50"
+                            Padding="12,0"
+                            FontSize="16"
+                            Foreground="White"
+                            Header="المبيعات" />
+                        <MenuItem
+                            Height="50"
+                            Padding="12,0"
+                            FontSize="16"
+                            Foreground="White"
+                            Header="المشتريات" />
+                        <MenuItem
+                            Height="50"
+                            Padding="12,0"
+                            FontSize="16"
+                            Foreground="White"
+                            Header="المخازن" />
+                        <MenuItem
+                            Height="50"
+                            Padding="12,0"
+                            FontSize="16"
+                            Foreground="White"
+                            Header="الحسابات" />
+                        <MenuItem
+                            Height="50"
+                            Padding="12,0"
+                            FontSize="16"
+                            Foreground="White"
+                            Header="العملاء والموردين" />
+                        <MenuItem
+                            Height="50"
+                            Padding="12,0"
+                            FontSize="16"
+                            Foreground="White"
+                            Header="الموظفين" />
+                        <MenuItem
+                            Height="50"
+                            Padding="12,0"
+                            FontSize="16"
+                            Foreground="White"
+                            Header="التقارير" />
+                    </Menu>
+                </DockPanel>
+            </Border>
+        </controls:TabbedWorkspace.ApplicationHeader>
+    </controls:TabbedWorkspace>
+</ui:ChromelessWindow>

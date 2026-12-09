@@ -1,62 +1,150 @@
 # Tarboosh.TabbedWorkspace
 
-A custom, modern browser-style tabbed workspace engine for WPF applications.
+A reusable browser-style tabbed workspace engine and WPF control library for .NET 10 applications.
 
-**Status: Early development — Core, browser-style UI, and initial floating-window lifecycle are implemented.** APIs may evolve until the first stable release.
+**Current status:** productization preview. Core tab lifecycle, embeddable WPF control, floating-window workflows, consumer-owned MVVM collection adapters, content resolution, themes/localization, workspace persistence, and the initial UI Automation contract are implemented. Preview NuGet packages are built by CI but are not published to NuGet.org.
 
-## Product direction
-- Horizontal browser-style tabs; vertical tabs are out of scope.
-- Custom Tarboosh design system with Light and Dark themes.
-- Tab activation, closing, pinning, pinned-first ordering, overflow, and context menus.
-- Keyboard shortcuts and mouse-wheel tab navigation.
-- Host-provided asynchronous confirmation before closing tabs with unsaved changes.
-- Recently closed tab history (10 entries by default) and reopen support.
-- Drag-to-reorder with insertion feedback and pinned/unpinned boundary enforcement.
-- Tear-off by dragging a tab outside its host window; the floating window opens at the actual drop location rather than a fixed screen position.
-- Drop a tab onto another window's tab header to merge while preserving logical tab state.
-- Closing a floating window reattaches its tabs to the primary workspace.
-- A floating tab's context menu provides **Move to main window**; floating hosts close automatically when their last tab is closed or moved elsewhere.
-- Floating windows: tear-off, re-attach, and cross-window tab merging.
-- RTL-aware presentation and interaction.
-- Workspace layout persistence, excluding business-document data.
+## Product scope
 
-IDE-style docking panels and split-pane layouts are intentionally out of scope.
+- Horizontal browser-style tabs; vertical tabs, docking panels, and split layouts are out of scope.
+- Embeddable `TabbedWorkspace` WPF control plus an optional `TabbedWindow` top-level façade.
+- Consumer-owned `ItemsSource` collections with adapter-based MVVM integration.
+- Logical tab identity, pinning, close guards, recently closed history, and configurable active-tab fallback.
+- Drag reorder, tear-off, reattach, and cross-window tab transfer without moving WPF visuals between hosts.
+- Async content resolution with cancellation, stale-result protection, explicit ownership, and per-host cache policy.
+- Light/Dark/System/High Contrast/Custom themes, stable DynamicResource tokens, and English/Arabic UI strings.
+- Versioned JSON layout persistence with atomic save, backup recovery, debounced autosave, and monitor-aware WPF placement tracking.
+- Initial UI Automation roles and activation patterns for the tab strip and tab headers.
+- RTL-aware layout and pointer behavior.
 
-## Implemented so far
-- Framework-independent `WorkspaceTab`, `TabManager`, `WorkspaceWindow`, and `WorkspaceManager`.
-- Cross-window logical tab transfer that preserves tab instance and state.
-- Reusable WPF `TabStrip` and `TabHeader` controls.
-- Light and Dark themes with runtime switching.
-- Active/hover states, pinned and unsaved-change indicators.
-- Per-tab Activate, Pin/Unpin, and Close context menu.
-- Overflow menu for selecting tabs.
-- Pinned-first ordering enforced by Core.
-- Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+W, Ctrl+T, Ctrl+Shift+T, and Ctrl+1…Ctrl+9 routed at the host Window level (enabled by default through `TabStrip.EnableWindowShortcuts`; works while focus is anywhere inside the host window).
-- Reopen the most recently closed tab from the TabStrip overflow menu.
-- Drag a tab past the system drag threshold and drop it before/after another tab to reorder; invalid pinned-boundary drops are rejected.
-- Mouse-wheel tab navigation over the TabStrip.
-- Async Core close guard and a host-supplied unsaved-change confirmation callback.
-- Bounded recently closed history with `TabManager.ReopenLastClosed()`; configure `RecentlyClosedLimit` or set it to `0` to disable history.
-- Demo app wired to the reusable controls and sample unsaved tab.
-- WPF-only `FloatingWindowManager` with host registration, factory-based window creation, cross-window transfer, and close-to-primary re-attach.
-- `ChromelessWindow` using WPF `WindowChrome`, with browser tabs integrated into the main and floating window caption rows.
-- Reusable `WindowChromeControls` for minimize, maximize/restore, and close commands.
+## Architecture
 
-## Solution structure
-- src/Tarboosh.TabbedWorkspace — framework-independent workspace state and behavior.
-- src/Tarboosh.UI — WPF controls, styles, and themes.
-- src/Tarboosh.TabbedWorkspace.Demo — standalone WPF demonstration app.
-- tests/Tarboosh.TabbedWorkspace.Tests — core unit tests.
-- tests/Tarboosh.TabbedWorkspace.IntegrationTests — STA WPF integration tests for reusable controls and tab synchronization.
-- docs — architecture, specifications, and development roadmap.
+The solution separates logical workspace state from WPF presentation:
 
-## Requirements
-- .NET 10 SDK
-- Windows to build and run the WPF projects
-- Visual Studio 2026 or a compatible .NET 10 development environment
+| Project | Target | Responsibility |
+|---|---|---|
+| `Tarboosh.TabbedWorkspace` | `net10.0` | WPF-independent tab/window state, lifecycle, duplicate policies, and layout persistence |
+| `Tarboosh.UI` | `net10.0-windows` | WPF controls, templates, floating-window hosts, themes, localization, and UI Automation |
+| `Tarboosh.TabbedWorkspace.Demo` | Windows WPF | Engine and floating-window demonstration |
+| `TabbedWorkspace.ConsumerSample` | Windows WPF | Standalone consumer-style MVVM sample |
+| `Tarboosh.TabbedWorkspace.Tests` | `net10.0` | Core unit tests |
+| `Tarboosh.TabbedWorkspace.IntegrationTests` | `net10.0-windows` | STA WPF integration tests |
+
+Key architectural rules:
+
+1. Core must not reference WPF types.
+2. Cross-window operations transfer logical tab state; each destination host resolves its own view.
+3. WPF visuals are never reparented between windows.
+4. `WorkspaceTab.Id` identifies a tab instance; `TabKey` identifies its logical destination.
+5. Persist workspace layout only. Never serialize `WorkspaceTab.State`, business records, credentials, or live WPF visuals.
+
+## NuGet packages
+
+The preview package identities are:
+
+- `Tarboosh.TabbedWorkspace` — framework-independent Core.
+- `Tarboosh.UI` — WPF controls; depends on the matching Core package.
+
+Current preview version: `0.1.0-preview.1`.
+
+The [NuGet package validation workflow](.github/workflows/package-validation.yml) restores, builds, tests, packs both projects, and uploads the resulting `.nupkg`/`.snupkg` artifacts to the GitHub Actions run. It does **not** publish packages to NuGet.org. It also restores and builds `samples/TabbedWorkspace.PackageConsumerSample` against a temporary local feed containing the freshly packed packages.
+
+## Quick start
+
+The current consumer sample uses project references while the preview packages are validated:
+
+```powershell
+dotnet run --project samples/TabbedWorkspace.ConsumerSample/TabbedWorkspace.ConsumerSample.csproj
+```
+
+A minimal WPF host embeds the public control:
+
+```xml
+<ui:TabbedWorkspace
+    Manager="{Binding TabManager}"
+    ItemAdapter="{Binding TabItemAdapter}"
+    ItemsSource="{Binding OpenTabs}"
+    SelectedItem="{Binding ActiveItem, Mode=TwoWay}"
+    SelectedTab="{Binding ActiveTab, Mode=TwoWay}"
+    ItemTemplate="{StaticResource DocumentHeaderTemplate}"
+    ActiveContentTemplate="{StaticResource DocumentContentTemplate}" />
+```
+
+For a ready-made top-level host, use `TabbedWindow`; omit `WorkspaceManager` to create a self-contained workspace, or inject one to place the window in an existing logical workspace:
+
+```xml
+<ui:TabbedWindow
+    ItemAdapter="{Binding TabItemAdapter}"
+    ItemsSource="{Binding OpenTabs}"
+    SelectedItem="{Binding ActiveItem, Mode=TwoWay}"
+    SelectedTab="{Binding ActiveTab, Mode=TwoWay}"
+    ActiveContentTemplate="{StaticResource DocumentContentTemplate}" />
+```
+
+The host owns its `ObservableCollection<T>`;
+
+See [the embedding guide]
+
+## Core lifecycle example
+
+```csharp
+var workspace = new WorkspaceManager
+{
+    DuplicatePolicy = DuplicateTabPolicy.ActivateExisting
+};
+
+var main = workspace.CreateWindow("main");
+var tab = new WorkspaceTab(
+    id: Guid.NewGuid().ToString("N"),
+    title: "Customer 42",
+    contentKey: "customers.details",
+    state: customerViewModel,
+    tabKey: "customer:42");
+
+var result = workspace.OpenTab(main.Id, tab);
+```
+
+Duplicate policies are `AllowMultiple`, `ActivateExisting`, and `RejectDuplicate`. Direct `TabManager.Add` remains a local Core operation; use `WorkspaceManager.OpenTab` when workspace-wide duplicate handling is required.
+
+Multi-tab shutdown uses a two-phase close process:
+
+```csharp
+await workspace.CloseAllWindowsAsync(ConfirmUnsavedChangesAsync);
+```
+
+## Theme and localization
+
+Apply theme and language independently during application startup:
+
+```csharp
+ThemeManager.ApplyTheme(Application.Current.Resources, WorkspaceTheme.System);
+LocalizationManager.ApplyLanguage(Application.Current.Resources, WorkspaceLanguage.Arabic);
+```
+
+Consumer-specific resource overrides can be layered with `ThemeManager.ApplyCustomTheme`. The host controls `FlowDirection` separately from language selection.
+
+## Layout persistence
+
+```csharp
+await using var autoSave = new WorkspaceLayoutAutoSave(
+    workspace,
+    "workspace-layout.json",
+    TimeSpan.FromMilliseconds(500));
+
+// Before an orderly application shutdown:
+await autoSave.FlushAsync();
+```
+
+The JSON layout stores logical window/tab metadata and optional window placement. A tab factory can rehydrate application-owned state when restoring. The file store uses a temporary file and backup copy, and can recover from a valid `.bak` when the primary layout is invalid.
 
 ## Build and test
-From the repository root run:
+
+Requirements:
+- .NET 10 SDK
+- Windows for building/running WPF applications and integration tests
+- Visual Studio 2026 or a compatible .NET 10 development environment
+
+From the repository root:
 
 ```powershell
 dotnet restore Tarboosh.TabbedWorkspace.sln
@@ -64,44 +152,34 @@ dotnet build Tarboosh.TabbedWorkspace.sln --configuration Release
 dotnet test Tarboosh.TabbedWorkspace.sln --configuration Release
 ```
 
-Run the demo on Windows:
+Run the demo:
 
 ```powershell
 dotnet run --project src/Tarboosh.TabbedWorkspace.Demo
 ```
 
-## Architecture principles
-1. Keep workspace state and UI presentation separate.
-2. Transfer tab identity and state, not WPF visual instances.
-3. Coordinate windows through a shared workspace manager.
-4. Persist workspace layout, not business-document data.
-5. Protect tabs with explicit close guards and host confirmation for unsaved changes.
-6. Implement floating-window workflows after core tab lifecycle stability.
+Run the consumer sample:
 
-See docs/architecture/overview.md, docs/architecture/decisions/0001-project-scope-and-architecture.md, and docs/architecture/decisions/0002-floating-window-host-lifecycle.md.
+```powershell
+dotnet run --project samples/TabbedWorkspace.ConsumerSample/TabbedWorkspace.ConsumerSample.csproj
+```
 
-## Roadmap
-- [x] Repository and solution foundation
-- [x] Initial Core tab model, manager, and cross-window coordination
-- [x] Initial browser-style WPF tab UI and themes
-- [x] Pinning, overflow, shortcuts, and close guard foundation
-- [x] Host-level global shortcut routing
-- [x] Recently closed tabs and reopen support
-- [x] Initial drag-and-drop tab reordering
-- [x] Initial floating-window tear-off and host lifecycle
-- [x] Cross-window tab-header drop and close-to-primary re-attach
-- [x] Explicit per-tab re-attach command; empty floating hosts close automatically
-- [x] Initial ChromelessWindow and integrated caption-row tab strip
-- [x] Empty tab-strip viewport drop target (append to pinned/unpinned group)
-- [ ] Workspace persistence
-- [ ] Accessibility, RTL, DPI, and performance hardening
+`TabbedWorkspace.PackageConsumerSample` is a separate package-reference smoke test. It is intentionally not included in the solution because it restores preview packages from the temporary local feed produced by the package-validation workflow.
 
-## AI agent context
-This repository includes a portable context pack for AI coding assistants:
-- [AGENTS.md](AGENTS.md) — repository-wide agent instructions.
-- [Project context](.agents/PROJECT_CONTEXT.md) — product goals, scope, and architecture.
-- [Current state](.agents/CURRENT_STATE.md) — verified implementation status and next milestone.
-- [Changelog](.agents/CHANGELOG.md) and [decision register](.agents/DECISIONS.md).
-- [.agents/skills/](.agents/skills/) — focused engineering skills for Core, WPF UI, and .NET quality.
+## Remaining before a stable release
 
-Start with `AGENTS.md` when using a new AI assistant. Keep the context files updated as implementation progresses.
+- Finalize the remaining public command surface and optional `TabbedWindow` facade.
+- Complete selection-item UI Automation semantics, keyboard-only accessibility review, and screen-reader testing.
+- Add schema migrations and missing-content resolver placeholders for restored layouts.
+- Validate mixed-DPI/multi-monitor behavior and performance on large workspaces.
+- Complete API compatibility review, package metadata verification, and a signed/tagged release process.
+
+Vertical tabs, IDE-style docking panels, and split-pane layouts remain intentionally out of scope.
+
+## Repository guidance
+
+- [AGENTS.md](AGENTS.md) — engineering rules for contributors and coding agents.
+- [.agents/PROJECT_CONTEXT.md](.agents/PROJECT_CONTEXT.md) — product and architecture context.
+- [.agents/CURRENT_STATE.md](.agents/CURRENT_STATE.md) — verified implementation state.
+- [.agents/CHANGELOG.md](.agents/CHANGELOG.md) and [.agents/DECISIONS.md](.agents/DECISIONS.md).
+- [docs/](docs/) — product requirements, architecture decisions, guides, and roadmap.

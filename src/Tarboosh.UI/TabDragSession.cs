@@ -125,6 +125,17 @@ internal sealed class TabDragSession : IDisposable
 
     private void Detach(Point deviceScreenPosition)
     {
+        // Browser behavior: when a floating window contains only the dragged tab,
+        // move that window itself. Creating a second host would leave the original
+        // empty window behind and make the gesture feel like only the tab moved.
+        if (_manager.ShouldMoveFloatingHostWithSingleTab(_originWindowId))
+        {
+            _floatingHost = _originHost;
+            _currentWindowId = _originWindowId;
+            _isDetached = true;
+            return;
+        }
+
         var screenPosition = TabStrip.ConvertDeviceToDips(_originHost, deviceScreenPosition);
         _floatingHost = _manager.TearOffTab(_originWindowId, _tabId, screenPosition, activate: false, ownedBySource: false);
         _floatingHost.Topmost = true;
