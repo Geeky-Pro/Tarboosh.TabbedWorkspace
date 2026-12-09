@@ -1,4 +1,5 @@
 using Tarboosh.TabbedWorkspace;
+using Tarboosh.TabbedWorkspace.Events;
 using Tarboosh.TabbedWorkspace.Models;
 using Xunit;
 
@@ -198,6 +199,93 @@ public sealed class TabManagerTests
     }
 
     [Fact]
+    public void RecentlyClosedLimit_RaisesEvictedTabsWhenANewCloseExceedsTheLimit()
+    {
+        var manager = new TabManager { RecentlyClosedLimit = 1 };
+        var first = CreateTab("first");
+        var second = CreateTab("second");
+        manager.Add(first);
+        manager.Add(second, activate: false);
+        Assert.True(manager.Remove(first.Id));
+
+        RecentlyClosedTabsChangedEventArgs? change = null;
+        manager.RecentlyClosedTabsChanged += (_, args) => change = args;
+
+        Assert.True(manager.Remove(second.Id));
+
+        Assert.NotNull(change);
+        Assert.Equal(RecentlyClosedTabsChangeReason.EvictedByLimit, change.Reason);
+        Assert.Equal(new[] { first }, change.AffectedTabs);
+        Assert.Equal(new[] { second }, manager.RecentlyClosedTabs);
+    }
+
+    [Fact]
+    public void RecentlyClosedLimit_RaisesEveryEntryTrimmedWhenTheLimitIsReduced()
+    {
+        var manager = new TabManager { RecentlyClosedLimit = 3 };
+        var first = CreateTab("first");
+        var second = CreateTab("second");
+        var third = CreateTab("third");
+        manager.Add(first);
+        manager.Add(second, activate: false);
+        manager.Add(third, activate: false);
+        Assert.True(manager.Remove(first.Id));
+        Assert.True(manager.Remove(second.Id));
+        Assert.True(manager.Remove(third.Id));
+
+        RecentlyClosedTabsChangedEventArgs? change = null;
+        manager.RecentlyClosedTabsChanged += (_, args) => change = args;
+        manager.RecentlyClosedLimit = 1;
+
+        Assert.NotNull(change);
+        Assert.Equal(RecentlyClosedTabsChangeReason.EvictedByLimit, change.Reason);
+        Assert.Equal(new[] { second, first }, change.AffectedTabs);
+        Assert.Equal(new[] { third }, manager.RecentlyClosedTabs);
+    }
+
+    [Fact]
+    public void ClearRecentlyClosed_RaisesAllAffectedTabs()
+    {
+        var manager = new TabManager();
+        var first = CreateTab("first");
+        var second = CreateTab("second");
+        manager.Add(first);
+        manager.Add(second, activate: false);
+        Assert.True(manager.Remove(first.Id));
+        Assert.True(manager.Remove(second.Id));
+
+        RecentlyClosedTabsChangedEventArgs? change = null;
+        manager.RecentlyClosedTabsChanged += (_, args) => change = args;
+
+        Assert.True(manager.ClearRecentlyClosed());
+
+        Assert.NotNull(change);
+        Assert.Equal(RecentlyClosedTabsChangeReason.Cleared, change.Reason);
+        Assert.Equal(new[] { second, first }, change.AffectedTabs);
+        Assert.Empty(manager.RecentlyClosedTabs);
+        Assert.False(manager.ClearRecentlyClosed());
+    }
+
+    [Fact]
+    public void ReopenLastClosed_RaisesTheTabRemovedFromHistory()
+    {
+        var manager = new TabManager();
+        var tab = CreateTab("reopen-event");
+        manager.Add(tab);
+        Assert.True(manager.Remove(tab.Id));
+
+        RecentlyClosedTabsChangedEventArgs? change = null;
+        manager.RecentlyClosedTabsChanged += (_, args) => change = args;
+
+        Assert.Same(tab, manager.ReopenLastClosed());
+
+        Assert.NotNull(change);
+        Assert.Equal(RecentlyClosedTabsChangeReason.Reopened, change.Reason);
+        Assert.Same(tab, Assert.Single(change.AffectedTabs));
+        Assert.Empty(manager.RecentlyClosedTabs);
+    }
+
+    [Fact]
     public void RecentlyClosedLimit_ZeroDisablesHistory()
     {
         var manager = new TabManager { RecentlyClosedLimit = 0 };
@@ -216,9 +304,16 @@ public sealed class TabManagerTests
         manager.Add(CreateTab("same"));
         Assert.True(manager.Remove("same"));
 
+        var closedTab = manager.RecentlyClosedTabs.Single();
+        RecentlyClosedTabsChangedEventArgs? change = null;
+        manager.RecentlyClosedTabsChanged += (_, args) => change = args;
+
         var replacement = CreateTab("same");
         manager.Add(replacement);
 
+        Assert.NotNull(change);
+        Assert.Equal(RecentlyClosedTabsChangeReason.InvalidatedByTabIdReuse, change.Reason);
+        Assert.Same(closedTab, Assert.Single(change.AffectedTabs));
         Assert.Empty(manager.RecentlyClosedTabs);
         Assert.Null(manager.ReopenLastClosed());
         Assert.Same(replacement, manager.ActiveTab);
