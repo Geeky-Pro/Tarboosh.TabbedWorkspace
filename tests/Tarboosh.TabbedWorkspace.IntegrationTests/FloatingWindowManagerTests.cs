@@ -4,6 +4,7 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using Tarboosh.TabbedWorkspace;
+using Tarboosh.TabbedWorkspace.Events;
 using Tarboosh.TabbedWorkspace.Models;
 using Tarboosh.UI;
 using Xunit;
