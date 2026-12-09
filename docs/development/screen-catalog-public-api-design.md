@@ -1,10 +1,10 @@
 # Screen Catalog — Public API Design
 
-- Status: Draft for owner review
+- Status: Approved for implementation
 - Date: 2026-12-09
 - Implements: ADR 0012 (Screen Catalog and One-Line Screen Opening)
 - Builds on: ADR 0005 (content resolution and host lifetime), ADR 0007 (workspace identity), ADR 0008 (layout-only persistence), ADR 0011 (single-primary ownership)
-- Target: `feature/public-api-productization` (PR #3), additive over the current preview surface. No Core type gains an icon or catalog member.
+- Design baseline: `feature/public-api-productization` after PR #3 was merged; implementation is planned as additive work over the current preview surface. No Core type gains an icon or catalog member.
 - Repository home (on approval): `docs/development/screen-catalog-public-api-design.md`.
 
 Every "verified" statement below was checked against the branch source at `c0bfd91` (2026-12-09). Proposed additions are marked **[new]**; everything else already exists.
