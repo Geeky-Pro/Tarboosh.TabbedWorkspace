@@ -43,6 +43,30 @@ public sealed class FloatingWindowManagerTests
         });
     }
 
+
+    [Fact]
+    public void RegisterPrimaryWindow_RejectsAnotherCoordinatorForTheSameWorkspace()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspace = new WorkspaceManager();
+            var firstPrimary = workspace.CreateWindow("primary-one");
+            var secondPrimary = workspace.CreateWindow("primary-two");
+            var firstManager = new FloatingWindowManager(workspace, _ => new Window());
+            var secondManager = new FloatingWindowManager(workspace, _ => new Window());
+
+            firstManager.RegisterPrimaryWindow(firstPrimary.Id, new Window());
+
+            var exception = Assert.Throws<InvalidOperationException>(() =>
+                secondManager.RegisterPrimaryWindow(secondPrimary.Id, new Window()));
+
+            Assert.Contains("exactly one primary", exception.Message.ToLowerInvariant());
+            Assert.Equal(firstPrimary.Id, firstManager.PrimaryWindowId);
+            Assert.Null(secondManager.PrimaryWindowId);
+            firstManager.Shutdown();
+        });
+    }
+
     [Fact]
     public void TearOffTab_UsesProvidedScreenPositionInDeviceIndependentUnits()
     {
