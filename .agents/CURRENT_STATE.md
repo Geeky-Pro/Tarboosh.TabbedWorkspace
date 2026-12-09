@@ -3,7 +3,7 @@
 Last reviewed against repository changes: 2026-12-09 (P0 and CI-validated HEAD: fbe1f3ac45f825d31849d719aa69cd22a915daf4; ADR 0011 and documentation updates follow it on this branch)
 
 ## Overall status
-Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The embeddable `TabbedWorkspace` remains the canonical control, and the optional `TabbedWindow` façade now composes it with a self-contained manager/window/floating-host factory or an injected `WorkspaceManager`. Header customization, consumer MVVM adapters, content resolution, layout persistence, preview packaging, and consumer samples are implemented; schema migrations, resolver placeholders, DPI/accessibility validation, SourceLink, license metadata, package publishing, and the ADR 0011 single-primary enforcement change has passed Windows CI in PR #5 and is awaiting owner review.
+Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The embeddable `TabbedWorkspace` remains the canonical control, and the optional `TabbedWindow` façade now composes it with a self-contained manager/window/floating-host factory or an injected `WorkspaceManager`. Header customization, consumer MVVM adapters, content resolution, layout persistence, preview packaging, and consumer samples are implemented; schema migrations, resolver placeholders, DPI/accessibility validation, SourceLink, license metadata, package publishing, The ADR 0011 single-primary enforcement change has passed Windows CI in PR #5 and is awaiting owner review.
 
 ## ADR 0011 enforcement status (2026-12-09)
 
@@ -17,7 +17,7 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 
 ## Screen Catalog Core prerequisites — G1/G5 (2026-12-09)
 
-- Implemented on the stacked branch `feature/screencatalog-core-g1-g5`; Windows CI validation is pending.
+- Implemented on the stacked branch `feature/screencatalog-core-g1-g5`; Windows CI validation passed in PR #6 (Build and Test run #465; NuGet package validation run #98). Owner review is pending.
 - G1 adds the factory-based `WorkspaceManager.OpenTab(windowId, tabKey, factory, policyOverride, index, activate)` overload. Duplicate decision, factory invocation, and add are synchronous; the factory is skipped for `ActivatedExisting` and `Rejected`, per-call policy overrides do not mutate the manager default, and a mismatched returned `TabKey` throws before mutation.
 - For the factory overload, a `Rejected` result identifies the existing duplicate in `Window` and `Tab`; the legacy object-based overload retains its existing result behavior.
 - G5 adds `TabManager.RecentlyClosedTabsChanged`, `WorkspaceManager.RecentlyClosedTabsChanged`, affected-tab snapshots, and reasons for history-limit eviction, clear, reopen, and tab-ID reuse invalidation.
@@ -111,7 +111,7 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 
 ## Next implementation action
 1. Complete owner review and merge decision for PR #5; its latest Windows Build/Test and NuGet package validation runs passed.
-2. Complete Windows CI validation and owner review for the stacked G1/G5 Core changes on `feature/screencatalog-core-g1-g5`.
+2. Complete owner review for PR #6 after PR #5 is merged; G1/G5 Windows Build/Test and NuGet package validation have passed.
 3. Implement the approved Screen Catalog API in `Tarboosh.UI`, preserving Core/WPF separation and accepted state/view lifetime rules.
 4. Harden resolver cancellation and stale-completion behavior with deterministic delayed-resolution tests, including dispatcher and lifetime edge cases.
 5. Continue accessibility, mixed-DPI/multi-monitor, persistence migration, and release-readiness work; do not treat the façade preview API as frozen.
