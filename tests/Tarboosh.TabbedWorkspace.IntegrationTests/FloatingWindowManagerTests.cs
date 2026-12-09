@@ -69,6 +69,40 @@ public sealed class FloatingWindowManagerTests
     }
 
     [Fact]
+    public void Shutdown_WhenTransferObserverThrowsCanBeRetriedWithoutReleasingPrimaryOwnership()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspace = new WorkspaceManager();
+            var primary = workspace.CreateWindow("main");
+            var tab = new WorkspaceTab("shutdown-retry", "Shutdown Retry", "document");
+            primary.TabManager.Add(tab);
+            var manager = new FloatingWindowManager(workspace, _ => new Window());
+            manager.RegisterPrimaryWindow(primary.Id, new Window());
+            var floatingHost = manager.TearOffTab(primary.Id, tab.Id);
+            EventHandler<TabTransferredEventArgs> throwingObserver = (_, _) =>
+                throw new InvalidOperationException("Observer failure.");
+            workspace.TabTransferred += throwingObserver;
+
+            Assert.Throws<InvalidOperationException>(() => manager.Shutdown());
+
+            Assert.Same(tab, Assert.Single(primary.TabManager.Tabs));
+            Assert.True(floatingHost.IsVisible);
+            var competingManager = new FloatingWindowManager(workspace, _ => new Window());
+            Assert.Throws<InvalidOperationException>(() =>
+                competingManager.RegisterPrimaryWindow(primary.Id, new Window()));
+
+            workspace.TabTransferred -= throwingObserver;
+            manager.Shutdown();
+
+            Assert.False(floatingHost.IsVisible);
+            var replacementManager = new FloatingWindowManager(workspace, _ => new Window());
+            replacementManager.RegisterPrimaryWindow(primary.Id, new Window());
+            replacementManager.Shutdown();
+        });
+    }
+
+    [Fact]
     public void TearOffTab_UsesProvidedScreenPositionInDeviceIndependentUnits()
     {
         RunOnStaThread(() =>
