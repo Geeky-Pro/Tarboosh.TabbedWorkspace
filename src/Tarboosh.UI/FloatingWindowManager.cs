@@ -321,28 +321,38 @@ public sealed class FloatingWindowManager
             return;
 
         _isShuttingDown = true;
-        _dragHoldCounts.Clear();
-        foreach (var id in _floatingWindowIds.ToArray())
+        try
         {
-            if (!_windows.TryGetValue(id, out var window))
-                continue;
+            _dragHoldCounts.Clear();
+            foreach (var id in _floatingWindowIds.ToArray())
+            {
+                if (!_windows.TryGetValue(id, out var window))
+                    continue;
 
-            ReattachAllTabs(id);
-            DetachFloatingWindowHandlers(window);
-            _windows.Remove(id);
-            _floatingWindowIds.Remove(id);
-            window.Close();
-            var logicalWindow = _workspace.Windows.FirstOrDefault(item =>
-                string.Equals(item.Id, id, StringComparison.Ordinal));
-            if (logicalWindow is not null && logicalWindow.TabManager.Tabs.Count == 0)
-                _workspace.RemoveWindow(id);
+                ReattachAllTabs(id);
+                DetachFloatingWindowHandlers(window);
+                _windows.Remove(id);
+                _floatingWindowIds.Remove(id);
+                window.Close();
+                var logicalWindow = _workspace.Windows.FirstOrDefault(item =>
+                    string.Equals(item.Id, id, StringComparison.Ordinal));
+                if (logicalWindow is not null && logicalWindow.TabManager.Tabs.Count == 0)
+                    _workspace.RemoveWindow(id);
+            }
+
+            if (PrimaryWindowId is { } primaryId &&
+                _placementTrackers.Remove(primaryId, out var primaryTracker))
+                primaryTracker.Dispose();
+
+            ReleasePrimaryOwnership();
         }
-
-        if (PrimaryWindowId is { } primaryId &&
-            _placementTrackers.Remove(primaryId, out var primaryTracker))
-            primaryTracker.Dispose();
-
-        ReleasePrimaryOwnership();
+        catch
+        {
+            // A failed shutdown is retryable. Keep primary ownership while this coordinator
+            // is still attached, and allow a later call to finish the remaining cleanup.
+            _isShuttingDown = false;
+            throw;
+        }
     }
 
     private void RegisterFloatingWindow(WorkspaceWindow logicalWindow, Window window)
