@@ -200,33 +200,70 @@ public sealed class TabbedWindowTests
     }
 
     [Fact]
-    public void InjectedManager_MultiplePrimaryHostsKeepIndependentFloatingManagers()
+    public void InjectedManager_RejectsSecondPrimaryWithoutLeavingAnOrphanWorkspaceWindow()
     {
         RunOnStaThread(() =>
         {
             var workspaceManager = new WorkspaceManager();
             var first = new TabbedWindow(workspaceManager);
-            var second = new TabbedWindow(workspaceManager);
-            first.Show();
-            second.Show();
 
-            var tab = new WorkspaceTab("owned-by-first", "First Host Tab", "document");
-            first.TabManager.Add(tab);
+            var exception = Assert.Throws<InvalidOperationException>(() =>
+                new TabbedWindow(workspaceManager));
 
-            var floatingWindow = Assert.IsType<TabbedWindow>(
-                first.FloatingWindowManager.TearOffTab(first.WorkspaceWindow.Id, tab.Id));
-            floatingWindow.Show();
-
-            second.Close();
-            PumpDispatcher();
-
-            Assert.Empty(workspaceManager.Windows);
-            Assert.True(first.IsVisible);
-            Assert.False(floatingWindow.IsVisible);
-            Assert.NotSame(first.FloatingWindowManager, second.FloatingWindowManager);
+            Assert.Contains("exactly one primary", exception.Message.ToLowerInvariant());
+            Assert.Same(first.WorkspaceWindow, Assert.Single(workspaceManager.Windows));
 
             first.Close();
             PumpDispatcher();
+            Assert.Empty(workspaceManager.Windows);
+        });
+    }
+
+    [Fact]
+    public void WorkspaceManagerProperty_RejectsManagerAlreadyOwnedByAnotherPrimary()
+    {
+        RunOnStaThread(() =>
+        {
+            var firstManager = new WorkspaceManager();
+            var secondManager = new WorkspaceManager();
+            var first = new TabbedWindow(firstManager);
+            var second = new TabbedWindow(secondManager);
+
+            var exception = Assert.Throws<InvalidOperationException>(() =>
+                second.WorkspaceManager = firstManager);
+
+            Assert.Contains("exactly one primary", exception.Message.ToLowerInvariant());
+            Assert.Same(secondManager, second.WorkspaceManager);
+            Assert.Single(firstManager.Windows);
+            Assert.Single(secondManager.Windows);
+
+            first.Close();
+            second.Close();
+            PumpDispatcher();
+            Assert.Empty(firstManager.Windows);
+            Assert.Empty(secondManager.Windows);
+        });
+    }
+
+    [Fact]
+    public void InjectedManager_CanBeReusedAfterItsPrimaryCloses()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspaceManager = new WorkspaceManager();
+            var first = new TabbedWindow(workspaceManager);
+            first.Close();
+            PumpDispatcher();
+
+            Assert.Empty(workspaceManager.Windows);
+
+            var second = new TabbedWindow(workspaceManager);
+            Assert.Same(second, second.FloatingWindowManager.GetWindow(second.WorkspaceWindow.Id));
+            Assert.Single(workspaceManager.Windows);
+
+            second.Close();
+            PumpDispatcher();
+            Assert.Empty(workspaceManager.Windows);
         });
     }
 
