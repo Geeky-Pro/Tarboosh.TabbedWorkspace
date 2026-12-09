@@ -239,6 +239,13 @@ public sealed class WorkspaceManagerTests
             return new WorkspaceTab($"requested-{factoryCalls}", "Requested", "screen.document", tabKey: "document:42");
         }
 
+        var defaultRejected = workspace.OpenTab(
+            secondary.Id, "document:42", CreateRequestedTab);
+
+        Assert.Equal(WorkspaceTabOpenStatus.Rejected, defaultRejected.Status);
+        Assert.Same(existing, defaultRejected.Tab);
+        Assert.Equal(0, factoryCalls);
+
         var activated = workspace.OpenTab(
             secondary.Id, "document:42", CreateRequestedTab,
             policyOverride: DuplicateTabPolicy.ActivateExisting);
