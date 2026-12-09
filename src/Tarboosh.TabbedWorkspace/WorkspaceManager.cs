@@ -25,6 +25,7 @@ public sealed class WorkspaceManager
     public event EventHandler<WorkspaceTabEventArgs>? TabClosed;
     public event EventHandler<WorkspaceTabActivationChangedEventArgs>? TabActivated;
     public event EventHandler<WorkspaceTabOrderChangedEventArgs>? TabOrderChanged;
+    public event EventHandler<WorkspaceRecentlyClosedTabsChangedEventArgs>? RecentlyClosedTabsChanged;
 
     /// <summary>Creates and registers a logical window. IDs are unique within this workspace.</summary>
     public WorkspaceWindow CreateWindow(string? id = null, bool activate = true)
@@ -338,13 +339,17 @@ public sealed class WorkspaceManager
             TabActivated?.Invoke(this, new WorkspaceTabActivationChangedEventArgs(window, tab));
         EventHandler orderChanged = (_, _) =>
             TabOrderChanged?.Invoke(this, new WorkspaceTabOrderChangedEventArgs(window));
+        EventHandler<RecentlyClosedTabsChangedEventArgs> recentlyClosedTabsChanged = (_, change) =>
+            RecentlyClosedTabsChanged?.Invoke(
+                this, new WorkspaceRecentlyClosedTabsChangedEventArgs(window, change));
 
         window.TabManager.TabAdded += added;
         window.TabManager.TabRemoved += removed;
         window.TabManager.ActiveTabChanged += activated;
         window.TabManager.TabOrderChanged += orderChanged;
+        window.TabManager.RecentlyClosedTabsChanged += recentlyClosedTabsChanged;
         _windowSubscriptions.Add(window,
-            new WindowSubscriptions(added, removed, activated, orderChanged));
+            new WindowSubscriptions(added, removed, activated, orderChanged, recentlyClosedTabsChanged));
     }
 
     private void UnsubscribeWindow(WorkspaceWindow window)
@@ -356,6 +361,7 @@ public sealed class WorkspaceManager
         window.TabManager.TabRemoved -= subscriptions.TabRemoved;
         window.TabManager.ActiveTabChanged -= subscriptions.ActiveTabChanged;
         window.TabManager.TabOrderChanged -= subscriptions.TabOrderChanged;
+        window.TabManager.RecentlyClosedTabsChanged -= subscriptions.RecentlyClosedTabsChanged;
     }
 
     private (WorkspaceWindow Window, WorkspaceTab Tab)? FindByTabKey(string tabKey)
