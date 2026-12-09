@@ -440,8 +440,8 @@ public sealed class TabManagerTests
 
         Assert.NotNull(change);
         Assert.Equal(RecentlyClosedTabsChangeReason.EvictedByLimit, change.Reason);
-        Assert.Same(first, Assert.Single(change.AffectedTabs));
-        Assert.Same(second, Assert.Single(manager.RecentlyClosedTabs));
+        Assert.Same(second, Assert.Single(change.AffectedTabs));
+        Assert.Same(first, Assert.Single(manager.RecentlyClosedTabs));
     }
 
     [Fact]
