@@ -647,5 +647,7 @@ For each future implementation task, add date, changed files/features, decisions
 
 ### Validation
 - Source and test changes are committed on `feature/adr-0011-single-primary-enforcement`.
-- Windows Build/Test and NuGet package validation are pending PR #5; no successful build or test result is claimed yet.
+- Validation passed: Windows Build/Test run #461 (64 Core + 57 WPF tests, 0 build warnings/errors) and NuGet package validation run #94 (packaging, local-feed consumer build, startup smoke test, artifact upload).
+- Windows Build and Test run #461 passed for PR #5: 64 Core tests and 57 WPF integration tests; build reported 0 warnings and 0 errors. https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48428805295.
+- NuGet package validation run #94 passed: solution build/tests, Core and WPF package creation, package metadata checks, local-feed PackageReference consumer restore/build, consumer startup smoke test, and artifact upload. https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48428805267.
 
