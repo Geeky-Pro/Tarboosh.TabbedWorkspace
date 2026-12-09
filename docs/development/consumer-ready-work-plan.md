@@ -2,6 +2,7 @@
 
 **Review date:** 2026-12-04  
 **Reviewed branch/head:** `feature/public-api-productization` / `13691a6`  
+**Status update:** 2026-12-09 — the Phase 1 `TabbedWindow` façade is implemented and P0-validated (branch HEAD `fbe1f3a`; 64 Core and 54 WPF tests green in GitHub CI); single-primary workspace ownership is decided in ADR 0011. Sections below are annotated where the 2026-12-04 snapshot no longer applies.
 **Goal:** Make Tarboosh.TabbedWorkspace straightforward to consume from an independent WPF .NET 10 business application, with a browser-like tabbed top-level window as an optional convenience API.
 
 ## Assessment snapshot
@@ -12,11 +13,11 @@ Local validation during this review succeeded: the full solution build passed; C
 
 ### Confirmed blocker — resolved locally
 
-The ConsumerSample no longer merges the nonexistent `/Tarboosh.UI;component/Themes/Light.xaml` resource. Both consumer applications now apply the built-in Light theme through `ThemeManager` after loading their application resources and before creating the main window. The Windows smoke script launched both applications and observed their expected main windows. The package-validation workflow now runs this check after building both samples; a CI run of that workflow is still pending.
+The ConsumerSample no longer merges the nonexistent `/Tarboosh.UI;component/Themes/Light.xaml` resource. Both consumer applications now apply the built-in Light theme through `ThemeManager` after loading their application resources and before creating the main window. The Windows smoke script launched both applications and observed their expected main windows. The package-validation workflow now runs this check after building both samples, and its CI runs have since passed (see the validation evidence in `.agents/CURRENT_STATE.md`).
 
-### Consumer experience gap
+### Consumer experience gap — resolved by Phase 1 (2026-12-09)
 
-The current public product entry point is the embeddable `TabbedWorkspace` control. Consumers who want a ready-made browser-style top-level window still have to compose `ChromelessWindow`, the control, `WorkspaceManager`, `FloatingWindowManager`, primary-host registration, and floating-host creation themselves. A `TabbedWindow` façade is not present; its optional-by-composition status is already recorded in ADR-0004.
+At review time the public product entry point was only the embeddable `TabbedWorkspace` control, and consumers who wanted a ready-made browser-style top-level window had to compose `ChromelessWindow`, the control, `WorkspaceManager`, `FloatingWindowManager`, primary-host registration, and floating-host creation themselves. The `TabbedWindow` façade recorded as optional-by-composition in ADR-0004 is now implemented (standalone manager or injected `WorkspaceManager`, application-owned header/toolbar regions), so this gap is closed for the preview. What remains is exercising the façade from the package-reference sample against the local feed (Phase 5) and the public command/event review (Phase 2).
 
 ### Public-contract questions to settle before stable release
 
@@ -24,6 +25,7 @@ The current public product entry point is the embeddable `TabbedWorkspace` contr
 - Resolved by owner decision and implemented: setting `SelectedItem`/`SelectedTab` to `null` or `SelectedIndex` to `-1` clears active selection without closing tabs; the empty-workspace presentation is shown.
 - `ItemsSource` intentionally requires a mutable non-generic `IList` and `INotifyCollectionChanged`; keep this limitation explicit or decide on a broader supported source contract.
 - The current `ICommand` hooks cover New Tab, Reopen Last Closed, and Close All Tabs; the rest of the tab/window action surface is not yet a unified command contract.
+- Resolved by owner decision (ADR 0011, 2026-12-09): a `WorkspaceManager` is owned by exactly one primary host plus its floating hosts; injecting one manager into multiple independent primaries is out of contract. Remaining work is enforcement (fail-fast guard and contract tests), not the decision.
 
 ### Documentation and release mismatches
 
@@ -40,7 +42,7 @@ The current public product entry point is the embeddable `TabbedWorkspace` contr
 3. Aligned the README Quick Start binding order with the adapter-first sample and embedding guide.
 4. Corrected the architecture overview persistence status; full current-state, roadmap, product-scope, and package/license reconciliation remains.
 
-**Exit criteria:** The ConsumerSample and PackageConsumerSample both launched successfully under the local Windows smoke check, and that check is now wired into CI. Full documentation/license reconciliation and a passing CI run remain outstanding.
+**Exit criteria:** The ConsumerSample and PackageConsumerSample both launched successfully under the local Windows smoke check, and that check is now wired into CI. Passing CI runs are recorded in `.agents/CURRENT_STATE.md`; the documentation consistency pass was applied on 2026-12-09 (CURRENT_STATE, PROJECT_CONTEXT, and this plan). License reconciliation remains outstanding.
 
 ### Phase 1 — Freeze the consumer API and add the optional window façade (P1)
 
@@ -97,4 +99,4 @@ No broad deletion is recommended based on this review. Keep the Core/UI split, l
 
 ## Recommended sequence
 
-The Phase 0 startup fixes and Phase 1 façade are implemented locally. The next consumer-readiness step is to exercise `TabbedWindow` from the package-reference sample and run the updated Windows package-validation workflow; then continue lifecycle, persistence, accessibility, and release gates on the stable public host/API.
+The Phase 0 startup fixes and Phase 1 façade are implemented and P0-validated in CI. The next consumer-readiness steps are: enforce the ADR 0011 single-primary contract (fail-fast guard plus contract tests), exercise `TabbedWindow` from the package-reference sample and run the updated Windows package-validation workflow, and complete the Phase 2 public command/event review; then continue lifecycle, persistence, accessibility, and release gates on the stable public host/API.

@@ -15,6 +15,7 @@ This file indexes durable project decisions. Full rationale belongs in numbered 
 | ADR-0008 | Versioned JSON layout-only persistence, Core serializer/restore, atomic file store with backup recovery, and WPF monitor-aware placement tracking | Accepted | [ADR 0008](../docs/architecture/decisions/0008-layout-only-persistence.md) |
 | ADR-0009 | WPF UI Automation exposes the tab strip as Tab and each header as an invokable TabItem, while Core remains automation-independent | Accepted | [ADR 0009](../docs/architecture/decisions/0009-ui-automation-tabs.md) |
 | ADR-0010 | Separate Core/WPF NuGet preview packages with Windows pack validation only; no publishing or license selection without owner approval | Accepted | [ADR 0010](../docs/architecture/decisions/0010-nuget-preview-packaging.md) |
+| ADR-0011 | Single-primary workspace ownership: one `WorkspaceManager` serves one primary host plus its floating hosts; multiple independent primaries use separate managers; second-primary registration must fail fast | Accepted | [ADR 0011](../docs/architecture/decisions/0011-single-primary-workspace-ownership.md) |
 
 ## Explicit constraints
 - Do not introduce vertical tabs, docking panels, or split layouts.
@@ -22,6 +23,7 @@ This file indexes durable project decisions. Full rationale belongs in numbered 
 - Do not serialize business-document data.
 - Do not add or change license files without the owner's explicit decision.
 - Consumer-owned `ItemsSource` collections must not be silently treated as library-owned collections.
+- Do not share one `WorkspaceManager` between multiple independent primary hosts (ADR 0011).
 
 ## How to record a decision
 1. Identify whether the choice has long-term architectural or product impact.
