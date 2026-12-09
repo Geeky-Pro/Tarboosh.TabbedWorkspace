@@ -353,6 +353,33 @@ public sealed class WorkspaceManagerTests
     }
 
     [Fact]
+    public void RecentlyClosedTabsChanged_IsForwardedWithWindowAndUnsubscribedWhenRemoved()
+    {
+        var workspace = new WorkspaceManager();
+        var window = workspace.CreateWindow("main");
+        window.TabManager.RecentlyClosedLimit = 1;
+        var first = CreateTab("first-history");
+        var second = CreateTab("second-history");
+        window.TabManager.Add(first);
+        window.TabManager.Add(second, activate: false);
+
+        var changes = new List<WorkspaceRecentlyClosedTabsChangedEventArgs>();
+        workspace.RecentlyClosedTabsChanged += (_, args) => changes.Add(args);
+
+        Assert.True(window.TabManager.Remove(first.Id));
+        Assert.True(window.TabManager.Remove(second.Id));
+
+        var change = Assert.Single(changes);
+        Assert.Same(window, change.Window);
+        Assert.Equal(RecentlyClosedTabsChangeReason.EvictedByLimit, change.Reason);
+        Assert.Same(first, Assert.Single(change.AffectedTabs));
+
+        Assert.True(workspace.RemoveWindow(window.Id));
+        Assert.True(window.TabManager.ClearRecentlyClosed());
+        Assert.Single(changes);
+    }
+
+    [Fact]
     public void WorkspaceLifecycleEvents_ForwardTransferAndUnsubscribeRemovedWindows()
     {
         var workspace = new WorkspaceManager();
