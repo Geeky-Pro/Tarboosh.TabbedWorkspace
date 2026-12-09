@@ -5,6 +5,14 @@ Last reviewed against repository changes: 2026-12-09 (P0 and CI-validated HEAD: 
 ## Overall status
 Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The embeddable `TabbedWorkspace` remains the canonical control, and the optional `TabbedWindow` façade now composes it with a self-contained manager/window/floating-host factory or an injected `WorkspaceManager`. Header customization, consumer MVVM adapters, content resolution, layout persistence, preview packaging, and consumer samples are implemented; schema migrations, resolver placeholders, DPI/accessibility validation, SourceLink, license metadata, package publishing, and the ADR 0011 single-primary enforcement guard remain outstanding.
 
+## Screen Catalog readiness (2026-12-09)
+
+- ADR 0012 is accepted, and `docs/development/screen-catalog-public-api-design.md` is approved for implementation.
+- This approval records the design contract only; no Screen Catalog implementation is claimed complete.
+- Implementation order: (1) enforce ADR 0011 single-primary ownership, (2) re-check current Core recently-closed lifecycle and implement only the missing G1/G5 hooks, then (3) implement the UI-layer Screen Catalog, state lifetime tracking, restore pipeline, and host integration.
+- G1/G5 implementation must begin with a fresh source-and-test audit; the design's earlier source snapshot is not evidence of the current implementation.
+- The documentation alignment is proposed for review in PR #4 and must not be merged without owner approval.
+
 ## Verified implementation
 - Core targets `net10.0` and remains independent of WPF visual types.
 - WPF UI targets `net10.0-windows`.
@@ -90,29 +98,8 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Windows CI run #47254732293 passed Restore, Build, and Test for commit `2c9445a2da2bce12244225a668245d2298eb9a48`: 40 Core unit tests and 30 WPF integration tests passed; build reported 0 warnings and 0 errors. This includes initial resolver caching, host-owned disposal, error handling, loading/error template selection, cancellation on tab activation changes, and stale host-owned result disposal.
 
 ## Next implementation action
-1. Enforce ADR 0011: add the fail-fast single-primary guard at `FloatingWindowManager.RegisterPrimaryWindow` and the `TabbedWindow` injected-manager attach path, and convert the multi-primary reproduction test into contract tests.
-2. Run the Windows package-validation workflow for the updated façade.
-3. Continue the public command/event contract and package-consumer documentation/API review.
-4. Harden resolver cancellation and stale-completion behavior with deterministic delayed-resolution tests, including dispatcher and lifetime edge cases.
-5. Continue accessibility, DPI/multi-monitor, and release-readiness work; do not treat the façade preview API as frozen.
-
-- The consumer sample now composes a shared `WorkspaceManager` and `FloatingWindowManager`, registers its primary chromeless host, and supplies `WorkspaceWindowId` plus the shared floating manager to the public `TabbedWorkspace` control. This enables the existing pointer-tracked `TabDragSession` path in the consumer sample rather than falling back to the non-workspace legacy drag path.
-- Floating sample windows are created as chromeless hosts containing the public `TabbedWorkspace` control, using the transferred tab's retained `WorkspaceTab.State` for content. The primary consumer collection remains the source of truth for its host; the floating host deliberately does not attach a second ItemsSource bridge to the same logical tabs.
-- Windows CI run #47263542351 (run #295) passed Restore, Build, and Test for the single-tab floating-window drag and duplicate New Tab fixes. Manual pointer-interaction validation in the consumer sample remains outstanding.
-
-- Follow-up CI initially caught a C# namespace/type ambiguity in the floating-host sample constructor; the type is now explicitly qualified as `Tarboosh.UI.Controls.TabbedWorkspace`. A new Windows CI run for the corrected source commit is in progress; the earlier failed run is not treated as validation evidence.
-
-- Windows CI run #47266626519 (run #338) passed Restore, Build, and Test for commit `d7d8ae74d12f4e1b8f8a9408ac0c3bb34ddf0491`, including theme/localization tests.
-
-- Windows CI run #47267329516 (run #352) passed Restore, Build, and Test: 53 Core tests and 38 WPF integration tests, 0 build warnings/errors, for commit `e0e7b6123d4be5a144a1bf72b4f9fc89226b5e9e`.
-
-- Windows CI run #47268412417 (run #375) passed Restore, Build, and Test: 58 Core tests and 40 WPF integration tests, 0 build warnings/errors, for commit `92a003008452c2fac711e471ea56724977907f12`.
-- WPF UI Automation now exposes `TabStrip` as a Tab control and `TabHeader` as an invokable TabItem named from its title. Windows CI run #47269632844 passed: 60 Core tests and 42 WPF integration tests, 0 build warnings/errors.
-- NuGet preview packaging is configured for `Tarboosh.TabbedWorkspace` (`net10.0`) and `Tarboosh.UI` (`net10.0-windows`) at `0.1.0-preview.1`; Windows CI verifies both `.nupkg` and `.snupkg` artifacts, README inclusion, and the UI-to-Core dependency. No package publishing is configured.
-- Added `TabbedWorkspace.PackageConsumerSample`, a separate WPF sample that uses PackageReference for both preview packages; the packaging workflow restores and builds it against a temporary local NuGet feed.
-
-- Windows CI run #391 passed Restore, Build, and Test for commit `50d613c3071eb6fd78aef660bf54b865c920e627`: 60 Core tests and 40 WPF integration tests, 0 build warnings/errors.
-
-- NuGet package validation run #14 passed Restore, Build, Test, Pack, package dependency/README/symbol verification, and artifact upload for commit `85b0ddde53b1d0ff2e5f31a6cfa44141f311765a`: 63 Core tests, 42 WPF integration tests, 0 warnings/errors. https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47270779805
-
-- Latest branch-head Windows CI run #429 and NuGet package validation run #22 passed for commit `0c96c72172eff9579c649f938fcca9a8d4fa0d78`; package artifacts and dependency/README/symbol checks succeeded. https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47271013209
+1. Enforce ADR 0011 at the `WorkspaceManager` ownership boundary and the injected-manager host-attachment path; convert the multi-primary reproduction into fail-fast contract tests.
+2. Run Windows Build/Test and NuGet package validation for the ownership change; inspect actual workflow results.
+3. Re-audit current Core source and tests for G1 factory-based atomic open and G5 recently-closed lifecycle notifications; implement only missing behavior with focused tests.
+4. Implement the approved Screen Catalog API in `Tarboosh.UI`, preserving Core/WPF separation and the accepted state/view lifetime rules.
+5. Continue restore, persistence, resolver, accessibility, mixed-DPI/multi-monitor, and release-readiness hardening.
