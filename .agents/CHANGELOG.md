@@ -662,6 +662,6 @@ For each future implementation task, add date, changed files/features, decisions
 - Added focused Core tests for factory call counts, per-call policy behavior, factory failures, history eviction/clear/reopen/ID reuse, close-all event ordering, and workspace event forwarding/unsubscription.
 
 ### Validation
-- Implementation is on `feature/screencatalog-core-g1-g5`, stacked on the ADR 0011 branch. Windows CI validation is pending; no build/test success is claimed for G1/G5 yet.
+- Implementation is on `feature/screencatalog-core-g1-g5`, stacked on the ADR 0011 branch. Windows Build and Test run #465 passed (73 Core tests + 58 WPF integration tests; 0 build warnings/errors), and NuGet package validation run #98 passed including local-feed consumer restore/build and startup smoke test.
 - ADR 0011 prerequisite PR #5 passed latest Windows validation: 64 Core tests + 58 WPF integration tests; Build and Test #464 and NuGet package validation #97 both succeeded.
 
