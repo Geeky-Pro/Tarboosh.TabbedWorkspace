@@ -224,6 +224,80 @@ public sealed class WorkspaceManagerTests
     }
 
     [Fact]
+    public void OpenTab_FactoryIsSkippedForExistingDuplicatesAndHonorsPerCallPolicy()
+    {
+        var workspace = new WorkspaceManager { DuplicatePolicy = DuplicateTabPolicy.RejectDuplicate };
+        var main = workspace.CreateWindow("main");
+        var secondary = workspace.CreateWindow("secondary", activate: false);
+        var existing = new WorkspaceTab("existing", "Existing", "screen.document", tabKey: "document:42");
+        workspace.OpenTab(main.Id, existing);
+
+        var factoryCalls = 0;
+        WorkspaceTab CreateRequestedTab()
+        {
+            factoryCalls++;
+            return new WorkspaceTab($"requested-{factoryCalls}", "Requested", "screen.document", tabKey: "document:42");
+        }
+
+        var activated = workspace.OpenTab(
+            secondary.Id, "document:42", CreateRequestedTab,
+            policyOverride: DuplicateTabPolicy.ActivateExisting);
+
+        Assert.Equal(WorkspaceTabOpenStatus.ActivatedExisting, activated.Status);
+        Assert.Same(existing, activated.Tab);
+        Assert.Same(main, activated.Window);
+        Assert.Same(main, workspace.ActiveWindow);
+        Assert.Equal(0, factoryCalls);
+
+        var rejected = workspace.OpenTab(
+            secondary.Id, "document:42", CreateRequestedTab,
+            policyOverride: DuplicateTabPolicy.RejectDuplicate);
+
+        Assert.Equal(WorkspaceTabOpenStatus.Rejected, rejected.Status);
+        Assert.Same(existing, rejected.Tab);
+        Assert.Same(main, rejected.Window);
+        Assert.Equal(0, factoryCalls);
+
+        var added = workspace.OpenTab(
+            secondary.Id, "document:42", CreateRequestedTab,
+            policyOverride: DuplicateTabPolicy.AllowMultiple);
+
+        Assert.Equal(WorkspaceTabOpenStatus.Added, added.Status);
+        Assert.Equal(1, factoryCalls);
+        Assert.Same(added.Tab, Assert.Single(secondary.TabManager.Tabs));
+        Assert.Equal(DuplicateTabPolicy.RejectDuplicate, workspace.DuplicatePolicy);
+    }
+
+    [Fact]
+    public void OpenTab_FactoryExceptionOrTabKeyMismatchLeavesWorkspaceUnchanged()
+    {
+        var workspace = new WorkspaceManager();
+        var window = workspace.CreateWindow("main");
+        var factoryCalls = 0;
+
+        Assert.Throws<InvalidOperationException>(() =>
+            workspace.OpenTab(window.Id, "screen:exception", () =>
+            {
+                factoryCalls++;
+                throw new InvalidOperationException("Factory failure.");
+            }));
+
+        Assert.Equal(1, factoryCalls);
+        Assert.Empty(window.TabManager.Tabs);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            workspace.OpenTab(window.Id, "screen:expected", () =>
+            {
+                factoryCalls++;
+                return new WorkspaceTab("wrong-key", "Wrong", "screen.actual", tabKey: "screen:actual");
+            }));
+
+        Assert.Equal(2, factoryCalls);
+        Assert.Empty(window.TabManager.Tabs);
+        Assert.Equal(DuplicateTabPolicy.AllowMultiple, workspace.DuplicatePolicy);
+    }
+
+    [Fact]
     public void TransferTab_RejectsDestinationTabKeyDuplicateWhenPolicyRequiresUniqueness()
     {
         var workspace = new WorkspaceManager { DuplicatePolicy = DuplicateTabPolicy.RejectDuplicate };
