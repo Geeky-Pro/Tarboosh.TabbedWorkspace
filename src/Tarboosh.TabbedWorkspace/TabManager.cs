@@ -175,7 +175,10 @@ public sealed class TabManager
         internal HashSet<string> ConfirmedDirtyIds { get; } = confirmedDirtyIds;
     }
 
-    internal sealed record CloseCommit(WorkspaceTab[] RemovedTabs, WorkspaceTab? PreviousActive);
+    internal sealed record CloseCommit(
+        WorkspaceTab[] RemovedTabs,
+        WorkspaceTab? PreviousActive,
+        WorkspaceTab[] EvictedRecentlyClosedTabs);
 
     internal async ValueTask<ClosePreparation?> PrepareCloseAllAsync(
         Func<WorkspaceTab, CancellationToken, ValueTask<bool>>? confirmUnsavedChanges,
@@ -228,18 +231,19 @@ public sealed class TabManager
             throw new InvalidOperationException("The tab collection changed after close preparation.");
 
         var removed = preparation.Tabs;
+        var evictedRecentlyClosedTabs = new List<WorkspaceTab>();
         for (var index = removed.Length - 1; index >= 0; index--)
         {
             var tab = removed[index];
             if (tab.HasUnsavedChanges)
                 tab.HasUnsavedChanges = false;
-            RecordRecentlyClosed(tab, index);
+            evictedRecentlyClosedTabs.AddRange(RecordRecentlyClosed(tab, index));
         }
 
         _tabs.Clear();
         ActiveTab = null;
         _activationHistory.Clear();
-        return new CloseCommit(removed, preparation.PreviousActive);
+        return new CloseCommit(removed, preparation.PreviousActive, evictedRecentlyClosedTabs.ToArray());
     }
 
     internal void PublishCloseAll(CloseCommit commit)
@@ -261,6 +265,16 @@ public sealed class TabManager
         {
             try { TabOrderChanged?.Invoke(this, EventArgs.Empty); }
             catch (Exception exception) { (failures ??= []).Add(exception); }
+        }
+
+        try
+        {
+            PublishRecentlyClosedTabsChanged(
+                commit.EvictedRecentlyClosedTabs, RecentlyClosedTabsChangeReason.EvictedByLimit);
+        }
+        catch (Exception exception)
+        {
+            (failures ??= []).Add(exception);
         }
 
         if (failures is not null)
@@ -292,7 +306,7 @@ public sealed class TabManager
 
         var previousActive = ActiveTab;
         _tabs.RemoveAt(index);
-        RecordRecentlyClosed(removed, index);
+        var evictedRecentlyClosedTabs = RecordRecentlyClosed(removed, index);
         _activationHistory.RemoveAll(id => string.Equals(id, removed.Id, StringComparison.Ordinal));
         if (ReferenceEquals(ActiveTab, removed))
         {
@@ -305,6 +319,8 @@ public sealed class TabManager
             ActiveTabChanged?.Invoke(this, ActiveTab);
         if (index < _tabs.Count)
             TabOrderChanged?.Invoke(this, EventArgs.Empty);
+        PublishRecentlyClosedTabsChanged(
+            evictedRecentlyClosedTabs, RecentlyClosedTabsChangeReason.EvictedByLimit);
         return true;
     }
 
@@ -344,22 +360,22 @@ public sealed class TabManager
         return true;
     }
 
-    private void RecordRecentlyClosed(WorkspaceTab tab, int index)
+    private WorkspaceTab[] RecordRecentlyClosed(WorkspaceTab tab, int index)
     {
         if (RecentlyClosedLimit == 0)
-            return;
+            return [];
 
         _recentlyClosed.RemoveAll(entry => string.Equals(entry.Tab.Id, tab.Id, StringComparison.Ordinal));
         _recentlyClosed.Insert(0, new ClosedTabEntry(tab, index));
-        if (_recentlyClosed.Count > RecentlyClosedLimit)
-        {
-            var evicted = _recentlyClosed
-                .Skip(RecentlyClosedLimit)
-                .Select(entry => entry.Tab)
-                .ToArray();
-            _recentlyClosed.RemoveRange(RecentlyClosedLimit, _recentlyClosed.Count - RecentlyClosedLimit);
-            PublishRecentlyClosedTabsChanged(evicted, RecentlyClosedTabsChangeReason.EvictedByLimit);
-        }
+        if (_recentlyClosed.Count <= RecentlyClosedLimit)
+            return [];
+
+        var evicted = _recentlyClosed
+            .Skip(RecentlyClosedLimit)
+            .Select(entry => entry.Tab)
+            .ToArray();
+        _recentlyClosed.RemoveRange(RecentlyClosedLimit, _recentlyClosed.Count - RecentlyClosedLimit);
+        return evicted;
     }
 
     private void PublishRecentlyClosedTabsChanged(
