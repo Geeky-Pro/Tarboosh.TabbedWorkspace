@@ -314,7 +314,7 @@ public sealed class FloatingWindowManager
         return true;
     }
 
-    /// <summary>Closes all floating hosts after returning their tabs to the primary workspace.</summary>
+    /// <summary>Shuts down floating hosts and releases primary ownership; call when the primary host is closing or this coordinator is being permanently replaced.</summary>
     public void Shutdown()
     {
         if (_isShuttingDown)
