@@ -7,13 +7,23 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 
 ## ADR 0011 enforcement status (2026-12-09)
 
-- Implemented on `feature/adr-0011-single-primary-enforcement`; Windows CI validation passed in PR #5 (Build and Test run #461; NuGet package validation run #94). Owner review and merge remain pending.
+- Implemented on `feature/adr-0011-single-primary-enforcement`; Windows CI validation passed in PR #5 (Build and Test run #464; NuGet package validation run #97). Owner review and merge remain pending.
 - `FloatingWindowManager` now reserves primary ownership per `WorkspaceManager` through a UI-layer weak-key registry, so separate coordinator instances cannot register competing primary hosts.
 - `TabbedWindow` reserves ownership before creating its logical primary window; a rejected second injected host therefore cannot leave an orphan logical window.
 - Replacing the injected manager reserves the destination before shutting down the current coordinator, so an already-owned destination is rejected without tearing down the active workspace.
 - Ownership is released when the coordinator is shut down; floating hosts continue to share their primary coordinator and do not claim primary ownership.
 - Contract tests replace the former multiple-primary reproduction and cover direct duplicate registration, constructor injection, dependency-property injection, and reuse after primary shutdown.
 - These changes stay in `Tarboosh.UI`; Core remains WPF-independent.
+
+## Screen Catalog Core prerequisites — G1/G5 (2026-12-09)
+
+- Implemented on the stacked branch `feature/screencatalog-core-g1-g5`; Windows CI validation is pending.
+- G1 adds the factory-based `WorkspaceManager.OpenTab(windowId, tabKey, factory, policyOverride, index, activate)` overload. Duplicate decision, factory invocation, and add are synchronous; the factory is skipped for `ActivatedExisting` and `Rejected`, per-call policy overrides do not mutate the manager default, and a mismatched returned `TabKey` throws before mutation.
+- For the factory overload, a `Rejected` result identifies the existing duplicate in `Window` and `Tab`; the legacy object-based overload retains its existing result behavior.
+- G5 adds `TabManager.RecentlyClosedTabsChanged`, `WorkspaceManager.RecentlyClosedTabsChanged`, affected-tab snapshots, and reasons for history-limit eviction, clear, reopen, and tab-ID reuse invalidation.
+- Added `TabManager.ClearRecentlyClosed()`; reducing the history limit and setting it to zero also publish the affected entries.
+- Close-all history evictions are collected during commit and published after the tab collection is committed. Reopen/ID-reuse notifications carry the exact tab instances.
+- Core remains `net10.0` and WPF-independent. The Screen Catalog UI layer and state lifetime tracker are not implemented in this milestone.
 
 ## Verified implementation
 - Core targets `net10.0` and remains independent of WPF visual types.
@@ -100,8 +110,8 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Windows CI run #47254732293 passed Restore, Build, and Test for commit `2c9445a2da2bce12244225a668245d2298eb9a48`: 40 Core unit tests and 30 WPF integration tests passed; build reported 0 warnings and 0 errors. This includes initial resolver caching, host-owned disposal, error handling, loading/error template selection, cancellation on tab activation changes, and stale host-owned result disposal.
 
 ## Next implementation action
-1. Complete owner review and merge decision for PR #5; Windows Build/Test and NuGet package validation have passed.
-2. Re-audit current Core source and tests for G1 factory-based atomic open and G5 recently-closed lifecycle notifications; implement only missing behavior with focused tests.
+1. Complete owner review and merge decision for PR #5; its latest Windows Build/Test and NuGet package validation runs passed.
+2. Complete Windows CI validation and owner review for the stacked G1/G5 Core changes on `feature/screencatalog-core-g1-g5`.
 3. Implement the approved Screen Catalog API in `Tarboosh.UI`, preserving Core/WPF separation and accepted state/view lifetime rules.
 4. Harden resolver cancellation and stale-completion behavior with deterministic delayed-resolution tests, including dispatcher and lifetime edge cases.
 5. Continue accessibility, mixed-DPI/multi-monitor, persistence migration, and release-readiness work; do not treat the façade preview API as frozen.
