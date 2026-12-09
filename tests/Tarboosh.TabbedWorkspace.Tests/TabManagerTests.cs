@@ -422,6 +422,29 @@ public sealed class TabManagerTests
     }
 
     [Fact]
+    public async Task CloseAllAsync_PublishesHistoryEvictionsAfterTheTabCollectionIsCommitted()
+    {
+        var manager = new TabManager { RecentlyClosedLimit = 1 };
+        var first = CreateTab("first-close-all");
+        var second = CreateTab("second-close-all");
+        manager.Add(first);
+        manager.Add(second, activate: false);
+        RecentlyClosedTabsChangedEventArgs? change = null;
+        manager.RecentlyClosedTabsChanged += (_, args) =>
+        {
+            change = args;
+            Assert.Empty(manager.Tabs);
+        };
+
+        Assert.True(await manager.CloseAllAsync());
+
+        Assert.NotNull(change);
+        Assert.Equal(RecentlyClosedTabsChangeReason.EvictedByLimit, change.Reason);
+        Assert.Same(first, Assert.Single(change.AffectedTabs));
+        Assert.Same(second, Assert.Single(manager.RecentlyClosedTabs));
+    }
+
+    [Fact]
     public async Task CloseAllAsync_RequiresEveryDirtyGuardBeforeRemovingAnyTab()
     {
         var manager = new TabManager();
