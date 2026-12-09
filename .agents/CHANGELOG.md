@@ -636,3 +636,16 @@ For each future implementation task, add date, changed files/features, decisions
 - Added `samples/TabbedWorkspace.PackageConsumerSample`, intentionally outside the solution so normal project-reference development builds do not require published packages.
 - Extended the Windows pack workflow to create a local feed from the freshly packed `.nupkg` files, restore the sample using only that feed, and build the sample against the actual NuGet package contents.
 - Latest NuGet package validation run #41 passed the local-feed restore and package-reference consumer build for commit `3d437acdc484f96d330b0f5a732af4ca5c67269a`: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47271364777.
+
+## 2026-12-09 — ADR 0011 Single-Primary Enforcement
+
+### Implemented
+- Added UI-layer primary ownership reservation keyed by `WorkspaceManager`, preventing separate `FloatingWindowManager` instances from registering competing primary hosts.
+- Made `TabbedWindow` reserve ownership before creating its logical primary window, avoiding orphan logical windows when an injected manager is already owned.
+- Made manager replacement reserve the destination workspace before shutting down the current coordinator.
+- Replaced the multiple-primary lifecycle reproduction with contract tests for direct registration, constructor injection, dependency-property injection, and ownership release/reuse after shutdown.
+
+### Validation
+- Source and test changes are committed on `feature/adr-0011-single-primary-enforcement`.
+- Windows Build/Test and NuGet package validation are pending PR #5; no successful build or test result is claimed yet.
+
