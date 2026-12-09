@@ -651,3 +651,17 @@ For each future implementation task, add date, changed files/features, decisions
 - Windows Build and Test run #461 passed for PR #5: 64 Core tests and 57 WPF integration tests; build reported 0 warnings and 0 errors. https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48428805295.
 - NuGet package validation run #94 passed: solution build/tests, Core and WPF package creation, package metadata checks, local-feed PackageReference consumer restore/build, consumer startup smoke test, and artifact upload. https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48428805267.
 
+## 2026-12-09 — Screen Catalog Core Prerequisites (G1/G5)
+
+### Implemented
+- Added factory-based `WorkspaceManager.OpenTab` with per-call duplicate-policy override, duplicate checks before factory invocation, exact `TabKey` validation, and no workspace mutation when the factory throws or returns a mismatched key.
+- Added recently-closed lifecycle notifications to `TabManager` and `WorkspaceManager`, including immutable affected-tab snapshots and explicit reasons for eviction, clear, reopen, and tab-ID reuse invalidation.
+- Added `ClearRecentlyClosed()`; limit reductions and disabling history report every released history entry.
+- Deferred close-all eviction notifications until after the tab collection commit; guaranteed reopen and ID-reuse notifications after their committed mutations.
+- Documented the factory open and recently-closed lifecycle contracts in the embedding guide.
+- Added focused Core tests for factory call counts, per-call policy behavior, factory failures, history eviction/clear/reopen/ID reuse, close-all event ordering, and workspace event forwarding/unsubscription.
+
+### Validation
+- Implementation is on `feature/screencatalog-core-g1-g5`, stacked on the ADR 0011 branch. Windows CI validation is pending; no build/test success is claimed for G1/G5 yet.
+- ADR 0011 prerequisite PR #5 passed latest Windows validation: 64 Core tests + 58 WPF integration tests; Build and Test #464 and NuGet package validation #97 both succeeded.
+
