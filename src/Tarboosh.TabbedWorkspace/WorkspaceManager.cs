@@ -392,7 +392,8 @@ public sealed class WorkspaceManager
         EventHandler<WorkspaceTab> TabAdded,
         EventHandler<WorkspaceTab> TabRemoved,
         EventHandler<WorkspaceTab?> ActiveTabChanged,
-        EventHandler TabOrderChanged);
+        EventHandler TabOrderChanged,
+        EventHandler<RecentlyClosedTabsChangedEventArgs> RecentlyClosedTabsChanged);
 
     private void SubscribeWindow(WorkspaceWindow window)
     {
