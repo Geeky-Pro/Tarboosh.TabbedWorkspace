@@ -89,6 +89,71 @@ public sealed class WorkspaceManager
         return new WorkspaceTabOpenResult(WorkspaceTabOpenStatus.Added, target, tab);
     }
 
+    /// <summary>
+    /// Atomically applies the duplicate policy for a logical tab key and creates a tab only when the request will be added.
+    /// The factory must be synchronous, fast, and must not re-enter this workspace manager.
+    /// </summary>
+    /// <remarks>
+    /// For <see cref="WorkspaceTabOpenStatus.ActivatedExisting"/> and
+    /// <see cref="WorkspaceTabOpenStatus.Rejected"/>, the factory is never invoked and the result
+    /// identifies the existing tab that matched the requested key.
+    /// </remarks>
+    public WorkspaceTabOpenResult OpenTab(
+        string windowId,
+        string tabKey,
+        Func<WorkspaceTab> tabFactory,
+        DuplicateTabPolicy? policyOverride = null,
+        int? index = null,
+        bool activate = true)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(windowId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(tabKey);
+        ArgumentNullException.ThrowIfNull(tabFactory);
+
+        var target = FindWindow(windowId)
+            ?? throw new ArgumentException($"Workspace window '{windowId}' is not registered.", nameof(windowId));
+        var policy = policyOverride ?? DuplicatePolicy;
+        if (policy is not (DuplicateTabPolicy.AllowMultiple or
+            DuplicateTabPolicy.ActivateExisting or DuplicateTabPolicy.RejectDuplicate))
+            throw new ArgumentOutOfRangeException(nameof(policyOverride));
+
+        var duplicate = FindByTabKey(tabKey);
+        if (duplicate is not null && policy != DuplicateTabPolicy.AllowMultiple)
+        {
+            if (policy == DuplicateTabPolicy.ActivateExisting)
+            {
+                duplicate.Value.Window.TabManager.Activate(duplicate.Value.Tab.Id);
+                SetActiveWindow(duplicate.Value.Window);
+                return new WorkspaceTabOpenResult(
+                    WorkspaceTabOpenStatus.ActivatedExisting,
+                    duplicate.Value.Window,
+                    duplicate.Value.Tab);
+            }
+
+            return new WorkspaceTabOpenResult(
+                WorkspaceTabOpenStatus.Rejected,
+                duplicate.Value.Window,
+                duplicate.Value.Tab);
+        }
+
+        var tab = tabFactory()
+            ?? throw new InvalidOperationException("The tab factory returned null.");
+        if (!string.Equals(tab.TabKey, tabKey, StringComparison.Ordinal))
+            throw new InvalidOperationException(
+                $"The tab factory returned TabKey '{tab.TabKey}', but '{tabKey}' was requested.");
+
+        if (_windows.Any(window => window.TabManager.Tabs.Any(existing =>
+                ReferenceEquals(existing, tab))))
+            throw new InvalidOperationException("The same tab instance cannot belong to multiple workspace windows.");
+
+        if (_windows.Any(window => window.TabManager.Tabs.Any(existing =>
+                string.Equals(existing.Id, tab.Id, StringComparison.Ordinal))))
+            throw new InvalidOperationException($"A tab instance with id '{tab.Id}' already exists in this workspace.");
+
+        target.TabManager.Add(tab, index, activate);
+        return new WorkspaceTabOpenResult(WorkspaceTabOpenStatus.Added, target, tab);
+    }
+
     /// <summary>Activates a registered window. Returns false when the ID is not registered.</summary>
     public bool ActivateWindow(string windowId)
     {
