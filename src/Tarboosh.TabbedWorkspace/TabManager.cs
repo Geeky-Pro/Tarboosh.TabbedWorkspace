@@ -77,13 +77,19 @@ public sealed class TabManager
             RecordActivation(tab);
         }
 
-        PublishRecentlyClosedTabsChanged(
-            invalidatedHistory, RecentlyClosedTabsChangeReason.InvalidatedByTabIdReuse);
-        TabAdded?.Invoke(this, tab);
-        if (!ReferenceEquals(previousActive, ActiveTab))
-            ActiveTabChanged?.Invoke(this, ActiveTab);
-        if (insertionIndex != _tabs.Count - 1)
-            TabOrderChanged?.Invoke(this, EventArgs.Empty);
+        try
+        {
+            TabAdded?.Invoke(this, tab);
+            if (!ReferenceEquals(previousActive, ActiveTab))
+                ActiveTabChanged?.Invoke(this, ActiveTab);
+            if (insertionIndex != _tabs.Count - 1)
+                TabOrderChanged?.Invoke(this, EventArgs.Empty);
+        }
+        finally
+        {
+            PublishRecentlyClosedTabsChanged(
+                invalidatedHistory, RecentlyClosedTabsChangeReason.InvalidatedByTabIdReuse);
+        }
     }
 
     public bool Activate(string tabId)
@@ -314,13 +320,20 @@ public sealed class TabManager
             RecordActivation(ActiveTab);
         }
 
-        TabRemoved?.Invoke(this, removed);
-        if (!ReferenceEquals(previousActive, ActiveTab))
-            ActiveTabChanged?.Invoke(this, ActiveTab);
-        if (index < _tabs.Count)
-            TabOrderChanged?.Invoke(this, EventArgs.Empty);
-        PublishRecentlyClosedTabsChanged(
-            evictedRecentlyClosedTabs, RecentlyClosedTabsChangeReason.EvictedByLimit);
+        try
+        {
+            TabRemoved?.Invoke(this, removed);
+            if (!ReferenceEquals(previousActive, ActiveTab))
+                ActiveTabChanged?.Invoke(this, ActiveTab);
+            if (index < _tabs.Count)
+                TabOrderChanged?.Invoke(this, EventArgs.Empty);
+        }
+        finally
+        {
+            PublishRecentlyClosedTabsChanged(
+                evictedRecentlyClosedTabs, RecentlyClosedTabsChangeReason.EvictedByLimit);
+        }
+
         return true;
     }
 
@@ -342,8 +355,15 @@ public sealed class TabManager
             : Math.Max(desiredIndex, pinnedCount);
 
         _recentlyClosed.RemoveAt(0);
-        Add(entry.Tab, insertionIndex, activate: true);
-        PublishRecentlyClosedTabsChanged([entry.Tab], RecentlyClosedTabsChangeReason.Reopened);
+        try
+        {
+            Add(entry.Tab, insertionIndex, activate: true);
+        }
+        finally
+        {
+            PublishRecentlyClosedTabsChanged([entry.Tab], RecentlyClosedTabsChangeReason.Reopened);
+        }
+
         return entry.Tab;
     }
 
