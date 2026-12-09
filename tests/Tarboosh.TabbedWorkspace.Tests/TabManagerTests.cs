@@ -286,6 +286,27 @@ public sealed class TabManagerTests
     }
 
     [Fact]
+    public void RecentlyClosedLimit_ZeroClearsHistoryAndPublishesAffectedTabs()
+    {
+        var manager = new TabManager { RecentlyClosedLimit = 2 };
+        var first = CreateTab("first");
+        var second = CreateTab("second");
+        manager.Add(first);
+        manager.Add(second, activate: false);
+        Assert.True(manager.Remove(first.Id));
+        Assert.True(manager.Remove(second.Id));
+
+        RecentlyClosedTabsChangedEventArgs? change = null;
+        manager.RecentlyClosedTabsChanged += (_, args) => change = args;
+        manager.RecentlyClosedLimit = 0;
+
+        Assert.NotNull(change);
+        Assert.Equal(RecentlyClosedTabsChangeReason.Cleared, change.Reason);
+        Assert.Equal(new[] { second, first }, change.AffectedTabs);
+        Assert.Empty(manager.RecentlyClosedTabs);
+    }
+
+    [Fact]
     public void RecentlyClosedLimit_ZeroDisablesHistory()
     {
         var manager = new TabManager { RecentlyClosedLimit = 0 };
