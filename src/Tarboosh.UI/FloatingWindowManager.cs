@@ -19,7 +19,6 @@ public sealed class FloatingWindowManager
 
     private readonly WorkspaceManager _workspace;
     private readonly Func<WorkspaceWindow, Window> _windowFactory;
-    private bool _ownsPrimaryOwnership;
     private readonly Dictionary<string, Window> _windows = new(StringComparer.Ordinal);
     private readonly HashSet<string> _floatingWindowIds = new(StringComparer.Ordinal);
     private readonly HashSet<string> _windowsClosing = new(StringComparer.Ordinal);
@@ -53,12 +52,10 @@ public sealed class FloatingWindowManager
                     throw new InvalidOperationException(
                         "A WorkspaceManager can be owned by exactly one primary workspace host. Use a separate WorkspaceManager for each independent primary window.");
 
-                _ownsPrimaryOwnership = true;
                 return;
             }
 
             PrimaryOwnerships.Add(_workspace, new PrimaryOwnershipRegistration(this));
-            _ownsPrimaryOwnership = true;
         }
     }
 
@@ -70,7 +67,6 @@ public sealed class FloatingWindowManager
                 ReferenceEquals(registration.Owner, this))
                 PrimaryOwnerships.Remove(_workspace);
 
-            _ownsPrimaryOwnership = false;
         }
     }
 
