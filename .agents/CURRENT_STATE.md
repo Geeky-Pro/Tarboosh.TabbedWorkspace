@@ -1,9 +1,9 @@
 # Current Project State
 
-Last reviewed against repository changes: 2026-12-09 (P0 and CI-validated HEAD: fbe1f3ac45f825d31849d719aa69cd22a915daf4; ADR 0011 and documentation updates follow it on this branch)
+Last reviewed against source commit: 2026-12-09 (`0d3e6da0edd880d95fe89879fa015d9fe712ee23`); G1/G5 Windows CI validation passed in PR #6
 
 ## Overall status
-Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The embeddable `TabbedWorkspace` remains the canonical control, and the optional `TabbedWindow` façade now composes it with a self-contained manager/window/floating-host factory or an injected `WorkspaceManager`. Header customization, consumer MVVM adapters, content resolution, layout persistence, preview packaging, and consumer samples are implemented; schema migrations, resolver placeholders, DPI/accessibility validation, SourceLink, license metadata, package publishing, The ADR 0011 single-primary enforcement change has passed Windows CI in PR #5 and is awaiting owner review.
+Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The embeddable `TabbedWorkspace` remains the canonical control, and the optional `TabbedWindow` façade now composes it with a self-contained manager/window/floating-host factory or an injected `WorkspaceManager`. Header customization, consumer MVVM adapters, content resolution, layout persistence, preview packaging, and consumer samples are implemented; schema migrations, resolver placeholders, DPI/accessibility validation, SourceLink, license metadata, package publishing. ADR 0011 single-primary enforcement has passed Windows CI in PR #5 and is awaiting owner review; Core G1/G5 prerequisites have passed Windows CI in PR #6 and are awaiting review.
 
 ## ADR 0011 enforcement status (2026-12-09)
 
