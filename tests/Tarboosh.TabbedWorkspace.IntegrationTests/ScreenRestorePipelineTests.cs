@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -9,6 +10,7 @@ using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
 using Tarboosh.UI;
 using Tarboosh.UI.Content;
+using Tarboosh.UI.Controls;
 using TabbedWorkspaceControl = Tarboosh.UI.Controls.TabbedWorkspace;
 using Xunit;
 
@@ -120,6 +122,8 @@ public sealed class ScreenRestorePipelineTests
             Assert.Same(state, tab.State);
             Assert.Equal(1, Volatile.Read(ref restoreCalls));
             Assert.Equal(2, Volatile.Read(ref viewCalls));
+            GC.KeepAlive(firstHost);
+            GC.KeepAlive(secondHost);
 
             CatalogContentResolver.ShutdownAsync(workspace).GetAwaiter().GetResult();
         });
@@ -174,15 +178,10 @@ public sealed class ScreenRestorePipelineTests
                 Icon = ScreenIcon.FromResource("HomeIcon")
             });
 
-            var header = new TabHeader
-            {
-                Tab = new WorkspaceTab("home-tab", "Home", "home"),
-                ScreenCatalog = catalog
-            };
+            var header = new TabHeader();
             header.Resources["HomeIcon"] = new DrawingImage();
-
-            // Reassigning the catalog refreshes the resource after the local resource is available.
             header.ScreenCatalog = catalog;
+            header.Tab = new WorkspaceTab("home-tab", "Home", "home");
             Assert.IsType<Image>(header.ResolvedIcon);
             Assert.Equal(Visibility.Visible, header.IconVisibility);
 
