@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -336,6 +337,7 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
         _ = restoreTask.ContinueWith(
             _ =>
             {
+                _ = completed.Exception;
                 lock (_sync)
                 {
                     if (_restores.TryGetValue(request.Tab.Id, out var current) && ReferenceEquals(current, lazy))
@@ -383,11 +385,16 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
         }
 
         var discard = false;
+        var alreadyAssigned = false;
+        var stillRetained = false;
         lock (_sync)
         {
-            if (_disposed || _lifetime.IsCancellationRequested || !IsRetainedByWorkspace(tab))
+            stillRetained = IsRetainedByWorkspace(tab);
+            if (_disposed || _lifetime.IsCancellationRequested || !stillRetained || tab.State is not null)
             {
                 discard = true;
+                alreadyAssigned = ReferenceEquals(tab.State, restoredState) ||
+                    (restoredState is not null && _stateTracker.IsStateKnown(restoredState));
             }
             else
             {
@@ -411,8 +418,9 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
 
         if (discard)
         {
-            await DisposeUntrackedStateAsync(registration, tab.TabKey, restoredState, ScreenStateSource.RestoreState).ConfigureAwait(true);
-            if (_lifetime.IsCancellationRequested || _disposed)
+            if (!alreadyAssigned)
+                await DisposeUntrackedStateAsync(registration, tab.TabKey, restoredState, ScreenStateSource.RestoreState).ConfigureAwait(true);
+            if (_lifetime.IsCancellationRequested || _disposed || !stillRetained)
                 throw new OperationCanceledException(_lifetimeToken);
         }
 
