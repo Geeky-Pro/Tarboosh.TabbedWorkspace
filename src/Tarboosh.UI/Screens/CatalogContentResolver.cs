@@ -367,7 +367,8 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
         ScreenStateSource source)
     {
         if (state is null ||
-            registration.ResolveStateOwnership(source) != ScreenStateOwnership.Library)
+            registration.ResolveStateOwnership(source) != ScreenStateOwnership.Library ||
+            _stateTracker.IsStateKnown(state))
             return;
 
         try
@@ -383,7 +384,7 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
                 "StateDisposalFailed",
                 registration.Key.Value,
                 tabKey,
-                $"Disposal of a discarded restored state for screen '{registration.Key.Value}' failed.",
+                $"Disposal of an untracked library-owned state for screen '{registration.Key.Value}' failed.",
                 exception));
         }
     }
