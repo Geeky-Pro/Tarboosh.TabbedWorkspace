@@ -288,6 +288,7 @@ public sealed class ScreenRestorePipelineTests
                 _ => new UserControl { Tag = "old" },
                 "old")
             {
+                Title = "Old",
                 RestoreState = (_, _) =>
                 {
                     Interlocked.Increment(ref oldRestoreCalls);
@@ -304,6 +305,7 @@ public sealed class ScreenRestorePipelineTests
                 },
                 "new")
             {
+                Title = "New",
                 RestoreState = (_, _) =>
                 {
                     Interlocked.Increment(ref newRestoreCalls);
