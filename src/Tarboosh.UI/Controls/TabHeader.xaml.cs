@@ -48,7 +48,8 @@ public partial class TabHeader : UserControl
     }
 
     public static readonly DependencyProperty ItemTemplateProperty =
-        DependencyProperty.Register(nameof(ItemTemplate), typeof(DataTemplate), typeof(TabHeader));
+        DependencyProperty.Register(nameof(ItemTemplate), typeof(DataTemplate), typeof(TabHeader),
+            new PropertyMetadata(null, OnHeaderTemplateChanged));
 
     public DataTemplateSelector? ItemTemplateSelector
     {
@@ -57,7 +58,8 @@ public partial class TabHeader : UserControl
     }
 
     public static readonly DependencyProperty ItemTemplateSelectorProperty =
-        DependencyProperty.Register(nameof(ItemTemplateSelector), typeof(DataTemplateSelector), typeof(TabHeader));
+        DependencyProperty.Register(nameof(ItemTemplateSelector), typeof(DataTemplateSelector), typeof(TabHeader),
+            new PropertyMetadata(null, OnHeaderTemplateChanged));
 
     public ScreenCatalog? ScreenCatalog
     {
@@ -82,6 +84,9 @@ public partial class TabHeader : UserControl
     public static readonly DependencyProperty ResolvedIconProperty = ResolvedIconPropertyKey.DependencyProperty;
 
     private static void OnScreenCatalogChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
+        ((TabHeader)d).RefreshIcon();
+
+    private static void OnHeaderTemplateChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
         ((TabHeader)d).RefreshIcon();
 
 
@@ -195,7 +200,8 @@ public partial class TabHeader : UserControl
 
     private void RefreshIcon()
     {
-        if (Tab is null || ScreenCatalog is null ||
+        if (ItemTemplate is not null || ItemTemplateSelector is not null ||
+            Tab is null || ScreenCatalog is null ||
             !ScreenCatalog.TryGetByContentKey(Tab.ContentKey, out var registration) ||
             registration.Icon is null)
         {
