@@ -128,16 +128,6 @@ Use one of the supported shareable descriptions:
 
 Do not register a live `UIElement` as an icon. A tab may be shown in different hosts over its lifetime.
 
-## Icons
-
-Use one of the supported shareable descriptions:
-
-- `ScreenIcon.FromImage(imageSource)`
-- `ScreenIcon.FromResource(resourceKey)` — preferred for host/theme-specific resources.
-- `ScreenIcon.FromTemplate(dataTemplate)`
-
-Do not register a live `UIElement` as an icon. A tab may be shown in different hosts over its lifetime.
-
 ## Registration lookup
 
 ```csharp
@@ -153,4 +143,4 @@ var invoice = catalog.Get("sales-invoice");
 
 ## Scope of this milestone
 
-This milestone introduced the definition model, identity types, typed/untyped registration builders, icon descriptors, and open-result vocabulary. Phase 4 now adds the internal per-workspace document-state ownership/lifetime tracker and non-blocking disposal diagnostics. `OpenScreenAsync`, content-resolver binding, default tab-header icon rendering, and restore orchestration remain in the next Screen Catalog integration phase; the accepted contract remains in ADR 0012 and the [public API design](../development/screen-catalog-public-api-design.md).
+The Screen Catalog registration model, per-workspace state lifetime tracking, `OpenScreenAsync` host API, catalog resolver integration, restore pipeline, and default header icon rendering are implemented in Screen Catalog Phases 3–5. Windows CI validation for this Phase 5 branch is pending; see the [public API design](../development/screen-catalog-public-api-design.md) and ADR 0012 for the accepted contract.
