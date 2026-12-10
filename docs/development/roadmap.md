@@ -58,9 +58,21 @@ For the current consumer-readiness assessment, priorities, and testable phase ex
 - [x] Dispose library-owned state once after final release from all workspace windows and Recently Closed histories, including history eviction/clear and window removal.
 - [x] Prefer async disposal when supported; report disposal failures through non-blocking Screen Catalog diagnostics without interrupting other lifecycle work.
 - [x] Cover ownership inference/override, reopen, transfer, eviction, workspace shutdown, shared state references, and sync/async disposal failures with WPF integration tests.
-- [ ] Wire state creation/restoration and tracker ownership into OpenScreenAsync and the catalog resolver in the next integration phase.
+- [x] Connect opened/restored state creation to the per-workspace lifetime tracker through the Screen Catalog host resolver.
 
-## Phase 5 — Persistence
+## Screen Catalog Phase 5 — Restore Pipeline & Host Integration
+- [x] Add default ScreenCatalog instances to standalone TabbedWorkspace and TabbedWindow hosts, with explicit shared-catalog injection for multi-workspace applications.
+- [x] Ensure floating hosts inherit the owning workspace catalog and never create an independent catalog.
+- [x] Add OpenScreenAsync to both public host surfaces and marshal calls to the owning WPF dispatcher.
+- [x] Add one CatalogContentResolver per WorkspaceManager with tab-ID-to-registration bindings; keep the shared catalog definitions-only and preserve each host's optional inner resolver.
+- [x] Connect StateFactory/parameter state creation and RestoreState reconstruction to ScreenStateLifetimeTracker.
+- [x] Implement single-flight restore per tab under a workspace lifetime token; host cancellation only cancels that host's wait, and late results after shutdown/permanent tab release are discarded.
+- [x] Keep post-commit view/restore failures in the existing content-resolution error pipeline; they never rewrite an already committed ScreenOpenResult to Failed.
+- [x] Render screen icons in the default TabHeader, retain dynamic resource updates, and let consumer ItemTemplate/ItemTemplateSelector replace the default header including its icon.
+- [x] Add WPF integration coverage for opening/duplicate activation, post-commit view failure, new-open versus persisted restore, cross-host single-flight, host cancellation, Recently Closed reopen, shutdown late-result disposal, floating catalog inheritance, and icon behavior.
+- [ ] Pass Windows Build/Test and NuGet package validation on the final PR head.
+
+## Productization Phase 5 — Persistence
 - [x] Define and validate versioned JSON layout schema v1; schema migration support remains pending.
 - [x] Serialize logical windows, tabs, TabKeys, ordering, active selection, and optional window placement metadata.
 - [x] Restore logical state before WPF hosts resolve views; consumers can rehydrate state through a tab factory.
