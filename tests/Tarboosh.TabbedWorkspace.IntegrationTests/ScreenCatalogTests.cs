@@ -6,7 +6,7 @@ using System.Windows.Controls;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
 using Tarboosh.UI;
-using Tarboosh.UI.Controls;
+using TabbedWorkspaceControl = Tarboosh.UI.Controls.TabbedWorkspace;
 using Xunit;
 
 namespace Tarboosh.TabbedWorkspace.IntegrationTests;
@@ -188,12 +188,12 @@ public sealed class ScreenCatalogTests
         });
     }
 
-    private static (WorkspaceManager Manager, WorkspaceWindow Window, TabbedWorkspace Control) CreateHost(
+    private static (WorkspaceManager Manager, WorkspaceWindow Window, TabbedWorkspaceControl Control) CreateHost(
         ScreenCatalog catalog)
     {
         var manager = new WorkspaceManager();
         var window = manager.CreateWindow("main");
-        var control = new TabbedWorkspace
+        var control = new TabbedWorkspaceControl
         {
             Manager = window.TabManager,
             WorkspaceManager = manager,
