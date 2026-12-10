@@ -65,13 +65,15 @@ public sealed class ScreenRestorePipelineTests
             });
 
             var failingControl = CreateHost(workspace, window, failingCatalog);
-            Exception? resolutionFailure = null;
-            failingControl.ContentResolutionFailed += (_, args) => resolutionFailure = args.Exception;
+            var resolutionFailure = new TaskCompletionSource<Exception>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            failingControl.ContentResolutionFailed += (_, args) => resolutionFailure.TrySetResult(args.Exception);
 
             var committed = failingControl.OpenScreenAsync("broken").GetAwaiter().GetResult();
 
             Assert.Equal(ScreenOpenStatus.Opened, committed.Status);
-            Assert.NotNull(resolutionFailure);
+            PumpUntil(resolutionFailure.Task);
+            Assert.NotNull(resolutionFailure.Task.Result);
             Assert.Single(window.TabManager.Tabs.Where(tab => tab.ContentKey == "broken"));
         });
     }
@@ -169,7 +171,8 @@ public sealed class ScreenRestorePipelineTests
 
             Assert.Null(tab.State);
             Assert.Equal(1, lateState.DisposeCount);
-            Assert.IsAssignableFrom<OperationCanceledException>(pending.Exception?.GetBaseException());
+            Assert.True(pending.IsCanceled ||
+                pending.Exception?.GetBaseException() is OperationCanceledException);
         });
     }
 
