@@ -133,7 +133,7 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
                     tabKey);
 
                 lock (_sync)
-                    _bindings[createdTab.Id] = new RegistrationBinding(registration, parameters);
+                    _bindings[createdTab.Id] = new RegistrationBinding(createdTab, registration, parameters);
 
                 return createdTab;
             }, policy);
@@ -176,7 +176,7 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
 
             if (createdState is not null && stateSource.HasValue &&
                 registration.ResolveStateOwnership(stateSource.Value) == ScreenStateOwnership.Library)
-                _ = DisposeUntrackedStateAsync(registration, tabKey, createdState);
+                _ = DisposeUntrackedStateAsync(registration, tabKey, createdState, stateSource.Value);
 
             return ScreenOpenResult.Failed(registration.Key.Value, tabKey, exception);
         }
@@ -241,7 +241,7 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
             if (!_catalog.TryGetByContentKey(tab.ContentKey, out var registration) || registration is null)
                 return null;
 
-            var restored = new RegistrationBinding(registration, null);
+            var restored = new RegistrationBinding(tab, registration, null);
             _bindings.Add(tab.Id, restored);
             return restored;
         }
@@ -332,7 +332,7 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
 
         if (discard)
         {
-            await DisposeUntrackedStateAsync(registration, tab.TabKey, restoredState).ConfigureAwait(true);
+            await DisposeUntrackedStateAsync(registration, tab.TabKey, restoredState, ScreenStateSource.RestoreState).ConfigureAwait(true);
             if (_lifetime.IsCancellationRequested || _disposed)
                 throw new OperationCanceledException(_lifetime.Token);
         }
@@ -348,10 +348,11 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
     private async Task DisposeUntrackedStateAsync(
         ScreenRegistration registration,
         string tabKey,
-        object? state)
+        object? state,
+        ScreenStateSource source)
     {
         if (state is null ||
-            registration.ResolveStateOwnership(ScreenStateSource.RestoreState) != ScreenStateOwnership.Library)
+            registration.ResolveStateOwnership(source) != ScreenStateOwnership.Library)
             return;
 
         try
@@ -389,13 +390,12 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
         lock (_sync)
             tabIds = _bindings.Keys.ToArray();
 
-        foreach (var tabId in tabIds)
-        {
-            var tab = window.TabManager.RecentlyClosedTabs.FirstOrDefault(candidate =>
-                string.Equals(candidate.Id, tabId, StringComparison.Ordinal));
-            if (tab is not null)
-                ReconcileBinding(tab);
-        }
+        RegistrationBinding[] bindings;
+        lock (_sync)
+            bindings = _bindings.Values.ToArray();
+
+        foreach (var binding in bindings)
+            ReconcileBinding(binding.Tab);
     }
 
     private void ReconcileBinding(WorkspaceTab tab)
@@ -443,7 +443,7 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
         await integration.DisposeAsync().ConfigureAwait(false);
     }
 
-    private sealed record RegistrationBinding(ScreenRegistration Registration, object? Parameters);
+    private sealed record RegistrationBinding(WorkspaceTab Tab, ScreenRegistration Registration, object? Parameters);
 
     private sealed class HostResolver(
         CatalogContentResolver owner,
