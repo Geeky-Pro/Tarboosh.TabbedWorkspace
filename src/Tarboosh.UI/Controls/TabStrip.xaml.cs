@@ -76,6 +76,16 @@ public partial class TabStrip : UserControl
     public static readonly DependencyProperty ItemContainerStyleProperty =
         DependencyProperty.Register(nameof(ItemContainerStyle), typeof(Style), typeof(TabStrip));
 
+    public ScreenCatalog? ScreenCatalog
+    {
+        get => (ScreenCatalog?)GetValue(ScreenCatalogProperty);
+        set => SetValue(ScreenCatalogProperty, value);
+    }
+
+    public static readonly DependencyProperty ScreenCatalogProperty =
+        DependencyProperty.Register(nameof(ScreenCatalog), typeof(ScreenCatalog), typeof(TabStrip),
+            new PropertyMetadata(null));
+
     public TabManager? Manager
     {
         get => (TabManager?)GetValue(ManagerProperty);
