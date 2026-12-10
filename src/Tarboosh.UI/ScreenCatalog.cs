@@ -27,11 +27,11 @@ public sealed class ScreenCatalog
 
         if (_byKey.ContainsKey(registration.Key))
             throw new InvalidOperationException($"A screen with key '{registration.Key}' is already registered.");
-        if (_byContentKey.ContainsKey(registration.ContentKey))
-            throw new InvalidOperationException($"A screen with content key '{registration.ContentKey}' is already registered.");
+        if (_byContentKey.ContainsKey(registration.EffectiveContentKey))
+            throw new InvalidOperationException($"A screen with content key '{registration.EffectiveContentKey}' is already registered.");
 
         _byKey.Add(registration.Key, registration);
-        _byContentKey.Add(registration.ContentKey, registration);
+        _byContentKey.Add(registration.EffectiveContentKey, registration);
     }
 
     public void RegisterScreen<TView>(
@@ -140,13 +140,13 @@ public sealed class ScreenRegistrationBuilder
 {
     public string? ContentKey { get; set; }
     public string? Title { get; set; }
-    public Func<string>? TitleSelector { get; set; }
+    public Func<object?, string>? TitleSelector { get; set; }
     public ScreenIcon? Icon { get; set; }
     public DuplicateTabPolicy? DuplicatePolicy { get; set; }
     public bool IsPinned { get; set; }
     public bool CanClose { get; set; } = true;
     public bool IsRestorable { get; set; } = true;
-    public Func<object?>? StateFactory { get; set; }
+    public Func<object?, object?>? StateFactory { get; set; }
     public Func<ScreenContentContext, object>? ViewFactory { get; set; }
 
     internal ScreenRegistration Build(string key, Func<ScreenContentContext, object> defaultFactory) =>
@@ -155,13 +155,13 @@ public sealed class ScreenRegistrationBuilder
             Key = key,
             ContentKey = ContentKey,
             Title = Title,
-            TitleSelector = TitleSelector is null ? null : _ => TitleSelector(),
+            TitleSelector = TitleSelector,
             Icon = Icon,
             DuplicatePolicy = DuplicatePolicy,
             IsPinned = IsPinned,
             CanClose = CanClose,
             IsRestorable = IsRestorable,
-            StateFactory = StateFactory is null ? null : _ => StateFactory(),
+            StateFactory = StateFactory,
             ViewFactory = ViewFactory ?? defaultFactory
         };
 }
@@ -228,7 +228,7 @@ public enum ScreenStateOwnership
 /// <summary>Base type for shareable screen icons; live UIElement instances are not supported.</summary>
 public abstract record ScreenIcon
 {
-    private ScreenIcon() { }
+    protected ScreenIcon() { }
 
     public static ScreenIcon FromImage(ImageSource source) =>
         new ImageScreenIcon(source ?? throw new ArgumentNullException(nameof(source)));
