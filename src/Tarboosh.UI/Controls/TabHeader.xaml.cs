@@ -161,7 +161,7 @@ public partial class TabHeader : UserControl
 
                 if (resource is UIElement)
                 {
-                    ScreenCatalog.ReportDiagnostic(new ScreenCatalogDiagnostic(
+                    catalog.ReportDiagnostic(new ScreenCatalogDiagnostic(
                         "IconResourceNotShareable",
                         registration.Key.Value,
                         Tab.TabKey,
