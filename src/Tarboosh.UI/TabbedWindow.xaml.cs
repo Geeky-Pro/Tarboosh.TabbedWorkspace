@@ -636,7 +636,6 @@ public class TabbedWindow : ChromelessWindow
             var previousManager = window._workspaceManager;
             window._floatingWindowManager.Shutdown();
             window._workspaceManager.RemoveWindow(window._workspaceWindow.Id);
-            _ = CatalogContentResolver.ShutdownAsync(previousManager);
             window.InitializeWorkspace(nextManager, nextWindow, nextFloatingWindowManager, isPrimaryHost: true);
         }
         catch
