@@ -362,10 +362,12 @@ public sealed class WorkspaceManager
 
         destinationTabs.AttachTransferred(
             removed, insertionIndex, activate,
-            out var destinationPreviousActive, out var destinationCurrentActive);
+            out var destinationPreviousActive, out var destinationCurrentActive,
+            out var destinationInvalidatedHistory);
 
         sourceTabs.PublishTransferOut(removed, sourcePreviousActive, sourceCurrentActive);
-        destinationTabs.PublishTransferIn(removed, destinationPreviousActive, destinationCurrentActive);
+        destinationTabs.PublishTransferIn(
+            removed, destinationPreviousActive, destinationCurrentActive, destinationInvalidatedHistory);
         TabTransferred?.Invoke(this,
             new TabTransferredEventArgs(source, destination, removed, sourceIndex, insertionIndex));
 
