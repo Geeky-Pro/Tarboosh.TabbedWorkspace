@@ -31,6 +31,7 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - G5 adds `TabManager.RecentlyClosedTabsChanged`, `WorkspaceManager.RecentlyClosedTabsChanged`, affected-tab snapshots, and reasons for history-limit eviction, clear, reopen, and tab-ID reuse invalidation.
 - Added `TabManager.ClearRecentlyClosed()`; reducing the history limit and setting it to zero also publish the affected entries.
 - Close-all history evictions are collected during commit and published after the tab collection is committed. Reopen/ID-reuse notifications carry the exact tab instances.
+- Transfer-in also invalidates a destination recently-closed entry with the incoming tab ID and publishes `InvalidatedByTabIdReuse` after the destination collection mutation.
 - Core remains `net10.0` and WPF-independent. The Screen Catalog UI layer and state lifetime tracker are not implemented in this milestone.
 
 ## Verified implementation
