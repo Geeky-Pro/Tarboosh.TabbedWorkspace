@@ -167,6 +167,47 @@ public sealed class ScreenCatalogTests
     }
 
     [Fact]
+    public void TypedRegistration_RemainsParameterizedWhenParametersAreNull()
+    {
+        RunOnStaThread(() =>
+        {
+            var catalog = new ScreenCatalog();
+            catalog.RegisterScreen<string?, TestView>("typed-null", screen =>
+            {
+                screen.Title = "Typed nullable screen";
+                screen.TabKeySelector = parameters =>
+                    parameters is null ? "typed-null:default" : $"typed-null:{parameters}";
+            });
+            catalog.RegisterScreen<string?, TestView>("typed-unkeyed", screen =>
+                screen.Title = "Typed unkeyed screen");
+            catalog.RegisterScreen<TestView>("parameterless", screen =>
+                screen.Title = "Parameterless screen");
+
+            var typed = catalog.Get("typed-null");
+            var typedUnkeyed = catalog.Get("typed-unkeyed");
+            var parameterless = catalog.Get("parameterless");
+
+            Assert.Equal(typeof(string), typed.ParametersType);
+            Assert.Equal("typed-null:default", typed.GetTabKey(null, "fresh-one"));
+            Assert.Equal(
+                Tarboosh.TabbedWorkspace.DuplicateTabPolicy.RejectDuplicate,
+                typed.ResolveDuplicatePolicy(null, Tarboosh.TabbedWorkspace.DuplicateTabPolicy.RejectDuplicate));
+
+            Assert.NotEqual(
+                typedUnkeyed.GetTabKey(null, "fresh-one"),
+                typedUnkeyed.GetTabKey(null, "fresh-two"));
+            Assert.Equal(
+                Tarboosh.TabbedWorkspace.DuplicateTabPolicy.AllowMultiple,
+                typedUnkeyed.ResolveDuplicatePolicy(null, Tarboosh.TabbedWorkspace.DuplicateTabPolicy.AllowMultiple));
+
+            Assert.Equal("parameterless", parameterless.GetTabKey(null, "unused"));
+            Assert.Equal(
+                Tarboosh.TabbedWorkspace.DuplicateTabPolicy.ActivateExisting,
+                parameterless.ResolveDuplicatePolicy(null, Tarboosh.TabbedWorkspace.DuplicateTabPolicy.RejectDuplicate));
+        });
+    }
+
+    [Fact]
     public void ScreenIcon_FromImageClonesAndFreezesShareableSource()
     {
         RunOnStaThread(() =>
