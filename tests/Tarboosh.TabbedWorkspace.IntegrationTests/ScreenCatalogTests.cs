@@ -181,7 +181,7 @@ public sealed class ScreenCatalogTests
     private static ScreenRegistration CreateRegistration(string key, string contentKey) =>
         new(key, _ => new TestView(), contentKey) { Title = key };
 
-    private sealed class TestView : UserControl { }
+    private sealed class TestView : UserControl { public TestView() { } }
 
     private sealed record InvoiceState(int Id);
 
