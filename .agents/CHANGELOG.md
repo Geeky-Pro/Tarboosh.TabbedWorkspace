@@ -722,4 +722,6 @@ For each future implementation task, add date, changed files/features, decisions
 - Added reference counting for a state object shared by multiple tracked tabs and weak ownership/disposal markers to avoid retaining disposed objects.
 - Added ScreenCatalogDiagnostic and a non-throwing ScreenCatalog.Diagnostic event for state disposal failures; async disposal is preferred and failure is isolated.
 - Added focused WPF integration tests for source inference, explicit overrides, reopen, transfer, history eviction, window removal/workspace shutdown, shared references, and disposal failures.
-- Windows Build/Test and NuGet validation for the PR head are pending.
+- [Build and Test #496](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48663610255) passed on implementation commit `c9210b31c4c1340891ae6d3b6089f082bdda51d6`: 74 Core tests + 79 WPF integration tests; 0 failed/skipped; 0 build warnings/errors.
+- [NuGet package validation #126](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48663610260) passed on the same commit: Core/WPF packages, metadata/dependency verification, PackageReference consumer restore/build, both consumer startup smoke tests, and artifact upload.
+- PR #9 remains open and unmerged; a documentation-only follow-up will receive fresh CI before final handoff.
