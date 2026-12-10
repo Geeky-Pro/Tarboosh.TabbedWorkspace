@@ -246,10 +246,10 @@ public abstract record ScreenIcon
     {
         switch (this)
         {
-            case ImageScreenIcon image:
-                if (image.Source.IsFrozen)
-                    return new Image { Source = image.Source, Width = 16, Height = 16, Stretch = Stretch.Uniform };
-                if (image.Source is Freezable freezable && freezable.CanFreeze)
+            case ImageScreenIcon imageIcon:
+                if (imageIcon.Source.IsFrozen)
+                    return new Image { Source = imageIcon.Source, Width = 16, Height = 16, Stretch = Stretch.Uniform };
+                if (imageIcon.Source is Freezable freezable && freezable.CanFreeze)
                 {
                     var clone = (ImageSource)freezable.CloneCurrentValue();
                     clone.Freeze();
@@ -261,9 +261,9 @@ public abstract record ScreenIcon
                 return null;
 
             case ResourceScreenIcon resource:
-                var image = new Image { Width = 16, Height = 16, Stretch = Stretch.Uniform };
-                image.SetResourceReference(Image.SourceProperty, resource.ResourceKey);
-                if (image.Source is null && host.TryFindResource(resource.ResourceKey) is null &&
+                var resourceImage = new Image { Width = 16, Height = 16, Stretch = Stretch.Uniform };
+                resourceImage.SetResourceReference(Image.SourceProperty, resource.ResourceKey);
+                if (resourceImage.Source is null && host.TryFindResource(resource.ResourceKey) is null &&
                     Application.Current?.TryFindResource(resource.ResourceKey) is null)
                 {
                     catalog.ReportDiagnostic(new ScreenCatalogDiagnosticEventArgs(
@@ -271,7 +271,7 @@ public abstract record ScreenIcon
                         $"The icon resource '{resource.ResourceKey}' was not found. The tab will be shown without an icon."));
                     return null;
                 }
-                return image;
+                return resourceImage;
 
             case TemplateScreenIcon template:
                 return new ContentPresenter { Content = tab, ContentTemplate = template.Template, Width = 16, Height = 16 };
