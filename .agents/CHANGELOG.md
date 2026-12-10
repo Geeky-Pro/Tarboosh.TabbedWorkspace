@@ -710,4 +710,5 @@ For each future implementation task, add date, changed files/features, decisions
 - Parameterless registrations retain their screen-key identity and default ActivateExisting behavior.
 - Added a focused WPF integration regression test for typed-null and parameterless behavior.
 - Updated the Screen Catalog guide to clarify that registration kind—not parameter nullability—defines screen identity semantics.
-- CI validation on the resulting PR head is pending.
+- [Build and Test #494](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48658738744) passed on head `ec45327ad9c59f8793165444033594e25a17b9dc`: 74 Core tests + 70 WPF integration tests passed; 0 warnings/errors.
+- [NuGet package validation #124](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48658738785) passed on the same head, including Core/WPF packing, metadata/dependency checks, local-feed PackageReference consumer restore/build, startup smoke test, and artifact upload.
