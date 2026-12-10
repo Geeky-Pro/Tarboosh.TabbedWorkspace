@@ -49,6 +49,23 @@ Current preview version: `0.1.0-preview.1`.
 
 The [NuGet package validation workflow](.github/workflows/package-validation.yml) restores, builds, tests, packs both projects, and uploads the resulting `.nupkg`/`.snupkg` artifacts to the GitHub Actions run. It does **not** publish packages to NuGet.org. It also restores and builds `samples/TabbedWorkspace.PackageConsumerSample` against a temporary local feed containing the freshly packed packages.
 
+## Screen Catalog
+
+Application-style consumers can register screens once and open them with one call. The catalog keeps definitions separate from open tab state and composes with the existing content resolver. See the [Screen Catalog guide](docs/guides/embedding-tabbed-workspace.md#screen-catalog--one-call-screen-opening) for typed registrations, document identity, duplicate-policy precedence, icons, and host integration.
+
+```csharp
+var catalog = new ScreenCatalog();
+catalog.RegisterScreen<InvoiceParameters, InvoiceView>("sales-invoice", screen =>
+{
+    screen.TitleSelector = p => $"Invoice #{p.InvoiceId}";
+    screen.TabKeySelector = p => $"sales-invoice:{p.InvoiceId}";
+    screen.StateFactory = p => new InvoiceDocument(p.InvoiceId);
+});
+
+var window = new TabbedWindow { ScreenCatalog = catalog };
+var result = await window.OpenScreenAsync("sales-invoice", new InvoiceParameters(279));
+```
+
 ## Quick start
 
 The current consumer sample uses project references while the preview packages are validated:
