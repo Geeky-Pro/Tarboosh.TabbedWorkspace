@@ -92,6 +92,7 @@ public class TabbedWindow : ChromelessWindow
             BindingOperations.SetBinding(PART_Workspace, targetProperty,
                 new Binding(path) { Source = this, Mode = BindingMode.OneWay });
 
+        Bind(nameof(WorkspaceManager), TabbedWorkspaceControl.WorkspaceManagerProperty);
         Bind(nameof(ItemAdapter), TabbedWorkspaceControl.ItemAdapterProperty);
         Bind(nameof(ItemsSource), TabbedWorkspaceControl.ItemsSourceProperty);
         Bind(nameof(ApplicationHeader), TabbedWorkspaceControl.ApplicationHeaderProperty);
@@ -469,8 +470,9 @@ public class TabbedWindow : ChromelessWindow
         }
 
         HookWorkspaceSelectionSynchronization();
+        PART_Workspace.SetCurrentValue(TabbedWorkspaceControl.WorkspaceManagerProperty, workspaceManager);
         PART_Workspace.Manager = workspaceWindow.TabManager;
-        PART_Workspace.ScreenCatalog = ScreenCatalog;
+        PART_Workspace.SetCurrentValue(TabbedWorkspaceControl.ScreenCatalogProperty, ScreenCatalog);
         PART_Workspace.WorkspaceWindowId = workspaceWindow.Id;
         PART_Workspace.FloatingWindowManager = floatingWindowManager;
         PART_Workspace.ShowWindowChromeControls = true;
