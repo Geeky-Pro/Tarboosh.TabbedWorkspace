@@ -393,7 +393,19 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
             {
                 tab.State = restoredState;
                 binding.RestoreCompleted = true;
-                _stateTracker.Track(tab, registration, ScreenStateSource.RestoreState);
+                try
+                {
+                    _stateTracker.Track(tab, registration, ScreenStateSource.RestoreState);
+                }
+                catch (Exception trackingException)
+                {
+                    _catalog.ReportDiagnostic(new ScreenCatalogDiagnostic(
+                        "StateTrackingFailed",
+                        registration.Key.Value,
+                        tab.TabKey,
+                        $"Restored state for screen '{registration.Key.Value}' could not be registered for lifetime tracking.",
+                        trackingException));
+                }
             }
         }
 
