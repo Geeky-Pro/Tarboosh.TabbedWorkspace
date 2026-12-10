@@ -1,23 +1,31 @@
 # Current Project State
 
-Last reviewed against source commit: 2026-12-09 (`0d3e6da0edd880d95fe89879fa015d9fe712ee23`); G1/G5 Windows CI validation passed in PR #6
+Last reviewed against repository changes: 2026-12-10 (PR #4 and PR #5 merged into `main`; PR #6 G1/G5 retargeted for review)
 
 ## Overall status
-Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The embeddable `TabbedWorkspace` remains the canonical control, and the optional `TabbedWindow` façade now composes it with a self-contained manager/window/floating-host factory or an injected `WorkspaceManager`. Header customization, consumer MVVM adapters, content resolution, layout persistence, preview packaging, and consumer samples are implemented; schema migrations, resolver placeholders, DPI/accessibility validation, SourceLink, license metadata, package publishing. ADR 0011 single-primary enforcement has passed Windows CI in PR #5 and is awaiting owner review; Core G1/G5 prerequisites have passed Windows CI in PR #6 and are awaiting review.
+Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The embeddable `TabbedWorkspace` remains the canonical control, and the optional `TabbedWindow` façade now composes it with a self-contained manager/window/floating-host factory or an injected `WorkspaceManager`. Header customization, consumer MVVM adapters, content resolution, layout persistence, preview packaging, and consumer samples are implemented; schema migrations, resolver placeholders, DPI/accessibility validation, SourceLink, license metadata, package publishing, and ADR 0011 single-primary enforcement is merged into `main` through PR #5; Core G1/G5 prerequisites are implemented in PR #6 and await fresh CI/review.
 
-## ADR 0011 enforcement status (2026-12-09)
+## Screen Catalog readiness (2026-12-09)
 
-- Implemented on `feature/adr-0011-single-primary-enforcement`; Windows CI validation passed in PR #5 (Build and Test run #464; NuGet package validation run #97). Owner review and merge remain pending.
+- ADR 0012 is accepted, and `docs/development/screen-catalog-public-api-design.md` is approved for implementation.
+- This approval records the design contract only; no Screen Catalog implementation is claimed complete.
+- Implementation order: (1) enforce ADR 0011 single-primary ownership (merged through PR #5), (2) implement the Core G1/G5 prerequisites (PR #6), then (3) implement the UI-layer Screen Catalog, state lifetime tracking, restore pipeline, and host integration.
+- G1/G5 implementation and focused Core tests are included in PR #6; its previous CI passed before retargeting, so fresh CI is required on the reconciled head.
+- The documentation alignment was merged to `main` in PR #4; its accepted design and roadmap are now the baseline for this branch.
+
+## ADR 0011 enforcement status (2026-12-10)
+
+- Implemented on `feature/adr-0011-single-primary-enforcement` and merged into `main` through PR #5.
 - `FloatingWindowManager` now reserves primary ownership per `WorkspaceManager` through a UI-layer weak-key registry, so separate coordinator instances cannot register competing primary hosts.
 - `TabbedWindow` reserves ownership before creating its logical primary window; a rejected second injected host therefore cannot leave an orphan logical window.
 - Replacing the injected manager reserves the destination before shutting down the current coordinator, so an already-owned destination is rejected without tearing down the active workspace.
-- Ownership is released when the coordinator is shut down; floating hosts continue to share their primary coordinator and do not claim primary ownership.
+- Ownership is released after successful coordinator shutdown; if shutdown fails while reattaching tabs, the coordinator restores its retryable state and retains primary ownership until a later shutdown attempt succeeds. Floating hosts continue to share their primary coordinator and do not claim primary ownership.
 - Contract tests replace the former multiple-primary reproduction and cover direct duplicate registration, constructor injection, dependency-property injection, and reuse after primary shutdown.
-- These changes stay in `Tarboosh.UI`; Core remains WPF-independent.
+- These changes stay in `Tarboosh.UI`; Core remains WPF-independent. The reconciliation commit is documentation/tree integration only: the Phase 1 source and test blobs are carried over byte-for-byte from the existing PR #5 head.
 
-## Screen Catalog Core prerequisites — G1/G5 (2026-12-09)
+## Screen Catalog Core prerequisites — G1/G5 (2026-12-10)
 
-- Implemented on the stacked branch `feature/screencatalog-core-g1-g5`; Windows CI validation passed in PR #6 (Build and Test run #465; NuGet package validation run #98). Owner review is pending.
+- Implemented on `feature/screencatalog-core-g1-g5` in PR #6; owner review is pending and fresh CI is required after retargeting to the merged `main`.
 - G1 adds the factory-based `WorkspaceManager.OpenTab(windowId, tabKey, factory, policyOverride, index, activate)` overload. Duplicate decision, factory invocation, and add are synchronous; the factory is skipped for `ActivatedExisting` and `Rejected`, per-call policy overrides do not mutate the manager default, and a mismatched returned `TabKey` throws before mutation.
 - For the factory overload, a `Rejected` result identifies the existing duplicate in `Window` and `Tab`; the legacy object-based overload retains its existing result behavior.
 - G5 adds `TabManager.RecentlyClosedTabsChanged`, `WorkspaceManager.RecentlyClosedTabsChanged`, affected-tab snapshots, and reasons for history-limit eviction, clear, reopen, and tab-ID reuse invalidation.
@@ -110,11 +118,10 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Windows CI run #47254732293 passed Restore, Build, and Test for commit `2c9445a2da2bce12244225a668245d2298eb9a48`: 40 Core unit tests and 30 WPF integration tests passed; build reported 0 warnings and 0 errors. This includes initial resolver caching, host-owned disposal, error handling, loading/error template selection, cancellation on tab activation changes, and stale host-owned result disposal.
 
 ## Next implementation action
-1. Complete owner review and merge decision for PR #5; its latest Windows Build/Test and NuGet package validation runs passed.
-2. Complete owner review for PR #6 after PR #5 is merged; G1/G5 Windows Build/Test and NuGet package validation have passed.
-3. Implement the approved Screen Catalog API in `Tarboosh.UI`, preserving Core/WPF separation and accepted state/view lifetime rules.
-4. Harden resolver cancellation and stale-completion behavior with deterministic delayed-resolution tests, including dispatcher and lifetime edge cases.
-5. Continue accessibility, mixed-DPI/multi-monitor, persistence migration, and release-readiness work; do not treat the façade preview API as frozen.
+1. Complete owner review for PR #6 after fresh Windows Build/Test and NuGet package validation on the retargeted/reconciled head.
+2. Implement the approved Screen Catalog API in `Tarboosh.UI`, preserving Core/WPF separation and accepted state/view lifetime rules.
+3. Harden resolver cancellation and stale-completion behavior with deterministic delayed-resolution tests, including dispatcher and lifetime edge cases.
+4. Continue accessibility, mixed-DPI/multi-monitor, persistence migration, and release-readiness work; do not treat the façade preview API as frozen.
 
 - The consumer sample now composes a shared `WorkspaceManager` and `FloatingWindowManager`, registers its primary chromeless host, and supplies `WorkspaceWindowId` plus the shared floating manager to the public `TabbedWorkspace` control. This enables the existing pointer-tracked `TabDragSession` path in the consumer sample rather than falling back to the non-workspace legacy drag path.
 - Floating sample windows are created as chromeless hosts containing the public `TabbedWorkspace` control, using the transferred tab's retained `WorkspaceTab.State` for content. The primary consumer collection remains the source of truth for its host; the floating host deliberately does not attach a second ItemsSource bridge to the same logical tabs.
