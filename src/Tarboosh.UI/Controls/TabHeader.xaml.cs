@@ -59,6 +59,32 @@ public partial class TabHeader : UserControl
     public static readonly DependencyProperty ItemTemplateSelectorProperty =
         DependencyProperty.Register(nameof(ItemTemplateSelector), typeof(DataTemplateSelector), typeof(TabHeader));
 
+    public ScreenCatalog? ScreenCatalog
+    {
+        get => (ScreenCatalog?)GetValue(ScreenCatalogProperty);
+        set => SetValue(ScreenCatalogProperty, value);
+    }
+
+    public static readonly DependencyProperty ScreenCatalogProperty =
+        DependencyProperty.Register(nameof(ScreenCatalog), typeof(ScreenCatalog), typeof(TabHeader),
+            new PropertyMetadata(null, OnScreenCatalogChanged));
+
+    public FrameworkElement? ResolvedIcon
+    {
+        get => (FrameworkElement?)GetValue(ResolvedIconProperty);
+        private set => SetValue(ResolvedIconPropertyKey, value);
+    }
+
+    private static readonly DependencyPropertyKey ResolvedIconPropertyKey =
+        DependencyProperty.RegisterReadOnly(nameof(ResolvedIcon), typeof(FrameworkElement), typeof(TabHeader),
+            new PropertyMetadata(null));
+
+    public static readonly DependencyProperty ResolvedIconProperty = ResolvedIconPropertyKey.DependencyProperty;
+
+    private static void OnScreenCatalogChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
+        ((TabHeader)d).RefreshIcon();
+
+
     public WorkspaceTab? Tab
     {
         get => (WorkspaceTab?)GetValue(TabProperty);
@@ -69,8 +95,12 @@ public partial class TabHeader : UserControl
         DependencyProperty.Register(nameof(Tab), typeof(WorkspaceTab), typeof(TabHeader),
             new PropertyMetadata(null, OnTabChanged));
 
-    private static void OnTabChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
-        ((TabHeader)d).UpdateActiveState();
+    private static void OnTabChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var header = (TabHeader)d;
+        header.UpdateActiveState();
+        header.RefreshIcon();
+    }
 
     public TabManager? Manager
     {
@@ -162,6 +192,19 @@ public partial class TabHeader : UserControl
     private void OnActiveTabChanged(object? sender, WorkspaceTab? tab) => Dispatcher.Invoke(UpdateActiveState);
 
     private void UpdateActiveState() => IsActive = Tab is not null && ReferenceEquals(Manager?.ActiveTab, Tab);
+
+    private void RefreshIcon()
+    {
+        if (Tab is null || ScreenCatalog is null ||
+            !ScreenCatalog.TryGetByContentKey(Tab.ContentKey, out var registration) ||
+            registration.Icon is null)
+        {
+            ResolvedIcon = null;
+            return;
+        }
+
+        ResolvedIcon = registration.Icon.CreateElement(this, ScreenCatalog, registration.Key, Tab.TabKey);
+    }
 
     private void Activate_Click(object sender, RoutedEventArgs e) => ActivateRequested?.Invoke(this, new RoutedEventArgs());
 
