@@ -57,6 +57,10 @@ public sealed class ScreenRestorePipelineTests
             Assert.Equal(1, stateFactoryCalls);
             Assert.Equal(1, viewFactoryCalls);
 
+            var offDispatcherOpen = Task.Run(() => control.OpenScreenAsync("invoice", new InvoiceParameters(280)).AsTask());
+            PumpUntil(offDispatcherOpen);
+            Assert.Equal(ScreenOpenStatus.Opened, offDispatcherOpen.Result.Status);
+
             var freshRestoreCalls = 0;
             catalog.RegisterScreen<UserControl>("fresh", screen =>
             {
