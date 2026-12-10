@@ -51,6 +51,15 @@ For the current consumer-readiness assessment, priorities, and testable phase ex
 - [ ] Add tab badges/progress indicators and diagnostics hooks.
 - [ ] Add regression tests for cancellation, reentrancy, and callback failures.
 
+## Screen Catalog Phase 4 — State Ownership & Lifecycle Tracking
+- [x] Infer effective state ownership from the actual state source when registration ownership is omitted; explicit registration ownership always wins.
+- [x] Track library-owned state per workspace and retain it while its tab is open in any workspace window or held in Recently Closed history.
+- [x] Preserve the tab's recorded state/ownership across Recently Closed reopen without invoking factories again; transfers do not end state lifetime.
+- [x] Dispose library-owned state once after final release from all workspace windows and Recently Closed histories, including history eviction/clear and window removal.
+- [x] Prefer async disposal when supported; report disposal failures through non-blocking Screen Catalog diagnostics without interrupting other lifecycle work.
+- [x] Cover ownership inference/override, reopen, transfer, eviction, workspace shutdown, shared state references, and sync/async disposal failures with WPF integration tests.
+- [ ] Wire state creation/restoration and tracker ownership into OpenScreenAsync and the catalog resolver in the next integration phase.
+
 ## Phase 5 — Persistence
 - [x] Define and validate versioned JSON layout schema v1; schema migration support remains pending.
 - [x] Serialize logical windows, tabs, TabKeys, ordering, active selection, and optional window placement metadata.

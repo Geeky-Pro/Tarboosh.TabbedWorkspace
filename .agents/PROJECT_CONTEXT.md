@@ -1,6 +1,6 @@
 # Project Context — Tarboosh.TabbedWorkspace
 
-Last reviewed: 2026-12-11 (PR #5 and #6 merged; Phase 3 Screen Catalog API definitions in progress)
+Last reviewed: 2026-12-11 (PR #7 merged; Screen Catalog Phase 4 state ownership/lifetime tracking in progress)
 
 ## 1. Product identity
 - **Name:** Tarboosh.TabbedWorkspace
@@ -101,6 +101,6 @@ The detailed requirements and proposed public contract are in `docs/specificatio
 - Report unverified build/CI status honestly.
 
 ## 9. Current starting point
-Core workspace coordination, browser-style WPF controls, close guards, keyboard navigation, drag reorder, RTL foundation, floating hosts, live pointer-tracked tab drag, the embeddable `TabbedWorkspace` control, the `ItemsSource` adapter, header customization, a runnable consumer-style MVVM sample, the optional `TabbedWindow` façade, an async content resolver with explicit host ownership/per-host caching, versioned layout persistence, and preview NuGet packaging are implemented on the productization branch. Single-primary workspace ownership (ADR 0011) is implemented and merged through PR #5; Core Screen Catalog prerequisites G1/G5 are merged through PR #6; Phase 3 adds the application-level ScreenCatalog definition and typed registration API on `feature/screen-catalog-api`; typed registrations remain parameterized even when runtime parameters are null; schema migrations, resolver placeholders, mixed-DPI/multi-monitor and accessibility validation, SourceLink, license metadata, and package publishing remain open. The owner manually validated the latest live-drag interaction on 2026-12-04.
+Core workspace coordination, browser-style WPF controls, close guards, keyboard navigation, drag reorder, RTL foundation, floating hosts, live pointer-tracked tab drag, the embeddable `TabbedWorkspace` control, the `ItemsSource` adapter, header customization, a runnable consumer-style MVVM sample, the optional `TabbedWindow` façade, an async content resolver with explicit host ownership/per-host caching, versioned layout persistence, and preview NuGet packaging are implemented on the productization branch. Single-primary workspace ownership (ADR 0011) is implemented and merged through PR #5; Core Screen Catalog prerequisites G1/G5 are merged through PR #6; Phase 3 ScreenCatalog registration and typed-null identity correction are merged in PR #7; Phase 4 state ownership inference and per-workspace lifetime tracking are implemented in open PR #9 on `feature/screen-state-lifecycle` (Build and Test #499 and NuGet validation #128 passed on branch head `48a00ca`); schema migrations, resolver placeholders, mixed-DPI/multi-monitor and accessibility validation, SourceLink, license metadata, and package publishing remain open. The owner manually validated the latest live-drag interaction on 2026-12-04.
 
 Consult `.agents/CURRENT_STATE.md` for verified implementation details and remaining validation.

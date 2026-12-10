@@ -15,6 +15,23 @@ public sealed class ScreenCatalog
 
     public event EventHandler<ScreenRegistration>? ScreenRegistered;
 
+    /// <summary>Raised when catalog integration encounters a recoverable lifecycle or resolution problem.</summary>
+    public event EventHandler<ScreenCatalogDiagnostic>? Diagnostic;
+
+    internal void ReportDiagnostic(ScreenCatalogDiagnostic diagnostic)
+    {
+        ArgumentNullException.ThrowIfNull(diagnostic);
+        var handlers = Diagnostic?.GetInvocationList();
+        if (handlers is null)
+            return;
+
+        foreach (EventHandler<ScreenCatalogDiagnostic> handler in handlers)
+        {
+            try { handler(this, diagnostic); }
+            catch { /* Diagnostics must never interrupt workspace lifecycle operations. */ }
+        }
+    }
+
     public int Count => _byKey.Count;
     public IReadOnlyCollection<ScreenRegistration> Registrations =>
         new ReadOnlyCollection<ScreenRegistration>(_byKey.Values.ToArray());

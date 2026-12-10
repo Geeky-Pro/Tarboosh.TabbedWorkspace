@@ -33,6 +33,15 @@ public sealed class ScreenRegistration
     public Func<ScreenContentContext, object> ViewFactory { get; }
     public Type? ParametersType { get; init; }
 
+    internal ScreenStateOwnership ResolveStateOwnership(ScreenStateSource source) =>
+        StateOwnership ?? (source switch
+        {
+            ScreenStateSource.StateFactory => ScreenStateOwnership.Library,
+            ScreenStateSource.Parameters => ScreenStateOwnership.Consumer,
+            ScreenStateSource.RestoreState => ScreenStateOwnership.Library,
+            _ => throw new ArgumentOutOfRangeException(nameof(source))
+        });
+
     internal string GetTitle(object? parameters)
     {
         var title = TitleSelector?.Invoke(parameters) ?? Title;
