@@ -65,11 +65,7 @@ public sealed class TabManager
         ValidatePinnedInsertion(tab, insertionIndex, pinnedCount);
         var previousActive = ActiveTab;
 
-        var invalidatedHistory = _recentlyClosed
-            .Where(entry => string.Equals(entry.Tab.Id, tab.Id, StringComparison.Ordinal))
-            .Select(entry => entry.Tab)
-            .ToArray();
-        _recentlyClosed.RemoveAll(entry => string.Equals(entry.Tab.Id, tab.Id, StringComparison.Ordinal));
+        var invalidatedHistory = InvalidateRecentlyClosedTabId(tab.Id);
         _tabs.Insert(insertionIndex, tab);
         if (activate || ActiveTab is null)
         {
@@ -380,6 +376,16 @@ public sealed class TabManager
         return true;
     }
 
+    private WorkspaceTab[] InvalidateRecentlyClosedTabId(string tabId)
+    {
+        var invalidated = _recentlyClosed
+            .Where(entry => string.Equals(entry.Tab.Id, tabId, StringComparison.Ordinal))
+            .Select(entry => entry.Tab)
+            .ToArray();
+        _recentlyClosed.RemoveAll(entry => string.Equals(entry.Tab.Id, tabId, StringComparison.Ordinal));
+        return invalidated;
+    }
+
     private WorkspaceTab[] RecordRecentlyClosed(WorkspaceTab tab, int index)
     {
         if (RecentlyClosedLimit == 0)
@@ -489,7 +495,8 @@ public sealed class TabManager
         int index,
         bool activate,
         out WorkspaceTab? previousActive,
-        out WorkspaceTab? currentActive)
+        out WorkspaceTab? currentActive,
+        out WorkspaceTab[] invalidatedHistory)
     {
         ArgumentNullException.ThrowIfNull(tab);
         EnsureTabDoesNotExist(tab.Id);
@@ -497,6 +504,7 @@ public sealed class TabManager
         ValidatePinnedInsertion(tab, index, _tabs.Count(x => x.IsPinned));
 
         previousActive = ActiveTab;
+        invalidatedHistory = InvalidateRecentlyClosedTabId(tab.Id);
         _tabs.Insert(index, tab);
         if (activate || ActiveTab is null)
         {
@@ -520,12 +528,21 @@ public sealed class TabManager
     internal void PublishTransferIn(
         WorkspaceTab tab,
         WorkspaceTab? previousActive,
-        WorkspaceTab? currentActive)
+        WorkspaceTab? currentActive,
+        IReadOnlyList<WorkspaceTab> invalidatedHistory)
     {
-        TabAdded?.Invoke(this, tab);
-        if (!ReferenceEquals(previousActive, currentActive))
-            ActiveTabChanged?.Invoke(this, currentActive);
-        TabOrderChanged?.Invoke(this, EventArgs.Empty);
+        try
+        {
+            TabAdded?.Invoke(this, tab);
+            if (!ReferenceEquals(previousActive, currentActive))
+                ActiveTabChanged?.Invoke(this, currentActive);
+            TabOrderChanged?.Invoke(this, EventArgs.Empty);
+        }
+        finally
+        {
+            PublishRecentlyClosedTabsChanged(
+                invalidatedHistory, RecentlyClosedTabsChangeReason.InvalidatedByTabIdReuse);
+        }
     }
 
     internal void SetActiveTabForRestore(string? tabId)
