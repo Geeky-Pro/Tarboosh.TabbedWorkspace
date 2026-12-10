@@ -262,7 +262,7 @@ workspaceManager.RecentlyClosedTabsChanged += (_, e) =>
 };
 ```
 
-The event carries the exact affected tab instances and a reason. It is raised when entries are evicted by the history limit, when `ClearRecentlyClosed()` is called (including setting `RecentlyClosedLimit` to zero), when a closed entry is invalidated by reusing its tab ID, and when a tab is reopened. Reducing `RecentlyClosedLimit` also reports every entry trimmed. The workspace-level event includes the owning `WorkspaceWindow`; subscriptions are detached when that window is removed.
+The event carries the exact affected tab instances and a reason. It is raised when entries are evicted by the history limit, when `ClearRecentlyClosed()` is called (including setting `RecentlyClosedLimit` to zero), when a closed entry is invalidated by reusing its tab ID (including when a tab is transferred into a destination window that retains a closed entry with the same ID), and when a tab is reopened. Reducing `RecentlyClosedLimit` also reports every entry trimmed. The workspace-level event includes the owning `WorkspaceWindow`; subscriptions are detached when that window is removed.
 
 ## Active-tab removal and atomic close
 
