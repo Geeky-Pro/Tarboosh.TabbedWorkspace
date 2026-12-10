@@ -701,3 +701,13 @@ For each future implementation task, add date, changed files/features, decisions
 - [Build and Test #487](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48657355200) passed on commit `0e89cd03e8caeaec091d98ae32551939e9066537`: 74 Core tests and 69 WPF integration tests passed, with 0 warnings and 0 errors.
 - [NuGet package validation #117](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48657355305) passed on the same commit: both packages packed, metadata/dependency checks passed, the PackageReference consumer sample restored and built against a local feed, its startup smoke test passed, and artifacts uploaded.
 - Validation ran on GitHub's Windows CI; no local Windows build/test was run in this environment.
+
+
+## 2026-12-11 — Typed Screen Registration Null-Parameter Correction
+
+- Fixed singleton detection to use registration metadata (ParametersType) rather than the runtime parameter value.
+- Typed registrations remain parameterized for null/omitted parameters: a configured tab-key selector receives null, otherwise a fresh unique tab key is used, and the workspace duplicate policy remains in effect unless explicitly overridden by the registration.
+- Parameterless registrations retain their screen-key identity and default ActivateExisting behavior.
+- Added a focused WPF integration regression test for typed-null and parameterless behavior.
+- Updated the Screen Catalog guide to clarify that registration kind—not parameter nullability—defines screen identity semantics.
+- CI validation on the resulting PR head is pending.
