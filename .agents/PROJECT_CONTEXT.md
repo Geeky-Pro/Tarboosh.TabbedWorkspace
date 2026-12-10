@@ -1,6 +1,6 @@
 # Project Context — Tarboosh.TabbedWorkspace
 
-Last reviewed: 2026-12-11 (PR #7 merged; Screen Catalog Phase 4 state ownership/lifetime tracking in progress)
+Last reviewed: 2026-12-11 (PR #9 merged; Screen Catalog Phase 5 Restore Pipeline & Host Integration in progress)
 
 ## 1. Product identity
 - **Name:** Tarboosh.TabbedWorkspace
@@ -61,6 +61,7 @@ This is a focused tabbed workspace—not a general-purpose IDE docking framework
 8. Closing multiple tabs/windows must validate all close guards before committing removal.
 9. Persistence stores layout metadata only, never business document contents or live view instances.
 10. Keep host-specific view-model lifetime and content creation under explicit application/library ownership contracts.
+11. Keep ScreenCatalog definitions-only; maintain tab-ID registration bindings, restore coordination, and state lifetime per WorkspaceManager. Floating hosts must share their primary workspace's catalog.
 
 ## 6. Accepted decisions
 - Custom .NET 10 WPF engine using C#.
@@ -96,11 +97,11 @@ The detailed requirements and proposed public contract are in `docs/specificatio
 - Inspect current source before changing APIs; preserve compatibility where practical.
 - Test identity, ordering, activation, collection synchronization, event semantics, close guards, transfers, and failures.
 - Design cross-window transfers to be atomic or safely recoverable.
-- Avoid unnecessary packages and hidden global state.
+- Avoid unnecessary packages and hidden global state. The UI-only weak-key registry inside CatalogContentResolver is an intentional workspace-scoped coordination point keyed by WorkspaceManager; it stores no global catalog or document state and allows all hosts in one logical workspace to share one resolver.
 - Keep docs, tests, roadmap, and implementation status aligned.
 - Report unverified build/CI status honestly.
 
 ## 9. Current starting point
-Core workspace coordination, browser-style WPF controls, close guards, keyboard navigation, drag reorder, RTL foundation, floating hosts, live pointer-tracked tab drag, the embeddable `TabbedWorkspace` control, the `ItemsSource` adapter, header customization, a runnable consumer-style MVVM sample, the optional `TabbedWindow` façade, an async content resolver with explicit host ownership/per-host caching, versioned layout persistence, and preview NuGet packaging are implemented on the productization branch. Single-primary workspace ownership (ADR 0011) is implemented and merged through PR #5; Core Screen Catalog prerequisites G1/G5 are merged through PR #6; Phase 3 ScreenCatalog registration and typed-null identity correction are merged in PR #7; Phase 4 state ownership inference and per-workspace lifetime tracking are implemented in open PR #9 on `feature/screen-state-lifecycle` (Build and Test #499 and NuGet validation #128 passed on branch head `48a00ca`); schema migrations, resolver placeholders, mixed-DPI/multi-monitor and accessibility validation, SourceLink, license metadata, and package publishing remain open. The owner manually validated the latest live-drag interaction on 2026-12-04.
+Core workspace coordination, browser-style WPF controls, close guards, keyboard navigation, drag reorder, RTL foundation, floating hosts, live pointer-tracked tab drag, the embeddable `TabbedWorkspace` control, the `ItemsSource` adapter, header customization, a runnable consumer-style MVVM sample, the optional `TabbedWindow` façade, an async content resolver with explicit host ownership/per-host caching, versioned layout persistence, and preview NuGet packaging are implemented on the productization branch. Single-primary workspace ownership (ADR 0011) is merged through PR #5; Core Screen Catalog prerequisites G1/G5 through PR #6; ScreenCatalog registration and typed-null identity through PR #7; state ownership inference and per-workspace lifetime tracking through merged PR #9. Screen Catalog Phase 5 adds `OpenScreenAsync`, one definitions-only catalog shared by all hosts in a workspace, per-workspace tab registration bindings, single-flight restore under a workspace lifetime token, late-result disposal, post-commit resolver error handling, and default header icons on `feature/screen-restore-host-integration`; Windows CI/package validation is pending. Schema migrations, resolver placeholders, mixed-DPI/multi-monitor and accessibility validation, SourceLink, license metadata, and package publishing remain open. The owner manually validated the latest live-drag interaction on 2026-12-04.
 
-Consult `.agents/CURRENT_STATE.md` for verified implementation details and remaining validation.
+Consult `.agents/CURRENT_STATE.md` for verified implementation details and remaining validation. Do not merge PRs or publish packages without explicit owner approval.
