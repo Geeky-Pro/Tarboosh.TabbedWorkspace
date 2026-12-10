@@ -44,7 +44,7 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Added shareable `ScreenIcon` descriptors (image, resource key, or DataTemplate), `ScreenStateOwnership`, restore context, and `ScreenOpenResult` outcome vocabulary.
 - Added focused WPF integration tests for lazy registration, duplicate key/content-key rejection, ordinal identity, typed delegate mapping, default view creation, icon metadata, and unknown-key lookup.
 - Added `docs/guides/screen-catalog.md`. This is the definition/API milestone only; `OpenScreenAsync`, catalog resolver/host wiring, lifetime tracking, default-header icon rendering, and restore pipeline are not yet implemented.
-- CI for this branch is pending. No local Windows build/test was executed in this environment.
+- Windows Build and Test #487 passed on commit `0e89cd0`: 74 Core tests + 69 WPF integration tests passed, with 0 build warnings/errors. NuGet package validation #117 also passed on the same commit, including Core/WPF packing, package metadata/dependency verification, local-feed PackageReference consumer restore/build, startup smoke test, and artifact upload. Validation was performed by Windows GitHub Actions; no local Windows build/test was run here.
 
 ## Verified implementation
 - Core targets `net10.0` and remains independent of WPF visual types.

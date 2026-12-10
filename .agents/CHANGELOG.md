@@ -698,4 +698,6 @@ For each future implementation task, add date, changed files/features, decisions
 ### Validation
 - The main merge baseline passed Build and Test #473 on merge commit `a8f9be4`.
 - NuGet package validation #103 passed on the exact PR #6 head `8f709239` before merge. The package workflow is not configured for `push` on `main`.
-- Phase 3 CI is pending; no local Windows build/test was run in this environment.
+- [Build and Test #487](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48657355200) passed on commit `0e89cd03e8caeaec091d98ae32551939e9066537`: 74 Core tests and 69 WPF integration tests passed, with 0 warnings and 0 errors.
+- [NuGet package validation #117](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48657355305) passed on the same commit: both packages packed, metadata/dependency checks passed, the PackageReference consumer sample restored and built against a local feed, its startup smoke test passed, and artifacts uploaded.
+- Validation ran on GitHub's Windows CI; no local Windows build/test was run in this environment.
