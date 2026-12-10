@@ -837,7 +837,11 @@ public partial class TabbedWorkspace : UserControl
 
             SetSelectedContent(resolution.Content, ContentPresentationState.Active);
         }
-        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        catch (OperationCanceledException) when (
+            cancellation.IsCancellationRequested ||
+            _catalogIntegration?.IsShuttingDown == true ||
+            Manager is null ||
+            !Manager.Tabs.Contains(tab))
         {
             if (resolution is not null)
                 await DisposeResolutionAsync(resolution);
