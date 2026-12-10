@@ -742,4 +742,4 @@ For each future implementation task, add date, changed files/features, decisions
 
 ### Validation
 - Source, test, and documentation changes are on the independent Phase 5 branch.
-- Windows Build/Test and NuGet package validation have not yet been run on the final branch head. No PR has been merged by the assistant.
+- PR #10 is open at https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/pull/10. Build and Test #503 and NuGet package validation #131 are running on its current head. No PR has been merged by the assistant.
