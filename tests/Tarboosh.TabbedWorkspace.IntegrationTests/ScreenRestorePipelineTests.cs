@@ -71,14 +71,13 @@ public sealed class ScreenRestorePipelineTests
             Assert.Equal(ScreenOpenStatus.Opened, fresh.Status);
             Assert.Equal(0, freshRestoreCalls);
 
-            var failingCatalog = new ScreenCatalog();
-            failingCatalog.RegisterScreen<UserControl>("broken", screen =>
+            catalog.RegisterScreen<UserControl>("broken", screen =>
             {
                 screen.Title = "Broken";
                 screen.ViewFactory = _ => throw new InvalidOperationException("view creation failed");
             });
 
-            var failingControl = CreateHost(workspace, window, failingCatalog);
+            var failingControl = CreateHost(workspace, window, catalog);
             var resolutionFailure = new TaskCompletionSource<Exception>(
                 TaskCreationOptions.RunContinuationsAsynchronously);
             failingControl.ContentResolutionFailed += (_, args) => resolutionFailure.TrySetResult(args.Exception);
