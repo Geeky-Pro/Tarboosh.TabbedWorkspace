@@ -15,7 +15,12 @@ public abstract record ScreenIcon
     public static ScreenIcon FromImage(ImageSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
-        return new ImageScreenIcon(source);
+        var shareableSource = (ImageSource)source.CloneCurrentValue();
+        if (!shareableSource.CanFreeze)
+            throw new ArgumentException("The image source must be freezable so it can be shared between workspace hosts.", nameof(source));
+
+        shareableSource.Freeze();
+        return new ImageScreenIcon(shareableSource);
     }
 
     /// <summary>Resolves a resource key against the receiving host and then application resources.</summary>
