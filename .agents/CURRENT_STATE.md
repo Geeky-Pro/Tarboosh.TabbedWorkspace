@@ -1,16 +1,16 @@
 # Current Project State
 
-Last reviewed against repository changes: 2026-12-10 (PR #4 and PR #5 merged into `main`; PR #6 G1/G5 retargeted for review)
+Last reviewed against repository changes: 2026-12-11 (PR #4, #5, and #6 merged into `main`; Phase 3 Screen Catalog API definitions started on `feature/screen-catalog-api`)
 
 ## Overall status
-Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The embeddable `TabbedWorkspace` remains the canonical control, and the optional `TabbedWindow` façade now composes it with a self-contained manager/window/floating-host factory or an injected `WorkspaceManager`. Header customization, consumer MVVM adapters, content resolution, layout persistence, preview packaging, and consumer samples are implemented; schema migrations, resolver placeholders, DPI/accessibility validation, SourceLink, license metadata, package publishing, and ADR 0011 single-primary enforcement is merged into `main` through PR #5; Core G1/G5 prerequisites are implemented in PR #6 and await fresh CI/review.
+Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The embeddable `TabbedWorkspace` remains the canonical control, and the optional `TabbedWindow` façade now composes it with a self-contained manager/window/floating-host factory or an injected `WorkspaceManager`. Header customization, consumer MVVM adapters, content resolution, layout persistence, preview packaging, and consumer samples are implemented; schema migrations, resolver placeholders, DPI/accessibility validation, SourceLink, license metadata, package publishing, and ADR 0011 single-primary enforcement is merged into `main` through PR #5; Core G1/G5 prerequisites are merged through PR #6; the Phase 3 Screen Catalog registration model is in progress on `feature/screen-catalog-api`.
 
 ## Screen Catalog readiness (2026-12-09)
 
 - ADR 0012 is accepted, and `docs/development/screen-catalog-public-api-design.md` is approved for implementation.
-- This approval records the design contract only; no Screen Catalog implementation is claimed complete.
+- The accepted design is the implementation contract; Phase 3 is now implementing the public registration/identity API in `Tarboosh.UI`.
 - Implementation order: (1) enforce ADR 0011 single-primary ownership (merged through PR #5), (2) implement the Core G1/G5 prerequisites (PR #6), then (3) implement the UI-layer Screen Catalog, state lifetime tracking, restore pipeline, and host integration.
-- G1/G5 implementation and focused Core tests are included in PR #6; its previous CI passed before retargeting, so fresh CI is required on the reconciled head.
+- G1/G5 implementation and focused Core tests were merged through PR #6. Build and Test #473 passed on merge commit `a8f9be4`; NuGet validation #103 passed on PR #6 head `8f709239` before merge.
 - The documentation alignment was merged to `main` in PR #4; its accepted design and roadmap are now the baseline for this branch.
 
 ## ADR 0011 enforcement status (2026-12-10)
@@ -33,6 +33,18 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Close-all history evictions are collected during commit and published after the tab collection is committed. Reopen/ID-reuse notifications carry the exact tab instances.
 - Transfer-in also invalidates a destination recently-closed entry with the incoming tab ID and publishes `InvalidatedByTabIdReuse` after the destination collection mutation.
 - Core remains `net10.0` and WPF-independent. The Screen Catalog UI layer and state lifetime tracker are not implemented in this milestone.
+
+
+## Screen Catalog API — Phase 3 (2026-12-11)
+
+- Started on independent branch `feature/screen-catalog-api`, based directly on merged `main` at `a8f9be4187fd753001bc72dd12c60ae04e8e4d93`.
+- Added application-level `ScreenCatalog` with ordinal/case-sensitive screen-key lookup, unique ContentKey enforcement, registration snapshots, and registration notification.
+- Added `ScreenKey` and `ContentKey` value types; ContentKey defaults to the ScreenKey when omitted.
+- Added typed and untyped registration builders, including typed parameter selectors/factories and a per-host view factory context.
+- Added shareable `ScreenIcon` descriptors (image, resource key, or DataTemplate), `ScreenStateOwnership`, restore context, and `ScreenOpenResult` outcome vocabulary.
+- Added focused WPF integration tests for lazy registration, duplicate key/content-key rejection, ordinal identity, typed delegate mapping, default view creation, icon metadata, and unknown-key lookup.
+- Added `docs/guides/screen-catalog.md`. This is the definition/API milestone only; `OpenScreenAsync`, catalog resolver/host wiring, lifetime tracking, default-header icon rendering, and restore pipeline are not yet implemented.
+- CI for this branch is pending. No local Windows build/test was executed in this environment.
 
 ## Verified implementation
 - Core targets `net10.0` and remains independent of WPF visual types.
@@ -119,10 +131,10 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Windows CI run #47254732293 passed Restore, Build, and Test for commit `2c9445a2da2bce12244225a668245d2298eb9a48`: 40 Core unit tests and 30 WPF integration tests passed; build reported 0 warnings and 0 errors. This includes initial resolver caching, host-owned disposal, error handling, loading/error template selection, cancellation on tab activation changes, and stale host-owned result disposal.
 
 ## Next implementation action
-1. Complete owner review for PR #6 after fresh Windows Build/Test and NuGet package validation on the retargeted/reconciled head.
-2. Implement the approved Screen Catalog API in `Tarboosh.UI`, preserving Core/WPF separation and accepted state/view lifetime rules.
-3. Harden resolver cancellation and stale-completion behavior with deterministic delayed-resolution tests, including dispatcher and lifetime edge cases.
-4. Continue accessibility, mixed-DPI/multi-monitor, persistence migration, and release-readiness work; do not treat the façade preview API as frozen.
+1. Complete Phase 3 Screen Catalog API implementation/review and verify Windows Build and Test plus NuGet package validation on its PR head.
+2. Implement Phase 4 state ownership/lifetime tracking using the G5 recently-closed notifications.
+3. Implement Phase 5 restore pipeline and host integration, including `OpenScreenAsync`, catalog content resolution, and floating-host catalog sharing.
+4. Harden resolver cancellation and stale-completion behavior with deterministic delayed-resolution tests, then continue accessibility, mixed-DPI/multi-monitor, persistence migration, and release-readiness work.
 
 - The consumer sample now composes a shared `WorkspaceManager` and `FloatingWindowManager`, registers its primary chromeless host, and supplies `WorkspaceWindowId` plus the shared floating manager to the public `TabbedWorkspace` control. This enables the existing pointer-tracked `TabDragSession` path in the consumer sample rather than falling back to the non-workspace legacy drag path.
 - Floating sample windows are created as chromeless hosts containing the public `TabbedWorkspace` control, using the transferred tab's retained `WorkspaceTab.State` for content. The primary consumer collection remains the source of truth for its host; the floating host deliberately does not attach a second ItemsSource bridge to the same logical tabs.
