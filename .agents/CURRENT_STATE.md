@@ -1,9 +1,9 @@
 # Current Project State
 
-Last reviewed against repository changes: 2026-12-11 (PR #4, #5, and #6 merged into `main`; Phase 3 Screen Catalog API definitions and typed-null identity regression fix on `feature/screen-catalog-api`)
+Last reviewed against repository changes: 2026-12-11 (PR #7 merged to `main`; Screen Catalog Phase 4 state ownership/lifetime tracking in progress on `feature/screen-state-lifecycle`)
 
 ## Overall status
-Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The embeddable `TabbedWorkspace` remains the canonical control, and the optional `TabbedWindow` façade now composes it with a self-contained manager/window/floating-host factory or an injected `WorkspaceManager`. Header customization, consumer MVVM adapters, content resolution, layout persistence, preview packaging, and consumer samples are implemented; schema migrations, resolver placeholders, DPI/accessibility validation, SourceLink, license metadata, package publishing, and ADR 0011 single-primary enforcement is merged into `main` through PR #5; Core G1/G5 prerequisites are merged through PR #6; the Phase 3 Screen Catalog registration model is in progress on `feature/screen-catalog-api`.
+Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The embeddable `TabbedWorkspace` remains the canonical control, and the optional `TabbedWindow` façade now composes it with a self-contained manager/window/floating-host factory or an injected `WorkspaceManager`. Header customization, consumer MVVM adapters, content resolution, layout persistence, preview packaging, and consumer samples are implemented; schema migrations, resolver placeholders, DPI/accessibility validation, SourceLink, license metadata, package publishing, and ADR 0011 single-primary enforcement is merged into `main` through PR #5; Core G1/G5 prerequisites are merged through PR #6; the Screen Catalog registration model is merged in PR #7; Phase 4 state ownership/lifetime tracking is in progress on `feature/screen-state-lifecycle`.
 
 ## Screen Catalog readiness (2026-12-09)
 
@@ -166,3 +166,14 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Added a WPF integration regression test covering nullable typed registrations, null selector input, fresh identity without a selector, workspace policy inheritance, and unchanged parameterless singleton behavior.
 - [Build and Test #494](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48658738744) passed on head `ec45327ad9c59f8793165444033594e25a17b9dc`: 74 Core tests + 70 WPF integration tests passed; build completed with 0 warnings and 0 errors.
 - [NuGet package validation #124](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48658738785) passed on the same head: solution build/tests, Core/WPF package packing, metadata/dependency verification, local-feed PackageReference consumer restore/build, startup smoke test, and artifact upload all succeeded.
+
+## Screen Catalog — Phase 4 State Ownership & Lifecycle Tracking (2026-12-11)
+
+- Started on independent branch feature/screen-state-lifecycle, based directly on merged main at 3ae19912243fe6f61fdc2d7c935c78ce59100737 (PR #7 merge).
+- Added source-based ownership inference: StateFactory and RestoreState produce Library-owned state; state adopted directly from caller parameters is Consumer-owned; an explicit ScreenRegistration.StateOwnership always overrides inference.
+- Added an internal per-workspace ScreenStateLifetimeTracker that consumes workspace tab-close, Recently Closed history-change, and window-removal notifications. It reconciles by exact tab reference against every open window and Recently Closed history.
+- Reopen retains the existing tab/state/ownership record; transfer does not dispose because the destination already owns the same logical tab by the time the source close notification is published.
+- Library-owned disposable state is released once after its final tracked tab reference leaves all workspace windows and Recently Closed histories. Shared state instances are reference-counted; consumer ownership prevents library disposal.
+- IAsyncDisposable is preferred over IDisposable. Disposal failures are converted to ScreenCatalog.Diagnostic events (StateDisposalFailed); diagnostic handlers are isolated so failures do not block other lifecycle operations.
+- Added WPF integration coverage for ownership inference/overrides, close/reopen, cross-window transfer, history eviction, window removal/workspace shutdown, shared state references, and sync/async disposal failures.
+- Implementation and CI validation are in progress; do not mark Phase 4 complete until fresh Windows CI passes on the final PR head.
