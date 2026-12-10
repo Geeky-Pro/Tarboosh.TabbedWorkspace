@@ -1,7 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Windows.Controls;
-using System.Windows.Threading;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
 using Tarboosh.UI;
@@ -177,7 +177,7 @@ public sealed class ScreenCatalogTests
     }
 
     [Fact]
-    public void ScreenIcon_RejectsLiveVisualObjectsAtCompileTimeAndSupportsImageAndTemplateFactories()
+    public void ScreenIcon_FactoriesCreateShareableIconDefinitions()
     {
         Assert.NotNull(ScreenIcon.FromImage(new System.Windows.Media.DrawingImage()));
         Assert.NotNull(ScreenIcon.FromTemplate(new DataTemplate()));
