@@ -201,6 +201,12 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
         ScreenRegistration registration,
         ScreenStateSource source)
     {
+        if (!IsRetainedByWorkspace(tab))
+        {
+            _ = DisposeUntrackedStateAsync(registration, tab.TabKey, tab.State, source);
+            return;
+        }
+
         try
         {
             _stateTracker.Track(tab, registration, source);
