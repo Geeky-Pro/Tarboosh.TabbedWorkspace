@@ -637,21 +637,34 @@ For each future implementation task, add date, changed files/features, decisions
 - Extended the Windows pack workflow to create a local feed from the freshly packed `.nupkg` files, restore the sample using only that feed, and build the sample against the actual NuGet package contents.
 - Latest NuGet package validation run #41 passed the local-feed restore and package-reference consumer build for commit `3d437acdc484f96d330b0f5a732af4ca5c67269a`: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47271364777.
 
+## 2026-12-09 — Screen Catalog API Design Approved
+
+### Documentation
+- Marked the Screen Catalog public API design as approved for implementation following the accepted ADR 0012 review.
+- Updated the current-state roadmap to sequence ADR 0011 ownership enforcement before the G1/G5 Core lifecycle work and the UI-layer Screen Catalog implementation.
+- Recorded that G1/G5 must be re-audited against current source and tests before implementation; design documentation is not implementation evidence.
+- Submitted these documentation-only alignment changes for owner review in PR #4; no merge or runtime implementation is included in this milestone.
+
+### Validation
+- Documentation and branch comparison were inspected through GitHub. No build or test run is claimed for this documentation-only change.
+
 ## 2026-12-09 — ADR 0011 Single-Primary Enforcement
 
 ### Implemented
 - Added UI-layer primary ownership reservation keyed by `WorkspaceManager`, preventing separate `FloatingWindowManager` instances from registering competing primary hosts.
 - Made `TabbedWindow` reserve ownership before creating its logical primary window, avoiding orphan logical windows when an injected manager is already owned.
 - Made manager replacement reserve the destination workspace before shutting down the current coordinator.
-- Replaced the multiple-primary lifecycle reproduction with contract tests for direct registration, constructor injection, dependency-property injection, and ownership release/reuse after shutdown.
+- Made failed shutdown retryable: when a tab-transfer observer throws during reattachment, the coordinator resets its shutdown-in-progress flag and retains primary ownership until a retry completes.
+- Replaced the multiple-primary lifecycle reproduction with contract tests for direct registration, constructor injection, dependency-property injection, shutdown failure/retry, and ownership release/reuse after successful shutdown.
+- Kept all enforcement in `Tarboosh.UI`; Core remains independent of WPF.
 
 ### Validation
-- Source and test changes are committed on `feature/adr-0011-single-primary-enforcement`.
-- Validation passed: Windows Build/Test run #461 (64 Core + 57 WPF tests, 0 build warnings/errors) and NuGet package validation run #94 (packaging, local-feed consumer build, startup smoke test, artifact upload).
-- Windows Build and Test run #461 passed for PR #5: 64 Core tests and 57 WPF integration tests; build reported 0 warnings and 0 errors. https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48428805295.
-- NuGet package validation run #94 passed: solution build/tests, Core and WPF package creation, package metadata checks, local-feed PackageReference consumer restore/build, consumer startup smoke test, and artifact upload. https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48428805267.
+- Earlier validation passed: Windows Build/Test run #461 (64 Core + 57 WPF tests, 0 build warnings/errors) and NuGet package validation run #94 (solution build/tests, Core/WPF packing, package metadata, local-feed consumer restore/build, startup smoke test, artifact upload).
+- The latest pre-reconciliation PR #5 head was validated by [Build and Test #464](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48429910364): 64 Core tests + 58 WPF integration tests passed, 0 warnings/errors.
+- [NuGet package validation #97](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48429910292) passed solution build/tests, Core/WPF pack, package metadata checks, local-feed PackageReference consumer restore/build, consumer startup smoke test, and artifact upload.
+- These runs validate the prior PR #5 head, not the documentation-reconciliation commit. Fresh CI is required on the updated head before merge.
 
-## 2026-12-09 — Screen Catalog Core Prerequisites (G1/G5)
+## 2026-12-10 — Screen Catalog Core Prerequisites (G1/G5)
 
 ### Implemented
 - Added factory-based `WorkspaceManager.OpenTab` with per-call duplicate-policy override, duplicate checks before factory invocation, exact `TabKey` validation, and no workspace mutation when the factory throws or returns a mismatched key.
@@ -662,6 +675,7 @@ For each future implementation task, add date, changed files/features, decisions
 - Added focused Core tests for factory call counts, per-call policy behavior, factory failures, history eviction/clear/reopen/ID reuse, close-all event ordering, and workspace event forwarding/unsubscription.
 
 ### Validation
-- Implementation is on `feature/screencatalog-core-g1-g5`, stacked on the ADR 0011 branch. Windows Build and Test run #465 passed (73 Core tests + 58 WPF integration tests; 0 build warnings/errors), and NuGet package validation run #98 passed including local-feed consumer restore/build and startup smoke test.
-- ADR 0011 prerequisite PR #5 passed latest Windows validation: 64 Core tests + 58 WPF integration tests; Build and Test #464 and NuGet package validation #97 both succeeded.
+- Implementation is on `feature/screencatalog-core-g1-g5`, now targeting `main` after PR #5 merged.
+- The previous PR #6 head passed Windows Build and Test #468 (73 Core tests + 58 WPF integration tests; 0 build warnings/errors) and NuGet package validation #101, including local-feed consumer restore/build and startup smoke test.
+- Those runs predate retargeting and documentation reconciliation; fresh CI is required on the reconciled PR head.
 
