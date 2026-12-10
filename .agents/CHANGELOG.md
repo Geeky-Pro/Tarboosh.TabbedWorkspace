@@ -663,3 +663,20 @@ For each future implementation task, add date, changed files/features, decisions
 - The latest pre-reconciliation PR #5 head was validated by [Build and Test #464](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48429910364): 64 Core tests + 58 WPF integration tests passed, 0 warnings/errors.
 - [NuGet package validation #97](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48429910292) passed solution build/tests, Core/WPF pack, package metadata checks, local-feed PackageReference consumer restore/build, consumer startup smoke test, and artifact upload.
 - These runs validate the prior PR #5 head, not the documentation-reconciliation commit. Fresh CI is required on the updated head before merge.
+
+## 2026-12-10 — Screen Catalog Core Prerequisites (G1/G5)
+
+### Implemented
+- Added factory-based `WorkspaceManager.OpenTab` with per-call duplicate-policy override, duplicate checks before factory invocation, exact `TabKey` validation, and no workspace mutation when the factory throws or returns a mismatched key.
+- Added recently-closed lifecycle notifications to `TabManager` and `WorkspaceManager`, including immutable affected-tab snapshots and explicit reasons for eviction, clear, reopen, and tab-ID reuse invalidation.
+- Added `ClearRecentlyClosed()`; limit reductions and disabling history report every released history entry.
+- Deferred close-all eviction notifications until after the tab collection commit; guaranteed reopen and ID-reuse notifications after their committed mutations.
+- Invalidated matching recently-closed entries when a tab is transferred into a destination window with the same tab ID, and published the notification after destination insertion.
+- Documented the factory open and recently-closed lifecycle contracts in the embedding guide.
+- Added focused Core tests for factory call counts, per-call policy behavior, factory failures, history eviction/clear/reopen/ID reuse, close-all event ordering, and workspace event forwarding/unsubscription.
+
+### Validation
+- Implementation is on `feature/screencatalog-core-g1-g5`, now targeting `main` after PR #5 merged.
+- The previous PR #6 head passed Windows Build and Test #468 (73 Core tests + 58 WPF integration tests; 0 build warnings/errors) and NuGet package validation #101, including local-feed consumer restore/build and startup smoke test.
+- Those runs predate retargeting and documentation reconciliation; fresh CI is required on the reconciled PR head.
+

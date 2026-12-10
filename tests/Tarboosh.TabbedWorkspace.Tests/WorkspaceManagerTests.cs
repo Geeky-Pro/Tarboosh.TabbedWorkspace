@@ -224,6 +224,87 @@ public sealed class WorkspaceManagerTests
     }
 
     [Fact]
+    public void OpenTab_FactoryIsSkippedForExistingDuplicatesAndHonorsPerCallPolicy()
+    {
+        var workspace = new WorkspaceManager { DuplicatePolicy = DuplicateTabPolicy.RejectDuplicate };
+        var main = workspace.CreateWindow("main");
+        var secondary = workspace.CreateWindow("secondary", activate: false);
+        var existing = new WorkspaceTab("existing", "Existing", "screen.document", tabKey: "document:42");
+        workspace.OpenTab(main.Id, existing);
+
+        var factoryCalls = 0;
+        WorkspaceTab CreateRequestedTab()
+        {
+            factoryCalls++;
+            return new WorkspaceTab($"requested-{factoryCalls}", "Requested", "screen.document", tabKey: "document:42");
+        }
+
+        var defaultRejected = workspace.OpenTab(
+            secondary.Id, "document:42", CreateRequestedTab);
+
+        Assert.Equal(WorkspaceTabOpenStatus.Rejected, defaultRejected.Status);
+        Assert.Same(existing, defaultRejected.Tab);
+        Assert.Equal(0, factoryCalls);
+
+        var activated = workspace.OpenTab(
+            secondary.Id, "document:42", CreateRequestedTab,
+            policyOverride: DuplicateTabPolicy.ActivateExisting);
+
+        Assert.Equal(WorkspaceTabOpenStatus.ActivatedExisting, activated.Status);
+        Assert.Same(existing, activated.Tab);
+        Assert.Same(main, activated.Window);
+        Assert.Same(main, workspace.ActiveWindow);
+        Assert.Equal(0, factoryCalls);
+
+        var rejected = workspace.OpenTab(
+            secondary.Id, "document:42", CreateRequestedTab,
+            policyOverride: DuplicateTabPolicy.RejectDuplicate);
+
+        Assert.Equal(WorkspaceTabOpenStatus.Rejected, rejected.Status);
+        Assert.Same(existing, rejected.Tab);
+        Assert.Same(main, rejected.Window);
+        Assert.Equal(0, factoryCalls);
+
+        var added = workspace.OpenTab(
+            secondary.Id, "document:42", CreateRequestedTab,
+            policyOverride: DuplicateTabPolicy.AllowMultiple);
+
+        Assert.Equal(WorkspaceTabOpenStatus.Added, added.Status);
+        Assert.Equal(1, factoryCalls);
+        Assert.Same(added.Tab, Assert.Single(secondary.TabManager.Tabs));
+        Assert.Equal(DuplicateTabPolicy.RejectDuplicate, workspace.DuplicatePolicy);
+    }
+
+    [Fact]
+    public void OpenTab_FactoryExceptionOrTabKeyMismatchLeavesWorkspaceUnchanged()
+    {
+        var workspace = new WorkspaceManager();
+        var window = workspace.CreateWindow("main");
+        var factoryCalls = 0;
+
+        Assert.Throws<InvalidOperationException>(() =>
+            workspace.OpenTab(window.Id, "screen:exception", () =>
+            {
+                factoryCalls++;
+                throw new InvalidOperationException("Factory failure.");
+            }));
+
+        Assert.Equal(1, factoryCalls);
+        Assert.Empty(window.TabManager.Tabs);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            workspace.OpenTab(window.Id, "screen:expected", () =>
+            {
+                factoryCalls++;
+                return new WorkspaceTab("wrong-key", "Wrong", "screen.actual", tabKey: "screen:actual");
+            }));
+
+        Assert.Equal(2, factoryCalls);
+        Assert.Empty(window.TabManager.Tabs);
+        Assert.Equal(DuplicateTabPolicy.AllowMultiple, workspace.DuplicatePolicy);
+    }
+
+    [Fact]
     public void TransferTab_RejectsDestinationTabKeyDuplicateWhenPolicyRequiresUniqueness()
     {
         var workspace = new WorkspaceManager { DuplicatePolicy = DuplicateTabPolicy.RejectDuplicate };
@@ -350,6 +431,64 @@ public sealed class WorkspaceManagerTests
         Assert.Same(window, closed[0].Window);
         Assert.Equal(2, orderChanges.Count);
         Assert.All(orderChanges, args => Assert.Same(window, args.Window));
+    }
+
+    [Fact]
+    public void RecentlyClosedTabsChanged_IsForwardedWithWindowAndUnsubscribedWhenRemoved()
+    {
+        var workspace = new WorkspaceManager();
+        var window = workspace.CreateWindow("main");
+        window.TabManager.RecentlyClosedLimit = 1;
+        var first = CreateTab("first-history");
+        var second = CreateTab("second-history");
+        window.TabManager.Add(first);
+        window.TabManager.Add(second, activate: false);
+
+        var changes = new List<WorkspaceRecentlyClosedTabsChangedEventArgs>();
+        workspace.RecentlyClosedTabsChanged += (_, args) => changes.Add(args);
+
+        Assert.True(window.TabManager.Remove(first.Id));
+        Assert.True(window.TabManager.Remove(second.Id));
+
+        var change = Assert.Single(changes);
+        Assert.Same(window, change.Window);
+        Assert.Equal(RecentlyClosedTabsChangeReason.EvictedByLimit, change.Reason);
+        Assert.Same(first, Assert.Single(change.AffectedTabs));
+
+        Assert.True(workspace.RemoveWindow(window.Id));
+        Assert.True(window.TabManager.ClearRecentlyClosed());
+        Assert.Single(changes);
+    }
+
+    [Fact]
+    public void TransferTab_InvalidatesDestinationRecentlyClosedEntryWhenIncomingTabReusesItsId()
+    {
+        var workspace = new WorkspaceManager();
+        var source = workspace.CreateWindow("source");
+        var destination = workspace.CreateWindow("destination", activate: false);
+        var closedTab = CreateTab("reused-transfer-id");
+        destination.TabManager.Add(closedTab);
+        Assert.True(destination.TabManager.Remove(closedTab.Id));
+
+        var incomingTab = CreateTab("reused-transfer-id");
+        source.TabManager.Add(incomingTab);
+
+        WorkspaceRecentlyClosedTabsChangedEventArgs? change = null;
+        workspace.RecentlyClosedTabsChanged += (_, args) =>
+        {
+            change = args;
+            Assert.Contains(incomingTab, destination.TabManager.Tabs);
+            Assert.Empty(destination.TabManager.RecentlyClosedTabs);
+        };
+
+        Assert.True(workspace.TransferTab(source.Id, destination.Id, incomingTab.Id));
+
+        Assert.NotNull(change);
+        Assert.Same(destination, change.Window);
+        Assert.Equal(RecentlyClosedTabsChangeReason.InvalidatedByTabIdReuse, change.Reason);
+        Assert.Same(closedTab, Assert.Single(change.AffectedTabs));
+        Assert.Same(incomingTab, Assert.Single(destination.TabManager.Tabs));
+        Assert.Empty(destination.TabManager.RecentlyClosedTabs);
     }
 
     [Fact]

@@ -25,6 +25,7 @@ public sealed class WorkspaceManager
     public event EventHandler<WorkspaceTabEventArgs>? TabClosed;
     public event EventHandler<WorkspaceTabActivationChangedEventArgs>? TabActivated;
     public event EventHandler<WorkspaceTabOrderChangedEventArgs>? TabOrderChanged;
+    public event EventHandler<WorkspaceRecentlyClosedTabsChangedEventArgs>? RecentlyClosedTabsChanged;
 
     /// <summary>Creates and registers a logical window. IDs are unique within this workspace.</summary>
     public WorkspaceWindow CreateWindow(string? id = null, bool activate = true)
@@ -83,6 +84,71 @@ public sealed class WorkspaceManager
 
             return new WorkspaceTabOpenResult(WorkspaceTabOpenStatus.Rejected, target, tab);
         }
+
+        target.TabManager.Add(tab, index, activate);
+        return new WorkspaceTabOpenResult(WorkspaceTabOpenStatus.Added, target, tab);
+    }
+
+    /// <summary>
+    /// Atomically applies the duplicate policy for a logical tab key and creates a tab only when the request will be added.
+    /// The factory must be synchronous, fast, and must not re-enter this workspace manager.
+    /// </summary>
+    /// <remarks>
+    /// For <see cref="WorkspaceTabOpenStatus.ActivatedExisting"/> and
+    /// <see cref="WorkspaceTabOpenStatus.Rejected"/>, the factory is never invoked and the result
+    /// identifies the existing tab that matched the requested key.
+    /// </remarks>
+    public WorkspaceTabOpenResult OpenTab(
+        string windowId,
+        string tabKey,
+        Func<WorkspaceTab> tabFactory,
+        DuplicateTabPolicy? policyOverride = null,
+        int? index = null,
+        bool activate = true)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(windowId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(tabKey);
+        ArgumentNullException.ThrowIfNull(tabFactory);
+
+        var target = FindWindow(windowId)
+            ?? throw new ArgumentException($"Workspace window '{windowId}' is not registered.", nameof(windowId));
+        var policy = policyOverride ?? DuplicatePolicy;
+        if (policy is not (DuplicateTabPolicy.AllowMultiple or
+            DuplicateTabPolicy.ActivateExisting or DuplicateTabPolicy.RejectDuplicate))
+            throw new ArgumentOutOfRangeException(nameof(policyOverride));
+
+        var duplicate = FindByTabKey(tabKey);
+        if (duplicate is not null && policy != DuplicateTabPolicy.AllowMultiple)
+        {
+            if (policy == DuplicateTabPolicy.ActivateExisting)
+            {
+                duplicate.Value.Window.TabManager.Activate(duplicate.Value.Tab.Id);
+                SetActiveWindow(duplicate.Value.Window);
+                return new WorkspaceTabOpenResult(
+                    WorkspaceTabOpenStatus.ActivatedExisting,
+                    duplicate.Value.Window,
+                    duplicate.Value.Tab);
+            }
+
+            return new WorkspaceTabOpenResult(
+                WorkspaceTabOpenStatus.Rejected,
+                duplicate.Value.Window,
+                duplicate.Value.Tab);
+        }
+
+        var tab = tabFactory()
+            ?? throw new InvalidOperationException("The tab factory returned null.");
+        if (!string.Equals(tab.TabKey, tabKey, StringComparison.Ordinal))
+            throw new InvalidOperationException(
+                $"The tab factory returned TabKey '{tab.TabKey}', but '{tabKey}' was requested.");
+
+        if (_windows.Any(window => window.TabManager.Tabs.Any(existing =>
+                ReferenceEquals(existing, tab))))
+            throw new InvalidOperationException("The same tab instance cannot belong to multiple workspace windows.");
+
+        if (_windows.Any(window => window.TabManager.Tabs.Any(existing =>
+                string.Equals(existing.Id, tab.Id, StringComparison.Ordinal))))
+            throw new InvalidOperationException($"A tab instance with id '{tab.Id}' already exists in this workspace.");
 
         target.TabManager.Add(tab, index, activate);
         return new WorkspaceTabOpenResult(WorkspaceTabOpenStatus.Added, target, tab);
@@ -296,10 +362,12 @@ public sealed class WorkspaceManager
 
         destinationTabs.AttachTransferred(
             removed, insertionIndex, activate,
-            out var destinationPreviousActive, out var destinationCurrentActive);
+            out var destinationPreviousActive, out var destinationCurrentActive,
+            out var destinationInvalidatedHistory);
 
         sourceTabs.PublishTransferOut(removed, sourcePreviousActive, sourceCurrentActive);
-        destinationTabs.PublishTransferIn(removed, destinationPreviousActive, destinationCurrentActive);
+        destinationTabs.PublishTransferIn(
+            removed, destinationPreviousActive, destinationCurrentActive, destinationInvalidatedHistory);
         TabTransferred?.Invoke(this,
             new TabTransferredEventArgs(source, destination, removed, sourceIndex, insertionIndex));
 
@@ -326,7 +394,8 @@ public sealed class WorkspaceManager
         EventHandler<WorkspaceTab> TabAdded,
         EventHandler<WorkspaceTab> TabRemoved,
         EventHandler<WorkspaceTab?> ActiveTabChanged,
-        EventHandler TabOrderChanged);
+        EventHandler TabOrderChanged,
+        EventHandler<RecentlyClosedTabsChangedEventArgs> RecentlyClosedTabsChanged);
 
     private void SubscribeWindow(WorkspaceWindow window)
     {
@@ -338,13 +407,17 @@ public sealed class WorkspaceManager
             TabActivated?.Invoke(this, new WorkspaceTabActivationChangedEventArgs(window, tab));
         EventHandler orderChanged = (_, _) =>
             TabOrderChanged?.Invoke(this, new WorkspaceTabOrderChangedEventArgs(window));
+        EventHandler<RecentlyClosedTabsChangedEventArgs> recentlyClosedTabsChanged = (_, change) =>
+            RecentlyClosedTabsChanged?.Invoke(
+                this, new WorkspaceRecentlyClosedTabsChangedEventArgs(window, change));
 
         window.TabManager.TabAdded += added;
         window.TabManager.TabRemoved += removed;
         window.TabManager.ActiveTabChanged += activated;
         window.TabManager.TabOrderChanged += orderChanged;
+        window.TabManager.RecentlyClosedTabsChanged += recentlyClosedTabsChanged;
         _windowSubscriptions.Add(window,
-            new WindowSubscriptions(added, removed, activated, orderChanged));
+            new WindowSubscriptions(added, removed, activated, orderChanged, recentlyClosedTabsChanged));
     }
 
     private void UnsubscribeWindow(WorkspaceWindow window)
@@ -356,6 +429,7 @@ public sealed class WorkspaceManager
         window.TabManager.TabRemoved -= subscriptions.TabRemoved;
         window.TabManager.ActiveTabChanged -= subscriptions.ActiveTabChanged;
         window.TabManager.TabOrderChanged -= subscriptions.TabOrderChanged;
+        window.TabManager.RecentlyClosedTabsChanged -= subscriptions.RecentlyClosedTabsChanged;
     }
 
     private (WorkspaceWindow Window, WorkspaceTab Tab)? FindByTabKey(string tabKey)

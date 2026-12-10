@@ -184,6 +184,28 @@ switch (result.Status)
 
 The policies are `AllowMultiple` (default), `ActivateExisting`, and `RejectDuplicate`. Direct `TabManager.Add` is intentionally a local Core operation and does not search other windows for duplicate keys. Transfers into a destination with a duplicate key are rejected under restrictive policies; `ActivateExisting` activates the destination match instead.
 
+For screens that create state only when a new tab is actually needed, use the factory overload. The duplicate decision, factory call, and add run synchronously as one non-interleaved workspace operation:
+
+```csharp
+var result = workspace.OpenTab(
+    mainWindow.Id,
+    tabKey: "invoice:42",
+    tabFactory: () => new WorkspaceTab(
+        id: Guid.NewGuid().ToString("N"),
+        title: "Invoice 42",
+        contentKey: "invoices.details",
+        state: CreateInvoiceDocument(42),
+        tabKey: "invoice:42"),
+    policyOverride: DuplicateTabPolicy.ActivateExisting);
+
+if (result.Status == WorkspaceTabOpenStatus.Rejected)
+{
+    // result.Window and result.Tab identify the existing duplicate.
+}
+```
+
+The factory is never called for `ActivatedExisting` or `Rejected`, and is called at most once for an add. A thrown factory or a returned tab whose `TabKey` does not match the requested key leaves the workspace unchanged. The optional per-call policy overrides `WorkspaceManager.DuplicatePolicy` without changing the manager-wide default. Factories must be synchronous, fast, and must not re-enter the same `WorkspaceManager`.
+
 ## MVVM commands
 
 The public control accepts optional `ICommand` properties:
@@ -217,6 +239,30 @@ workspaceManager.TabTransferred += (_, e) =>
 ```
 
 The manager also exposes `WindowAdded`, `WindowRemoved`, and `ActiveWindowChanged`. Per-window event forwarding is detached when a logical window is removed, including after a workspace-wide close.
+
+Recently closed history exposes explicit release notifications. Subscribe to the tab manager for one logical window or to the workspace manager for all windows:
+
+```csharp
+workspaceManager.RecentlyClosedTabsChanged += (_, e) =>
+{
+    foreach (var tab in e.AffectedTabs)
+    {
+        switch (e.Reason)
+        {
+            case RecentlyClosedTabsChangeReason.EvictedByLimit:
+            case RecentlyClosedTabsChangeReason.Cleared:
+            case RecentlyClosedTabsChangeReason.InvalidatedByTabIdReuse:
+                ReleaseRetainedStateIfNoLongerOpenOrRetained(tab);
+                break;
+            case RecentlyClosedTabsChangeReason.Reopened:
+                // The same tab instance is open again; preserve its state.
+                break;
+        }
+    }
+};
+```
+
+The event carries the exact affected tab instances and a reason. It is raised when entries are evicted by the history limit, when `ClearRecentlyClosed()` is called (including setting `RecentlyClosedLimit` to zero), when a closed entry is invalidated by reusing its tab ID (including when a tab is transferred into a destination window that retains a closed entry with the same ID), and when a tab is reopened. Reducing `RecentlyClosedLimit` also reports every entry trimmed. The workspace-level event includes the owning `WorkspaceWindow`; subscriptions are detached when that window is removed.
 
 ## Active-tab removal and atomic close
 

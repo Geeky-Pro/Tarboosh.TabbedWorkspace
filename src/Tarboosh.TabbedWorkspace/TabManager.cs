@@ -1,3 +1,4 @@
+using Tarboosh.TabbedWorkspace.Events;
 using Tarboosh.TabbedWorkspace.Models;
 
 namespace Tarboosh.TabbedWorkspace;
@@ -23,11 +24,22 @@ public sealed class TabManager
             if (value < 0)
                 throw new ArgumentOutOfRangeException(nameof(value));
 
+            if (_recentlyClosedLimit == value)
+                return;
+
             _recentlyClosedLimit = value;
             if (value == 0)
+            {
+                var cleared = _recentlyClosed.Select(entry => entry.Tab).ToArray();
                 _recentlyClosed.Clear();
+                PublishRecentlyClosedTabsChanged(cleared, RecentlyClosedTabsChangeReason.Cleared);
+            }
             else if (_recentlyClosed.Count > value)
+            {
+                var evicted = _recentlyClosed.Skip(value).Select(entry => entry.Tab).ToArray();
                 _recentlyClosed.RemoveRange(value, _recentlyClosed.Count - value);
+                PublishRecentlyClosedTabsChanged(evicted, RecentlyClosedTabsChangeReason.EvictedByLimit);
+            }
         }
     }
 
@@ -40,6 +52,7 @@ public sealed class TabManager
     public event EventHandler<WorkspaceTab>? TabRemoved;
     public event EventHandler<WorkspaceTab?>? ActiveTabChanged;
     public event EventHandler? TabOrderChanged;
+    public event EventHandler<RecentlyClosedTabsChangedEventArgs>? RecentlyClosedTabsChanged;
 
     public void Add(WorkspaceTab tab, int? index = null, bool activate = true)
     {
@@ -52,7 +65,7 @@ public sealed class TabManager
         ValidatePinnedInsertion(tab, insertionIndex, pinnedCount);
         var previousActive = ActiveTab;
 
-        _recentlyClosed.RemoveAll(entry => string.Equals(entry.Tab.Id, tab.Id, StringComparison.Ordinal));
+        var invalidatedHistory = InvalidateRecentlyClosedTabId(tab.Id);
         _tabs.Insert(insertionIndex, tab);
         if (activate || ActiveTab is null)
         {
@@ -60,11 +73,19 @@ public sealed class TabManager
             RecordActivation(tab);
         }
 
-        TabAdded?.Invoke(this, tab);
-        if (!ReferenceEquals(previousActive, ActiveTab))
-            ActiveTabChanged?.Invoke(this, ActiveTab);
-        if (insertionIndex != _tabs.Count - 1)
-            TabOrderChanged?.Invoke(this, EventArgs.Empty);
+        try
+        {
+            TabAdded?.Invoke(this, tab);
+            if (!ReferenceEquals(previousActive, ActiveTab))
+                ActiveTabChanged?.Invoke(this, ActiveTab);
+            if (insertionIndex != _tabs.Count - 1)
+                TabOrderChanged?.Invoke(this, EventArgs.Empty);
+        }
+        finally
+        {
+            PublishRecentlyClosedTabsChanged(
+                invalidatedHistory, RecentlyClosedTabsChangeReason.InvalidatedByTabIdReuse);
+        }
     }
 
     public bool Activate(string tabId)
@@ -156,7 +177,10 @@ public sealed class TabManager
         internal HashSet<string> ConfirmedDirtyIds { get; } = confirmedDirtyIds;
     }
 
-    internal sealed record CloseCommit(WorkspaceTab[] RemovedTabs, WorkspaceTab? PreviousActive);
+    internal sealed record CloseCommit(
+        WorkspaceTab[] RemovedTabs,
+        WorkspaceTab? PreviousActive,
+        WorkspaceTab[] EvictedRecentlyClosedTabs);
 
     internal async ValueTask<ClosePreparation?> PrepareCloseAllAsync(
         Func<WorkspaceTab, CancellationToken, ValueTask<bool>>? confirmUnsavedChanges,
@@ -209,18 +233,19 @@ public sealed class TabManager
             throw new InvalidOperationException("The tab collection changed after close preparation.");
 
         var removed = preparation.Tabs;
+        var evictedRecentlyClosedTabs = new List<WorkspaceTab>();
         for (var index = removed.Length - 1; index >= 0; index--)
         {
             var tab = removed[index];
             if (tab.HasUnsavedChanges)
                 tab.HasUnsavedChanges = false;
-            RecordRecentlyClosed(tab, index);
+            evictedRecentlyClosedTabs.AddRange(RecordRecentlyClosed(tab, index));
         }
 
         _tabs.Clear();
         ActiveTab = null;
         _activationHistory.Clear();
-        return new CloseCommit(removed, preparation.PreviousActive);
+        return new CloseCommit(removed, preparation.PreviousActive, evictedRecentlyClosedTabs.ToArray());
     }
 
     internal void PublishCloseAll(CloseCommit commit)
@@ -242,6 +267,16 @@ public sealed class TabManager
         {
             try { TabOrderChanged?.Invoke(this, EventArgs.Empty); }
             catch (Exception exception) { (failures ??= []).Add(exception); }
+        }
+
+        try
+        {
+            PublishRecentlyClosedTabsChanged(
+                commit.EvictedRecentlyClosedTabs, RecentlyClosedTabsChangeReason.EvictedByLimit);
+        }
+        catch (Exception exception)
+        {
+            (failures ??= []).Add(exception);
         }
 
         if (failures is not null)
@@ -273,7 +308,7 @@ public sealed class TabManager
 
         var previousActive = ActiveTab;
         _tabs.RemoveAt(index);
-        RecordRecentlyClosed(removed, index);
+        var evictedRecentlyClosedTabs = RecordRecentlyClosed(removed, index);
         _activationHistory.RemoveAll(id => string.Equals(id, removed.Id, StringComparison.Ordinal));
         if (ReferenceEquals(ActiveTab, removed))
         {
@@ -281,11 +316,20 @@ public sealed class TabManager
             RecordActivation(ActiveTab);
         }
 
-        TabRemoved?.Invoke(this, removed);
-        if (!ReferenceEquals(previousActive, ActiveTab))
-            ActiveTabChanged?.Invoke(this, ActiveTab);
-        if (index < _tabs.Count)
-            TabOrderChanged?.Invoke(this, EventArgs.Empty);
+        try
+        {
+            TabRemoved?.Invoke(this, removed);
+            if (!ReferenceEquals(previousActive, ActiveTab))
+                ActiveTabChanged?.Invoke(this, ActiveTab);
+            if (index < _tabs.Count)
+                TabOrderChanged?.Invoke(this, EventArgs.Empty);
+        }
+        finally
+        {
+            PublishRecentlyClosedTabsChanged(
+                evictedRecentlyClosedTabs, RecentlyClosedTabsChangeReason.EvictedByLimit);
+        }
+
         return true;
     }
 
@@ -307,19 +351,67 @@ public sealed class TabManager
             : Math.Max(desiredIndex, pinnedCount);
 
         _recentlyClosed.RemoveAt(0);
-        Add(entry.Tab, insertionIndex, activate: true);
+        try
+        {
+            Add(entry.Tab, insertionIndex, activate: true);
+        }
+        finally
+        {
+            PublishRecentlyClosedTabsChanged([entry.Tab], RecentlyClosedTabsChangeReason.Reopened);
+        }
+
         return entry.Tab;
     }
 
-    private void RecordRecentlyClosed(WorkspaceTab tab, int index)
+    /// <summary>Clears retained recently closed tabs and reports every tab released from history.</summary>
+    /// <returns><see langword="true"/> when one or more history entries were cleared.</returns>
+    public bool ClearRecentlyClosed()
+    {
+        if (_recentlyClosed.Count == 0)
+            return false;
+
+        var cleared = _recentlyClosed.Select(entry => entry.Tab).ToArray();
+        _recentlyClosed.Clear();
+        PublishRecentlyClosedTabsChanged(cleared, RecentlyClosedTabsChangeReason.Cleared);
+        return true;
+    }
+
+    private WorkspaceTab[] InvalidateRecentlyClosedTabId(string tabId)
+    {
+        var invalidated = _recentlyClosed
+            .Where(entry => string.Equals(entry.Tab.Id, tabId, StringComparison.Ordinal))
+            .Select(entry => entry.Tab)
+            .ToArray();
+        _recentlyClosed.RemoveAll(entry => string.Equals(entry.Tab.Id, tabId, StringComparison.Ordinal));
+        return invalidated;
+    }
+
+    private WorkspaceTab[] RecordRecentlyClosed(WorkspaceTab tab, int index)
     {
         if (RecentlyClosedLimit == 0)
-            return;
+            return [];
 
         _recentlyClosed.RemoveAll(entry => string.Equals(entry.Tab.Id, tab.Id, StringComparison.Ordinal));
         _recentlyClosed.Insert(0, new ClosedTabEntry(tab, index));
-        if (_recentlyClosed.Count > RecentlyClosedLimit)
-            _recentlyClosed.RemoveRange(RecentlyClosedLimit, _recentlyClosed.Count - RecentlyClosedLimit);
+        if (_recentlyClosed.Count <= RecentlyClosedLimit)
+            return [];
+
+        var evicted = _recentlyClosed
+            .Skip(RecentlyClosedLimit)
+            .Select(entry => entry.Tab)
+            .ToArray();
+        _recentlyClosed.RemoveRange(RecentlyClosedLimit, _recentlyClosed.Count - RecentlyClosedLimit);
+        return evicted;
+    }
+
+    private void PublishRecentlyClosedTabsChanged(
+        IReadOnlyList<WorkspaceTab> affectedTabs,
+        RecentlyClosedTabsChangeReason reason)
+    {
+        if (affectedTabs.Count == 0)
+            return;
+
+        RecentlyClosedTabsChanged?.Invoke(this, new RecentlyClosedTabsChangedEventArgs(affectedTabs, reason));
     }
 
     private sealed record ClosedTabEntry(WorkspaceTab Tab, int Index);
@@ -403,7 +495,8 @@ public sealed class TabManager
         int index,
         bool activate,
         out WorkspaceTab? previousActive,
-        out WorkspaceTab? currentActive)
+        out WorkspaceTab? currentActive,
+        out WorkspaceTab[] invalidatedHistory)
     {
         ArgumentNullException.ThrowIfNull(tab);
         EnsureTabDoesNotExist(tab.Id);
@@ -411,6 +504,7 @@ public sealed class TabManager
         ValidatePinnedInsertion(tab, index, _tabs.Count(x => x.IsPinned));
 
         previousActive = ActiveTab;
+        invalidatedHistory = InvalidateRecentlyClosedTabId(tab.Id);
         _tabs.Insert(index, tab);
         if (activate || ActiveTab is null)
         {
@@ -434,12 +528,21 @@ public sealed class TabManager
     internal void PublishTransferIn(
         WorkspaceTab tab,
         WorkspaceTab? previousActive,
-        WorkspaceTab? currentActive)
+        WorkspaceTab? currentActive,
+        IReadOnlyList<WorkspaceTab> invalidatedHistory)
     {
-        TabAdded?.Invoke(this, tab);
-        if (!ReferenceEquals(previousActive, currentActive))
-            ActiveTabChanged?.Invoke(this, currentActive);
-        TabOrderChanged?.Invoke(this, EventArgs.Empty);
+        try
+        {
+            TabAdded?.Invoke(this, tab);
+            if (!ReferenceEquals(previousActive, currentActive))
+                ActiveTabChanged?.Invoke(this, currentActive);
+            TabOrderChanged?.Invoke(this, EventArgs.Empty);
+        }
+        finally
+        {
+            PublishRecentlyClosedTabsChanged(
+                invalidatedHistory, RecentlyClosedTabsChangeReason.InvalidatedByTabIdReuse);
+        }
     }
 
     internal void SetActiveTabForRestore(string? tabId)
