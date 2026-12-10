@@ -246,6 +246,7 @@ public sealed class ScreenRestorePipelineTests
     {
         RunOnStaThread(() =>
         {
+            Assert.NotNull(new TabbedWorkspaceControl().ScreenCatalog);
             var window = new TabbedWindow();
             Assert.NotNull(window.ScreenCatalog);
 
