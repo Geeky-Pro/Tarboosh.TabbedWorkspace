@@ -92,7 +92,9 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
 
         var isParameterized = registration.ParametersType is not null;
         var uniqueKey = $"{registration.Key.Value}:{Guid.NewGuid():N}";
-        var tabKey = registration.GetTabKey(parameters, uniqueKey);
+        var tabKey = isParameterized && registration.TabKeySelector is not null
+            ? registration.TabKeySelector(parameters)
+            : registration.GetTabKey(parameters, uniqueKey);
         if (string.IsNullOrWhiteSpace(tabKey))
             throw new InvalidOperationException(
                 $"The tab-key selector for screen '{registration.Key.Value}' returned an empty key.");
@@ -154,7 +156,19 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
                     tabKey,
                     new InvalidOperationException("The workspace returned an unsupported tab-open result."));
 
-            _stateTracker.Track(result.Tab, registration, stateSource!.Value);
+            try
+            {
+                _stateTracker.Track(result.Tab, registration, stateSource!.Value);
+            }
+            catch (Exception trackingException)
+            {
+                _catalog.ReportDiagnostic(new ScreenCatalogDiagnostic(
+                    "StateTrackingFailed",
+                    registration.Key.Value,
+                    result.Tab.TabKey,
+                    $"Document state for screen '{registration.Key.Value}' could not be registered for lifetime tracking.",
+                    trackingException));
+            }
             return ScreenOpenResult.Opened(registration.Key.Value, result.Tab);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -175,7 +189,8 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
             }
 
             if (createdState is not null && stateSource.HasValue &&
-                registration.ResolveStateOwnership(stateSource.Value) == ScreenStateOwnership.Library)
+                registration.ResolveStateOwnership(stateSource.Value) == ScreenStateOwnership.Library &&
+                (createdTab is null || !IsRetainedByWorkspace(createdTab)))
                 _ = DisposeUntrackedStateAsync(registration, tabKey, createdState, stateSource.Value);
 
             return ScreenOpenResult.Failed(registration.Key.Value, tabKey, exception);
@@ -386,10 +401,6 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
 
     private void OnWindowRemoved(object? sender, WorkspaceWindow window)
     {
-        string[] tabIds;
-        lock (_sync)
-            tabIds = _bindings.Keys.ToArray();
-
         RegistrationBinding[] bindings;
         lock (_sync)
             bindings = _bindings.Values.ToArray();
