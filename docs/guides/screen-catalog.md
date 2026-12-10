@@ -61,7 +61,72 @@ The per-workspace state lifetime tracker retains a library-owned state while its
 
 When the tab is finally absent from every open window and Recently Closed history (including history eviction/clear or removal of the history-owning window), library-owned state is released once. Shared state references are counted so one tab cannot dispose an object still used by another tracked tab. IAsyncDisposable is preferred over IDisposable; disposal failures raise a ScreenCatalog.Diagnostic event with code StateDisposalFailed and never abort the remaining workspace lifecycle work. Diagnostic event-handler exceptions are isolated as well.
 
-The lifetime tracker is an internal per-workspace integration primitive in this phase. OpenScreenAsync, catalog resolver wiring, and restore orchestration will connect state creation/restoration to it in the next integration phase.
+## Opening screens
+
+Both the standalone `TabbedWorkspace` control and `TabbedWindow` expose `OpenScreenAsync`. Each creates a default `ScreenCatalog` when used independently. For an application that shares definitions across independent workspaces, create one catalog and inject that same instance explicitly:
+
+```csharp
+var catalog = new ScreenCatalog();
+catalog.RegisterScreen<CompanyInfoView>("company-info", screen =>
+{
+    screen.Title = "Company Information";
+    screen.Icon = ScreenIcon.FromResource("CompanyIcon");
+});
+
+var window = new TabbedWindow { ScreenCatalog = catalog };
+var result = await window.OpenScreenAsync("company-info");
+
+if (result.Status == ScreenOpenStatus.Opened)
+{
+    // A new logical tab was committed.
+}
+else if (result.Status == ScreenOpenStatus.ActivatedExisting)
+{
+    // The existing workspace-wide tab was activated.
+}
+```
+
+An embedded control can be wired to an existing logical workspace:
+
+```csharp
+var control = new TabbedWorkspace
+{
+    WorkspaceManager = workspaceManager,
+    WorkspaceWindowId = workspaceWindow.Id,
+    ScreenCatalog = catalog
+};
+control.Manager = workspaceWindow.TabManager;
+
+var result = await control.OpenScreenAsync("sales-invoice", new InvoiceParameters(279));
+```
+
+`ScreenOpenResult.Failed` is reserved for errors that prevent the tab from being committed (for example, a state factory or tab-construction failure). Once Core commits the tab, view creation belongs to the existing content-resolution pipeline. A later `ViewFactory` failure raises `ContentResolutionFailed` and uses the host's configured error presentation; it does not retroactively turn the open result into `Failed`.
+
+A parameterized registration without a `TabKeySelector` receives a fresh unique `TabKey` on every open and uses `AllowMultiple` semantics. A configured selector must return a non-empty stable key. The registration's duplicate policy overrides the workspace default; parameterless registrations default to `ActivateExisting`.
+
+## Workspace resolver and restore
+
+The shared catalog contains definitions only. Each `WorkspaceManager` has one UI-layer `CatalogContentResolver` that owns the `Tab ID -> ScreenRegistration` binding map, the restore single-flight map, the workspace lifetime token, and the state lifetime tracker. Host adapters share that workspace resolver but retain their own optional inner resolver; non-catalog tabs are delegated to that host's inner resolver.
+
+All hosts that share a `WorkspaceManager` must use the same `ScreenCatalog` instance. `TabbedWindow` passes its catalog to every floating host; floating hosts do not create a catalog. For manually composed controls, inject the same catalog into every host that belongs to the same workspace. Different independent workspaces may share the same catalog instance while keeping separate resolver and lifetime contexts.
+
+`RestoreState` is used for tabs rehydrated from layout metadata when the tab has a known catalog `ContentKey` and `State` is still null. A new `OpenScreenAsync` call does not invoke `RestoreState`: it uses `StateFactory` once, or adopts the caller's parameters as state. Reopening a Recently Closed tab preserves its existing registration binding and state and does not invoke either factory again.
+
+Concurrent content requests for the same restored tab share one restore operation keyed by tab ID. The operation uses the workspace lifetime token, not an individual host's token. Cancelling one host's content request stops only that host from waiting; another host can still receive the shared result. When the workspace's final logical window is removed, its lifetime token is cancelled. A result that arrives after shutdown (or after its tab has been permanently released) is discarded and is never written to `WorkspaceTab.State`; a library-owned discarded state is disposed unless the workspace tracker already knows that state is shared, consumer-owned, or disposed.
+
+A `RestoreState` exception raises a `ScreenCatalog.Diagnostic` with code `RestoreStateFailed` and flows through the host's existing content-resolution error presentation. One failed tab does not abort other tabs. A registration with `IsRestorable = false` must be excluded by the consumer's layout-restore flow; if such a tab is nevertheless resolved without state, the resolver reports `ScreenNotRestorable` and presents an error rather than silently showing empty content.
+
+## Icons
+
+The default tab header resolves the screen icon from the tab's `ContentKey`. Image and template descriptors render as host-owned elements. Resource-key icons use dynamic resource references, so replacing a theme resource updates the header icon. A consumer-supplied `ItemTemplate` or `ItemTemplateSelector` replaces the default header content, including its icon slot. Missing or non-shareable resource icons are reported through `ScreenCatalog.Diagnostic`.
+
+Use one of the supported shareable descriptions:
+
+- `ScreenIcon.FromImage(imageSource)`
+- `ScreenIcon.FromResource(resourceKey)` — preferred for host/theme-specific resources.
+- `ScreenIcon.FromTemplate(dataTemplate)`
+
+Do not register a live `UIElement` as an icon. A tab may be shown in different hosts over its lifetime.
 
 ## Icons
 
