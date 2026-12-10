@@ -62,6 +62,7 @@ The per-workspace state lifetime tracker retains a library-owned state while its
 When the tab is finally absent from every open window and Recently Closed history (including history eviction/clear or removal of the history-owning window), library-owned state is released once. Shared state references are counted so one tab cannot dispose an object still used by another tracked tab. IAsyncDisposable is preferred over IDisposable; disposal failures raise a ScreenCatalog.Diagnostic event with code StateDisposalFailed and never abort the remaining workspace lifecycle work. Diagnostic event-handler exceptions are isolated as well.
 
 The lifetime tracker is an internal per-workspace integration primitive in this phase. OpenScreenAsync, catalog resolver wiring, and restore orchestration will connect state creation/restoration to it in the next integration phase.
+
 ## Icons
 
 Use one of the supported shareable descriptions:
