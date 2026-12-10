@@ -88,13 +88,17 @@ public sealed class ScreenRestorePipelineTests
                 TaskCreationOptions.RunContinuationsAsynchronously);
             var restoreCalls = 0;
             var viewCalls = 0;
+            var firstViewCreated = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
             var bothViewsCreated = new TaskCompletionSource<bool>(
                 TaskCreationOptions.RunContinuationsAsynchronously);
 
             catalog.Register(new ScreenRegistration("invoice", context =>
             {
-                Interlocked.Increment(ref viewCalls);
-                if (Volatile.Read(ref viewCalls) == 2)
+                var count = Interlocked.Increment(ref viewCalls);
+                if (count == 1)
+                    firstViewCreated.TrySetResult(true);
+                if (count == 2)
                     bothViewsCreated.TrySetResult(true);
                 return new UserControl();
             })
@@ -114,9 +118,12 @@ public sealed class ScreenRestorePipelineTests
             var secondHost = CreateHost(workspace, window, catalog);
 
             Assert.Equal(1, Volatile.Read(ref restoreCalls));
+            firstHost.Manager = new TabManager(); // Cancels only this host's wait, not the shared restore.
 
             var state = new InvoiceState(279);
             restoreCompletion.SetResult(state);
+            PumpUntil(firstViewCreated.Task);
+            firstHost.Manager = window.TabManager;
             PumpUntil(bothViewsCreated.Task);
 
             Assert.Same(state, tab.State);
@@ -167,6 +174,35 @@ public sealed class ScreenRestorePipelineTests
     }
 
     [Fact]
+    public void TabbedWindow_CreatesDefaultCatalog_AndFloatingHostsUseInjectedCatalog()
+    {
+        RunOnStaThread(() =>
+        {
+            var window = new TabbedWindow();
+            Assert.NotNull(window.ScreenCatalog);
+
+            var sharedCatalog = new ScreenCatalog();
+            sharedCatalog.RegisterScreen<UserControl>("home", screen => screen.Title = "Home");
+            window.ScreenCatalog = sharedCatalog;
+
+            var opened = window.OpenScreenAsync("home").GetAwaiter().GetResult();
+            Assert.Equal(ScreenOpenStatus.Opened, opened.Status);
+
+            var floating = Assert.IsType<TabbedWindow>(window.FloatingWindowManager.TearOffTab(
+                window.WorkspaceWindow.Id,
+                opened.Tab!.Id,
+                activate: false));
+
+            Assert.Same(sharedCatalog, floating.ScreenCatalog);
+            var fromFloating = floating.OpenScreenAsync("home").GetAwaiter().GetResult();
+            Assert.Equal(ScreenOpenStatus.ActivatedExisting, fromFloating.Status);
+            Assert.Same(opened.Tab, fromFloating.Tab);
+
+            window.FloatingWindowManager.Shutdown();
+        });
+    }
+
+    [Fact]
     public void DefaultHeader_RendersCatalogIcon_AndConsumerTemplateTakesOverHeaderContent()
     {
         RunOnStaThread(() =>
@@ -184,6 +220,9 @@ public sealed class ScreenRestorePipelineTests
             header.Tab = new WorkspaceTab("home-tab", "Home", "home");
             Assert.IsType<Image>(header.ResolvedIcon);
             Assert.Equal(Visibility.Visible, header.IconVisibility);
+            var updatedSource = new DrawingImage();
+            header.Resources["HomeIcon"] = updatedSource;
+            Assert.Same(updatedSource, ((Image)header.ResolvedIcon!).Source);
 
             header.ItemTemplate = new DataTemplate();
             Assert.Null(header.ResolvedIcon);
