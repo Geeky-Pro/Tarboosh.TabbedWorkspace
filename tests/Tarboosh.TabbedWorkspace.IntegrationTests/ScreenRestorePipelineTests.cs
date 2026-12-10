@@ -1,0 +1,254 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Tarboosh.TabbedWorkspace;
+using Tarboosh.TabbedWorkspace.Models;
+using Tarboosh.UI;
+using Tarboosh.UI.Content;
+using TabbedWorkspaceControl = Tarboosh.UI.Controls.TabbedWorkspace;
+using Xunit;
+
+namespace Tarboosh.TabbedWorkspace.IntegrationTests;
+
+public sealed class ScreenRestorePipelineTests
+{
+    [Fact]
+    public void OpenScreenAsync_UsesAtomicWorkspaceOpen_AndKeepsContentFailuresOutOfFailedResult()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspace = new WorkspaceManager();
+            var window = workspace.CreateWindow("primary");
+            var catalog = new ScreenCatalog();
+            var stateFactoryCalls = 0;
+            var viewFactoryCalls = 0;
+            catalog.RegisterScreen<InvoiceParameters, UserControl>("invoice", screen =>
+            {
+                screen.TitleSelector = parameters => $"Invoice #{parameters.Id}";
+                screen.TabKeySelector = parameters => $"invoice:{parameters.Id}";
+                screen.StateFactory = parameters =>
+                {
+                    stateFactoryCalls++;
+                    return new InvoiceState(parameters.Id);
+                };
+                screen.ViewFactory = context =>
+                {
+                    Assert.Equal(279, context.Parameters.Id);
+                    Assert.IsType<InvoiceState>(context.State);
+                    viewFactoryCalls++;
+                    return new UserControl();
+                };
+            });
+
+            var control = CreateHost(workspace, window, catalog);
+            var first = control.OpenScreenAsync("invoice", new InvoiceParameters(279)).GetAwaiter().GetResult();
+            var second = control.OpenScreenAsync("invoice", new InvoiceParameters(279)).GetAwaiter().GetResult();
+
+            Assert.Equal(ScreenOpenStatus.Opened, first.Status);
+            Assert.Equal(ScreenOpenStatus.ActivatedExisting, second.Status);
+            Assert.Same(first.Tab, second.Tab);
+            Assert.Equal("invoice:279", first.Tab!.TabKey);
+            Assert.Equal(1, stateFactoryCalls);
+            Assert.Equal(1, viewFactoryCalls);
+
+            var failingCatalog = new ScreenCatalog();
+            failingCatalog.RegisterScreen<UserControl>("broken", screen =>
+            {
+                screen.Title = "Broken";
+                screen.ViewFactory = _ => throw new InvalidOperationException("view creation failed");
+            });
+
+            var failingControl = CreateHost(workspace, window, failingCatalog);
+            Exception? resolutionFailure = null;
+            failingControl.ContentResolutionFailed += (_, args) => resolutionFailure = args.Exception;
+
+            var committed = failingControl.OpenScreenAsync("broken").GetAwaiter().GetResult();
+
+            Assert.Equal(ScreenOpenStatus.Opened, committed.Status);
+            Assert.NotNull(resolutionFailure);
+            Assert.Single(window.TabManager.Tabs.Where(tab => tab.ContentKey == "broken"));
+        });
+    }
+
+    [Fact]
+    public void RestoreState_IsSingleFlightAcrossHosts_AndWritesOneSharedStateInstance()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspace = new WorkspaceManager();
+            var window = workspace.CreateWindow("primary");
+            var catalog = new ScreenCatalog();
+            var restoreCompletion = new TaskCompletionSource<object?>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            var restoreCalls = 0;
+            var viewCalls = 0;
+            var bothViewsCreated = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+
+            catalog.Register(new ScreenRegistration("invoice", context =>
+            {
+                Interlocked.Increment(ref viewCalls);
+                if (Volatile.Read(ref viewCalls) == 2)
+                    bothViewsCreated.TrySetResult(true);
+                return new UserControl();
+            })
+            {
+                Title = "Invoice",
+                RestoreState = (_, _) =>
+                {
+                    Interlocked.Increment(ref restoreCalls);
+                    return new ValueTask<object?>(restoreCompletion.Task);
+                }
+            });
+
+            var tab = new WorkspaceTab("restored-invoice", "Invoice", "invoice", tabKey: "invoice:279");
+            window.TabManager.Add(tab);
+
+            var firstHost = CreateHost(workspace, window, catalog);
+            var secondHost = CreateHost(workspace, window, catalog);
+
+            Assert.Equal(1, Volatile.Read(ref restoreCalls));
+
+            var state = new InvoiceState(279);
+            restoreCompletion.SetResult(state);
+            PumpUntil(bothViewsCreated.Task);
+
+            Assert.Same(state, tab.State);
+            Assert.Equal(1, Volatile.Read(ref restoreCalls));
+            Assert.Equal(2, Volatile.Read(ref viewCalls));
+
+            CatalogContentResolver.ShutdownAsync(workspace).GetAwaiter().GetResult();
+        });
+    }
+
+    [Fact]
+    public void RestoreResultCompletedAfterWorkspaceShutdown_IsDiscardedAndLibraryStateDisposed()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspace = new WorkspaceManager();
+            var window = workspace.CreateWindow("primary");
+            var catalog = new ScreenCatalog();
+            var restoreCompletion = new TaskCompletionSource<object?>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            catalog.Register(new ScreenRegistration("invoice", _ => new UserControl())
+            {
+                Title = "Invoice",
+                RestoreState = (_, _) => new ValueTask<object?>(restoreCompletion.Task)
+            });
+
+            var tab = new WorkspaceTab("late-invoice", "Invoice", "invoice", tabKey: "invoice:late");
+            window.TabManager.Add(tab);
+
+            var integration = CatalogContentResolver.GetOrCreate(workspace, catalog);
+            var resolver = integration.CreateHostResolver(null);
+            var pending = resolver.ResolveAsync(
+                new WorkspaceContentRequest(tab, window.Id, Dispatcher.CurrentDispatcher),
+                CancellationToken.None).AsTask();
+
+            CatalogContentResolver.ShutdownAsync(workspace).GetAwaiter().GetResult();
+
+            var lateState = new DisposableState();
+            restoreCompletion.SetResult(lateState);
+            PumpUntil(pending.ContinueWith(_ => true, TaskScheduler.Default));
+
+            Assert.Null(tab.State);
+            Assert.Equal(1, lateState.DisposeCount);
+            Assert.IsAssignableFrom<OperationCanceledException>(pending.Exception?.GetBaseException());
+        });
+    }
+
+    [Fact]
+    public void DefaultHeader_RendersCatalogIcon_AndConsumerTemplateTakesOverHeaderContent()
+    {
+        RunOnStaThread(() =>
+        {
+            var catalog = new ScreenCatalog();
+            catalog.Register(new ScreenRegistration("home", _ => new UserControl())
+            {
+                Title = "Home",
+                Icon = ScreenIcon.FromResource("HomeIcon")
+            });
+
+            var header = new TabHeader
+            {
+                Tab = new WorkspaceTab("home-tab", "Home", "home"),
+                ScreenCatalog = catalog
+            };
+            header.Resources["HomeIcon"] = new DrawingImage();
+
+            // Reassigning the catalog refreshes the resource after the local resource is available.
+            header.ScreenCatalog = catalog;
+            Assert.IsType<Image>(header.ResolvedIcon);
+            Assert.Equal(Visibility.Visible, header.IconVisibility);
+
+            header.ItemTemplate = new DataTemplate();
+            Assert.Null(header.ResolvedIcon);
+            Assert.Equal(Visibility.Collapsed, header.IconVisibility);
+        });
+    }
+
+    private static TabbedWorkspaceControl CreateHost(
+        WorkspaceManager workspace,
+        WorkspaceWindow window,
+        ScreenCatalog catalog)
+    {
+        var floatingWindowManager = new FloatingWindowManager(workspace, _ => new Window());
+        return new TabbedWorkspaceControl
+        {
+            WorkspaceManager = workspace,
+            ScreenCatalog = catalog,
+            WorkspaceWindowId = window.Id,
+            FloatingWindowManager = floatingWindowManager,
+            Manager = window.TabManager
+        };
+    }
+
+    private static void PumpUntil(Task task)
+    {
+        if (task.IsCompleted)
+        {
+            task.GetAwaiter().GetResult();
+            return;
+        }
+
+        var dispatcher = Dispatcher.CurrentDispatcher;
+        var frame = new DispatcherFrame();
+        _ = task.ContinueWith(
+            _ => dispatcher.BeginInvoke(new Action(() => frame.Continue = false)),
+            CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
+        Dispatcher.PushFrame(frame);
+        task.GetAwaiter().GetResult();
+    }
+
+    private sealed record InvoiceParameters(int Id);
+    private sealed record InvoiceState(int Id);
+
+    private sealed class DisposableState : IDisposable
+    {
+        public int DisposeCount { get; private set; }
+        public void Dispose() => DisposeCount++;
+    }
+
+    private static void RunOnStaThread(Action action)
+    {
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            try { action(); }
+            catch (Exception exception) { failure = exception; }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+
+        if (failure is not null)
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+    }
+}
