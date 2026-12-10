@@ -725,3 +725,21 @@ For each future implementation task, add date, changed files/features, decisions
 - [Build and Test #499](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48664132460) passed on branch head `48a00ca74212b852ba84d76e9cc9a47151bbdfed`: 74 Core tests + 79 WPF integration tests; 0 failed/skipped; 0 build warnings/errors.
 - [NuGet package validation #128](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48664132493) passed on the same head: Core/WPF packages, metadata/dependency verification, PackageReference consumer restore/build, both consumer startup smoke tests, and artifact upload.
 - PR #9 remains open and unmerged; the following state/changelog commit only records this validation evidence and does not change source or tests.
+
+
+## 2026-12-11 — Screen Catalog Phase 5: Restore Pipeline & Host Integration
+
+### Implemented
+- Started independent branch `feature/screen-restore-host-integration` from `main` at `bca7a818fb9a3c8c05faf294d05c0fa11fc1585f`, after verifying PR #9 was merged.
+- Added default catalogs and `OpenScreenAsync` to both `TabbedWorkspace` and `TabbedWindow`; added explicit shared-catalog injection and ensured floating hosts inherit the primary workspace catalog.
+- Added one workspace-scoped `CatalogContentResolver` per `WorkspaceManager`, with tab-ID-to-registration bindings, per-host inner-resolver delegation, and a definitions-only shared `ScreenCatalog`.
+- Connected StateFactory/parameter state creation and persisted-tab RestoreState reconstruction to the Phase 4 lifetime tracker.
+- Added per-tab restore single-flight under a workspace lifetime token. Host cancellation only stops that host's wait; final-window removal cancels the workspace lifetime; late results are discarded and never written to tab state.
+- Preserved reopen semantics: Recently Closed tabs keep their registration binding and state and do not rerun StateFactory or RestoreState.
+- Kept post-commit view/restore failures in the content-resolution error presentation and diagnostics; a committed screen open is never returned as Failed due to later content creation.
+- Added default TabHeader icon rendering with dynamic resource support and full consumer-template precedence.
+- Added WPF integration tests for atomic open/duplicate activation, post-commit failure, new-open vs persisted restore, cross-host single-flight, independent host cancellation, Recently Closed reopen, restore failure diagnostics, shutdown late-result disposal, floating catalog inheritance, and dynamic icon updates.
+
+### Validation
+- Source, test, and documentation changes are on the independent Phase 5 branch.
+- Windows Build/Test and NuGet package validation have not yet been run on the final branch head. No PR has been merged by the assistant.
