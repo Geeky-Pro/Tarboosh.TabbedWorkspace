@@ -101,5 +101,5 @@ public sealed class ScreenCatalog
     }
 
     public bool TryGetByContentKey(ContentKey contentKey, out ScreenRegistration? registration) =>
-        TryGetByContentKey(contentKey.Value);
+        TryGetByContentKey(contentKey.Value, out registration);
 }
