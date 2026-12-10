@@ -232,7 +232,8 @@ public sealed class ScreenRestorePipelineTests
                 new WorkspaceContentRequest(tab, window.Id, Dispatcher.CurrentDispatcher),
                 CancellationToken.None).AsTask();
 
-            CatalogContentResolver.ShutdownAsync(workspace).GetAwaiter().GetResult();
+            Assert.True(window.TabManager.Remove(tab.Id));
+            workspace.RemoveWindow(window.Id); // Removing the final logical window shuts down the workspace resolver.
 
             var lateState = new DisposableState();
             restoreCompletion.SetResult(lateState);
