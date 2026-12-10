@@ -54,7 +54,7 @@ internal sealed class ScreenStateLifetimeTracker : IAsyncDisposable
 
     /// <summary>
     /// Associates a tab's current state with the ownership resolved from the state source.
-    /// Call before adding a newly-created tab, or immediately after assigning a restored state.
+    /// Call immediately after a newly-created or restored tab has been committed with its state.
     /// </summary>
     internal void Track(
         WorkspaceTab tab,
