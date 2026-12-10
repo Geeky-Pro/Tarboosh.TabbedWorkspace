@@ -481,10 +481,25 @@ public partial class TabbedWorkspace : UserControl
             return ValueTask.FromResult(OpenScreenOnDispatcher(screenKey, parameters, cancellationToken));
 
         return new ValueTask<ScreenOpenResult>(
-            Dispatcher.InvokeAsync(
+            OpenScreenOnDispatcherAsync(screenKey, parameters, cancellationToken));
+    }
+
+    private async Task<ScreenOpenResult> OpenScreenOnDispatcherAsync(
+        string screenKey,
+        object? parameters,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await Dispatcher.InvokeAsync(
                 () => OpenScreenOnDispatcher(screenKey, parameters, cancellationToken),
                 DispatcherPriority.Normal,
-                cancellationToken).Task);
+                cancellationToken).Task.ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return ScreenOpenResult.Cancelled(screenKey);
+        }
     }
 
     private ScreenOpenResult OpenScreenOnDispatcher(
