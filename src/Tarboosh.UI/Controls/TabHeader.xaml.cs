@@ -169,22 +169,29 @@ public partial class TabHeader : UserControl
                     return;
                 }
 
-                ResolvedIcon = resource switch
+                if (resource is ImageSource)
                 {
-                    ImageSource source => new Image
+                    var image = new Image
                     {
-                        Source = source,
                         Width = 16,
                         Height = 16,
                         Stretch = Stretch.Uniform
-                    },
-                    DataTemplate template => new ContentPresenter
-                    {
-                        Content = Tab,
-                        ContentTemplate = template
-                    },
-                    _ => new ContentPresenter { Content = resource }
-                };
+                    };
+                    image.SetResourceReference(Image.SourceProperty, resourceIcon.ResourceKey);
+                    ResolvedIcon = image;
+                }
+                else if (resource is DataTemplate)
+                {
+                    var presenter = new ContentPresenter { Content = Tab };
+                    presenter.SetResourceReference(ContentPresenter.ContentTemplateProperty, resourceIcon.ResourceKey);
+                    ResolvedIcon = presenter;
+                }
+                else
+                {
+                    var presenter = new ContentPresenter();
+                    presenter.SetResourceReference(ContentPresenter.ContentProperty, resourceIcon.ResourceKey);
+                    ResolvedIcon = presenter;
+                }
                 break;
         }
 
