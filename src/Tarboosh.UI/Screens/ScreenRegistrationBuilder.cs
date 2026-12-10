@@ -60,6 +60,9 @@ public sealed class ScreenRegistrationBuilder<TParameters>
         Func<ScreenContentContext, object> defaultViewFactory)
     {
         var configuredViewFactory = ViewFactory;
+        var configuredTitleSelector = TitleSelector;
+        var configuredTabKeySelector = TabKeySelector;
+        var configuredStateFactory = StateFactory;
         Func<ScreenContentContext, object> viewFactory = configuredViewFactory is null
             ? defaultViewFactory
             : context =>
@@ -72,9 +75,15 @@ public sealed class ScreenRegistrationBuilder<TParameters>
         return new ScreenRegistration(key, viewFactory, ContentKey)
         {
             Title = Title,
-            TitleSelector = parameters => TitleSelector?.Invoke(Cast(parameters)),
-            TabKeySelector = parameters => TabKeySelector?.Invoke(Cast(parameters)) ?? string.Empty,
-            StateFactory = parameters => StateFactory?.Invoke(Cast(parameters)),
+            TitleSelector = configuredTitleSelector is null
+                ? null
+                : parameters => configuredTitleSelector(Cast(parameters)),
+            TabKeySelector = configuredTabKeySelector is null
+                ? null
+                : parameters => configuredTabKeySelector(Cast(parameters)),
+            StateFactory = configuredStateFactory is null
+                ? null
+                : parameters => configuredStateFactory(Cast(parameters)),
             Icon = Icon,
             DuplicatePolicy = DuplicatePolicy,
             IsPinned = IsPinned,
