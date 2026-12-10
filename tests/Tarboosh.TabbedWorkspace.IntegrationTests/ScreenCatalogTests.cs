@@ -2,6 +2,7 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using System.Windows.Media;
 using Tarboosh.TabbedWorkspace.Models;
 using Tarboosh.UI;
 using Xunit;
@@ -162,6 +163,22 @@ public sealed class ScreenCatalogTests
             Assert.NotEqual(
                 catalog.Get("unkeyed").GetTabKey(42, "fresh-one"),
                 catalog.Get("unkeyed").GetTabKey(42, "fresh-two"));
+        });
+    }
+
+    [Fact]
+    public void ScreenIcon_FromImageClonesAndFreezesShareableSource()
+    {
+        RunOnStaThread(() =>
+        {
+            var source = new DrawingImage(new GeometryDrawing(
+                Brushes.Black, null, new RectangleGeometry(new Rect(0, 0, 16, 16))));
+
+            var icon = Assert.IsType<ScreenIcon.ImageScreenIcon>(ScreenIcon.FromImage(source));
+
+            Assert.NotSame(source, icon.Source);
+            Assert.True(icon.Source.IsFrozen);
+            Assert.False(source.IsFrozen);
         });
     }
 
