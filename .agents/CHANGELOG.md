@@ -671,6 +671,7 @@ For each future implementation task, add date, changed files/features, decisions
 - Added recently-closed lifecycle notifications to `TabManager` and `WorkspaceManager`, including immutable affected-tab snapshots and explicit reasons for eviction, clear, reopen, and tab-ID reuse invalidation.
 - Added `ClearRecentlyClosed()`; limit reductions and disabling history report every released history entry.
 - Deferred close-all eviction notifications until after the tab collection commit; guaranteed reopen and ID-reuse notifications after their committed mutations.
+- Invalidated matching recently-closed entries when a tab is transferred into a destination window with the same tab ID, and published the notification after destination insertion.
 - Documented the factory open and recently-closed lifecycle contracts in the embedding guide.
 - Added focused Core tests for factory call counts, per-call policy behavior, factory failures, history eviction/clear/reopen/ID reuse, close-all event ordering, and workspace event forwarding/unsubscription.
 
