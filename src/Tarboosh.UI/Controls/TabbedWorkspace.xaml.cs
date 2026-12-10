@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
 using Tarboosh.UI;
