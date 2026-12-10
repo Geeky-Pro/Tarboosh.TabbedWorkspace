@@ -1,8 +1,10 @@
+using System;
 using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using Tarboosh.TabbedWorkspace;
+using Tarboosh.TabbedWorkspace.Events;
 using Tarboosh.TabbedWorkspace.Models;
 using Tarboosh.UI;
 using Xunit;
@@ -40,6 +42,64 @@ public sealed class FloatingWindowManagerTests
             Assert.Same(tab, Assert.Single(primary.TabManager.Tabs));
             Assert.Single(workspace.Windows);
             Assert.Null(floatingManager.GetWindow(floatingWorkspace.Id));
+        });
+    }
+
+
+    [Fact]
+    public void RegisterPrimaryWindow_RejectsAnotherCoordinatorForTheSameWorkspace()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspace = new WorkspaceManager();
+            var firstPrimary = workspace.CreateWindow("primary-one");
+            var secondPrimary = workspace.CreateWindow("primary-two");
+            var firstManager = new FloatingWindowManager(workspace, _ => new Window());
+            var secondManager = new FloatingWindowManager(workspace, _ => new Window());
+
+            firstManager.RegisterPrimaryWindow(firstPrimary.Id, new Window());
+
+            var exception = Assert.Throws<InvalidOperationException>(() =>
+                secondManager.RegisterPrimaryWindow(secondPrimary.Id, new Window()));
+
+            Assert.Contains("exactly one primary", exception.Message.ToLowerInvariant());
+            Assert.Equal(firstPrimary.Id, firstManager.PrimaryWindowId);
+            Assert.Null(secondManager.PrimaryWindowId);
+            firstManager.Shutdown();
+        });
+    }
+
+    [Fact]
+    public void Shutdown_WhenTransferObserverThrowsCanBeRetriedWithoutReleasingPrimaryOwnership()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspace = new WorkspaceManager();
+            var primary = workspace.CreateWindow("main");
+            var tab = new WorkspaceTab("shutdown-retry", "Shutdown Retry", "document");
+            primary.TabManager.Add(tab);
+            var manager = new FloatingWindowManager(workspace, _ => new Window());
+            manager.RegisterPrimaryWindow(primary.Id, new Window());
+            var floatingHost = manager.TearOffTab(primary.Id, tab.Id);
+            EventHandler<TabTransferredEventArgs> throwingObserver = (_, _) =>
+                throw new InvalidOperationException("Observer failure.");
+            workspace.TabTransferred += throwingObserver;
+
+            Assert.Throws<InvalidOperationException>(() => manager.Shutdown());
+
+            Assert.Same(tab, Assert.Single(primary.TabManager.Tabs));
+            Assert.True(floatingHost.IsVisible);
+            var competingManager = new FloatingWindowManager(workspace, _ => new Window());
+            Assert.Throws<InvalidOperationException>(() =>
+                competingManager.RegisterPrimaryWindow(primary.Id, new Window()));
+
+            workspace.TabTransferred -= throwingObserver;
+            manager.Shutdown();
+
+            Assert.False(floatingHost.IsVisible);
+            var replacementManager = new FloatingWindowManager(workspace, _ => new Window());
+            replacementManager.RegisterPrimaryWindow(primary.Id, new Window());
+            replacementManager.Shutdown();
         });
     }
 

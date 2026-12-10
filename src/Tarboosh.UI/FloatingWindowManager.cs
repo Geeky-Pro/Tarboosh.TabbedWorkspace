@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Windows;
 using Tarboosh.TabbedWorkspace;
@@ -13,6 +14,9 @@ namespace Tarboosh.UI;
 /// </summary>
 public sealed class FloatingWindowManager
 {
+    private static readonly object PrimaryOwnershipSync = new();
+    private static readonly ConditionalWeakTable<WorkspaceManager, PrimaryOwnershipRegistration> PrimaryOwnerships = new();
+
     private readonly WorkspaceManager _workspace;
     private readonly Func<WorkspaceWindow, Window> _windowFactory;
     private readonly Dictionary<string, Window> _windows = new(StringComparer.Ordinal);
@@ -38,6 +42,36 @@ public sealed class FloatingWindowManager
     public event EventHandler<WorkspaceWindow>? FloatingWindowCreated;
     public event EventHandler<WorkspaceWindow>? FloatingWindowClosed;
 
+    internal void ReservePrimaryOwnership()
+    {
+        lock (PrimaryOwnershipSync)
+        {
+            if (PrimaryOwnerships.TryGetValue(_workspace, out var registration))
+            {
+                if (!ReferenceEquals(registration.Owner, this))
+                    throw new InvalidOperationException(
+                        "A WorkspaceManager can be owned by exactly one primary workspace host. Use a separate WorkspaceManager for each independent primary window.");
+
+                return;
+            }
+
+            PrimaryOwnerships.Add(_workspace, new PrimaryOwnershipRegistration(this));
+        }
+    }
+
+    internal void ReleasePrimaryOwnership()
+    {
+        lock (PrimaryOwnershipSync)
+        {
+            if (PrimaryOwnerships.TryGetValue(_workspace, out var registration) &&
+                ReferenceEquals(registration.Owner, this))
+                PrimaryOwnerships.Remove(_workspace);
+
+        }
+    }
+
+    private sealed record PrimaryOwnershipRegistration(FloatingWindowManager Owner);
+
     /// <summary>Associates the application's primary WPF window with an existing logical workspace window.</summary>
     public void RegisterPrimaryWindow(string workspaceWindowId, Window window)
     {
@@ -50,11 +84,22 @@ public sealed class FloatingWindowManager
         if (_windows.ContainsKey(workspaceWindowId))
             throw new InvalidOperationException("A WPF host is already registered for this workspace window.");
 
-        PrimaryWindowId = workspaceWindowId;
-        _windows.Add(workspaceWindowId, window);
-        _placementTrackers[workspaceWindowId] = new WorkspaceWindowPlacementTracker(
-            window,
-            _workspace.Windows.Single(item => string.Equals(item.Id, workspaceWindowId, StringComparison.Ordinal)));
+        ReservePrimaryOwnership();
+        try
+        {
+            PrimaryWindowId = workspaceWindowId;
+            _windows.Add(workspaceWindowId, window);
+            _placementTrackers[workspaceWindowId] = new WorkspaceWindowPlacementTracker(
+                window,
+                _workspace.Windows.Single(item => string.Equals(item.Id, workspaceWindowId, StringComparison.Ordinal)));
+        }
+        catch
+        {
+            _windows.Remove(workspaceWindowId);
+            PrimaryWindowId = null;
+            ReleasePrimaryOwnership();
+            throw;
+        }
     }
 
     public Window? GetWindow(string workspaceWindowId)
@@ -269,33 +314,45 @@ public sealed class FloatingWindowManager
         return true;
     }
 
-    /// <summary>Closes all floating hosts after returning their tabs to the primary workspace.</summary>
+    /// <summary>Shuts down floating hosts and releases primary ownership; call when the primary host is closing or this coordinator is being permanently replaced.</summary>
     public void Shutdown()
     {
         if (_isShuttingDown)
             return;
 
         _isShuttingDown = true;
-        _dragHoldCounts.Clear();
-        foreach (var id in _floatingWindowIds.ToArray())
+        try
         {
-            if (!_windows.TryGetValue(id, out var window))
-                continue;
+            _dragHoldCounts.Clear();
+            foreach (var id in _floatingWindowIds.ToArray())
+            {
+                if (!_windows.TryGetValue(id, out var window))
+                    continue;
 
-            ReattachAllTabs(id);
-            DetachFloatingWindowHandlers(window);
-            _windows.Remove(id);
-            _floatingWindowIds.Remove(id);
-            window.Close();
-            var logicalWindow = _workspace.Windows.FirstOrDefault(item =>
-                string.Equals(item.Id, id, StringComparison.Ordinal));
-            if (logicalWindow is not null && logicalWindow.TabManager.Tabs.Count == 0)
-                _workspace.RemoveWindow(id);
+                ReattachAllTabs(id);
+                DetachFloatingWindowHandlers(window);
+                _windows.Remove(id);
+                _floatingWindowIds.Remove(id);
+                window.Close();
+                var logicalWindow = _workspace.Windows.FirstOrDefault(item =>
+                    string.Equals(item.Id, id, StringComparison.Ordinal));
+                if (logicalWindow is not null && logicalWindow.TabManager.Tabs.Count == 0)
+                    _workspace.RemoveWindow(id);
+            }
+
+            if (PrimaryWindowId is { } primaryId &&
+                _placementTrackers.Remove(primaryId, out var primaryTracker))
+                primaryTracker.Dispose();
+
+            ReleasePrimaryOwnership();
         }
-
-        if (PrimaryWindowId is { } primaryId &&
-            _placementTrackers.Remove(primaryId, out var primaryTracker))
-            primaryTracker.Dispose();
+        catch
+        {
+            // A failed shutdown is retryable. Keep primary ownership while this coordinator
+            // is still attached, and allow a later call to finish the remaining cleanup.
+            _isShuttingDown = false;
+            throw;
+        }
     }
 
     private void RegisterFloatingWindow(WorkspaceWindow logicalWindow, Window window)
