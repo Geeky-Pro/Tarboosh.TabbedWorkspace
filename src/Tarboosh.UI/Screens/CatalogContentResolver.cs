@@ -127,6 +127,7 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
                 }
 
                 var title = registration.GetTitle(parameters);
+                cancellationToken.ThrowIfCancellationRequested();
                 createdTab = new WorkspaceTab(
                     Guid.NewGuid().ToString("N"),
                     title,
@@ -158,45 +159,74 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
                     tabKey,
                     new InvalidOperationException("The workspace returned an unsupported tab-open result."));
 
-            try
-            {
-                _stateTracker.Track(result.Tab, registration, stateSource!.Value);
-            }
-            catch (Exception trackingException)
-            {
-                _catalog.ReportDiagnostic(new ScreenCatalogDiagnostic(
-                    "StateTrackingFailed",
-                    registration.Key.Value,
-                    result.Tab.TabKey,
-                    $"Document state for screen '{registration.Key.Value}' could not be registered for lifetime tracking.",
-                    trackingException));
-            }
+            TrackCommittedTab(result.Tab, registration, stateSource!.Value);
             return ScreenOpenResult.Opened(registration.Key.Value, result.Tab);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            if (createdTab is not null)
+            if (createdTab is not null && IsRetainedByWorkspace(createdTab))
             {
-                lock (_sync)
-                    _bindings.Remove(createdTab.Id);
+                TrackCommittedTab(createdTab, registration, stateSource ?? ScreenStateSource.Parameters);
+                return ScreenOpenResult.Opened(registration.Key.Value, createdTab);
             }
+
+            CleanupUncommittedOpen(createdTab, createdState, registration, tabKey, stateSource);
             return ScreenOpenResult.Cancelled(registration.Key.Value, tabKey);
         }
         catch (Exception exception)
         {
-            if (createdTab is not null)
+            if (createdTab is not null && IsRetainedByWorkspace(createdTab))
             {
-                lock (_sync)
-                    _bindings.Remove(createdTab.Id);
+                TrackCommittedTab(createdTab, registration, stateSource ?? ScreenStateSource.Parameters);
+                _catalog.ReportDiagnostic(new ScreenCatalogDiagnostic(
+                    "OpenObserverFailed",
+                    registration.Key.Value,
+                    createdTab.TabKey,
+                    $"A workspace observer failed after screen '{registration.Key.Value}' was committed.",
+                    exception));
+                return ScreenOpenResult.Opened(registration.Key.Value, createdTab);
             }
 
-            if (createdState is not null && stateSource.HasValue &&
-                registration.ResolveStateOwnership(stateSource.Value) == ScreenStateOwnership.Library &&
-                (createdTab is null || !IsRetainedByWorkspace(createdTab)))
-                _ = DisposeUntrackedStateAsync(registration, tabKey, createdState, stateSource.Value);
-
+            CleanupUncommittedOpen(createdTab, createdState, registration, tabKey, stateSource);
             return ScreenOpenResult.Failed(registration.Key.Value, tabKey, exception);
         }
+    }
+
+    private void TrackCommittedTab(
+        WorkspaceTab tab,
+        ScreenRegistration registration,
+        ScreenStateSource source)
+    {
+        try
+        {
+            _stateTracker.Track(tab, registration, source);
+        }
+        catch (Exception trackingException)
+        {
+            _catalog.ReportDiagnostic(new ScreenCatalogDiagnostic(
+                "StateTrackingFailed",
+                registration.Key.Value,
+                tab.TabKey,
+                $"Document state for screen '{registration.Key.Value}' could not be registered for lifetime tracking.",
+                trackingException));
+        }
+    }
+
+    private void CleanupUncommittedOpen(
+        WorkspaceTab? tab,
+        object? state,
+        ScreenRegistration registration,
+        string tabKey,
+        ScreenStateSource? source)
+    {
+        if (tab is not null)
+        {
+            lock (_sync)
+                _bindings.Remove(tab.Id);
+        }
+
+        if (state is not null && source.HasValue)
+            _ = DisposeUntrackedStateAsync(registration, tabKey, state, source.Value);
     }
 
     private void UpdateCatalog(ScreenCatalog catalog)
