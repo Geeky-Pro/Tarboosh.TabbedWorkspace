@@ -56,9 +56,10 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
                 integration = new CatalogContentResolver(workspace, catalog);
                 Instances.Add(workspace, integration);
             }
-            else
+            else if (!ReferenceEquals(integration._catalog, catalog))
             {
-                integration.UpdateCatalog(catalog);
+                throw new InvalidOperationException(
+                    "All hosts in one workspace must use the same ScreenCatalog. Inject the primary workspace catalog into every floating or embedded host.");
             }
 
             return integration;
@@ -232,7 +233,16 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
             _ = DisposeUntrackedStateAsync(registration, tabKey, state, source.Value);
     }
 
-    private void UpdateCatalog(ScreenCatalog catalog)
+    internal static void UpdateCatalogIfExists(WorkspaceManager workspace, ScreenCatalog catalog)
+    {
+        lock (InstancesSync)
+        {
+            if (Instances.TryGetValue(workspace, out var integration))
+                integration.UpdateCatalog(catalog);
+        }
+    }
+
+    internal void UpdateCatalog(ScreenCatalog catalog)
     {
         if (ReferenceEquals(_catalog, catalog))
             return;
