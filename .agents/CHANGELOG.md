@@ -712,3 +712,14 @@ For each future implementation task, add date, changed files/features, decisions
 - Updated the Screen Catalog guide to clarify that registration kind—not parameter nullability—defines screen identity semantics.
 - [Build and Test #494](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48658738744) passed on head `ec45327ad9c59f8793165444033594e25a17b9dc`: 74 Core tests + 70 WPF integration tests passed; 0 warnings/errors.
 - [NuGet package validation #124](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48658738785) passed on the same head, including Core/WPF packing, metadata/dependency checks, local-feed PackageReference consumer restore/build, startup smoke test, and artifact upload.
+
+## 2026-12-11 — Screen Catalog Phase 4: State Ownership & Lifecycle Tracking
+
+- Started branch feature/screen-state-lifecycle from merged PR #7 main commit 3ae19912243fe6f61fdc2d7c935c78ce59100737.
+- Added source-based effective ownership resolution: StateFactory/RestoreState => Library; caller parameters adopted as state => Consumer; explicit registration ownership wins.
+- Added the internal per-workspace ScreenStateLifetimeTracker, which reconciles exact tab instances against all open windows and Recently Closed histories using existing G5 notifications.
+- Reopen preserves the existing state/ownership association; cross-window transfer is not treated as final close; history eviction/clear and window removal release final references.
+- Added reference counting for a state object shared by multiple tracked tabs and weak ownership/disposal markers to avoid retaining disposed objects.
+- Added ScreenCatalogDiagnostic and a non-throwing ScreenCatalog.Diagnostic event for state disposal failures; async disposal is preferred and failure is isolated.
+- Added focused WPF integration tests for source inference, explicit overrides, reopen, transfer, history eviction, window removal/workspace shutdown, shared references, and disposal failures.
+- Windows Build/Test and NuGet validation for the PR head are pending.
