@@ -475,7 +475,7 @@ public partial class TabbedWorkspace : UserControl
         if (ScreenCatalog is null)
             throw new InvalidOperationException("No ScreenCatalog is configured.");
         var workspace = WorkspaceManager ?? FloatingWindowManager?.Workspace ??
-            throw new InvalidOperationException("OpenScreenAsync requires a workspace-backed control with a FloatingWindowManager.");
+            throw new InvalidOperationException("OpenScreenAsync requires a WorkspaceManager or a FloatingWindowManager.");
         if (string.IsNullOrWhiteSpace(WorkspaceWindowId))
             throw new InvalidOperationException("OpenScreenAsync requires a WorkspaceWindowId.");
 
