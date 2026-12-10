@@ -18,8 +18,24 @@ public sealed class ScreenStateLifetimeTrackerTests
             var catalog = new ScreenCatalog();
             var tracker = new ScreenStateLifetimeTracker(workspace, catalog);
             var state = new CountingState();
-            var tab = CreateTab("invoice-1", state);
-            tracker.Track(tab, CreateRegistration("invoice"), ScreenStateSource.StateFactory);
+            var factoryCalls = 0;
+            var restoreCalls = 0;
+            var registration = new ScreenRegistration("invoice", _ => new TestView())
+            {
+                Title = "Invoice",
+                StateFactory = _ =>
+                {
+                    factoryCalls++;
+                    return state;
+                },
+                RestoreState = (_, _) =>
+                {
+                    restoreCalls++;
+                    return ValueTask.FromResult<object?>(state);
+                }
+            };
+            var tab = CreateTab("invoice-1", registration.StateFactory!(null)!);
+            tracker.Track(tab, registration, ScreenStateSource.StateFactory);
             window.TabManager.Add(tab);
 
             Assert.True(window.TabManager.Remove(tab.Id));
@@ -36,6 +52,8 @@ public sealed class ScreenStateLifetimeTrackerTests
             tracker.WaitForPendingDisposalsAsync().GetAwaiter().GetResult();
 
             Assert.Equal(1, state.DisposeCount);
+            Assert.Equal(1, factoryCalls);
+            Assert.Equal(0, restoreCalls);
             Assert.False(window.TabManager.ClearRecentlyClosed());
             Assert.True(workspace.RemoveWindow(window.Id));
             Assert.Equal(1, state.DisposeCount);
