@@ -31,6 +31,50 @@ Active Workspace Content
 
 Existing application shells can continue to use `TabbedWorkspace` directly and supply their own shared floating-window coordinator.
 
+## Screen Catalog — one-call screen opening
+
+For application-style navigation, use the optional application-level `ScreenCatalog`. It stores screen definitions only; open tabs and document state remain owned by the workspace engine. The default `TabbedWindow` creates an empty catalog automatically. Supply one shared catalog when several independent workspaces should expose the same screen definitions.
+
+```csharp
+var catalog = new ScreenCatalog();
+
+catalog.RegisterScreen<CompanyInfoView>("company-info", screen =>
+{
+    screen.Title = "Company Information";
+    screen.Icon = ScreenIcon.FromResource("CompanyIcon");
+});
+
+catalog.RegisterScreen<InvoiceParameters, InvoiceView>("sales-invoice", screen =>
+{
+    screen.ContentKey = "sales.invoice";
+    screen.TitleSelector = p => $"Sales invoice #{p.InvoiceId}";
+    screen.TabKeySelector = p => $"sales-invoice:{p.InvoiceId}";
+    screen.StateFactory = p => new InvoiceDocument(p.InvoiceId);
+    screen.DuplicatePolicy = DuplicateTabPolicy.ActivateExisting;
+    screen.Icon = ScreenIcon.FromResource("InvoiceIcon");
+});
+
+var window = new TabbedWindow { ScreenCatalog = catalog };
+var result = await window.OpenScreenAsync(
+    "sales-invoice",
+    new InvoiceParameters(279));
+
+if (result.Status == ScreenOpenStatus.ActivatedExisting)
+{
+    // The existing document tab is now active.
+}
+```
+
+The generic registration overload type-checks the parameter, title selector, tab-key selector, and state factory. The untyped `ScreenRegistration` / `Register` path is also available for dynamic registration. Screen keys and content keys use ordinal, case-sensitive comparison; content keys must be unique within a catalog.
+
+A screen without parameters is a singleton and defaults to `ActivateExisting`. A parameterized screen with a `TabKeySelector` uses that stable document identity and the configured screen policy, falling back to the workspace policy. A parameterized screen without a selector receives a fresh unique tab key and opens as a new tab on every call. The screen-level duplicate policy overrides the workspace policy for that call only.
+
+`OpenScreenAsync` returns `Opened`, `ActivatedExisting`, `Rejected`, `Cancelled`, or `Failed`. Unknown screen keys and invalid registrations are programmer errors and throw. A state-factory or tab-construction failure returns `Failed` without adding a partial tab; a view-resolution failure after the tab is committed continues through the existing `ContentResolutionFailed` pipeline.
+
+The registered view factory runs per host. It receives the logical tab and its existing state through `ScreenContentContext`; when a tab moves to a floating host, that host creates a new view over the same logical state. Icons are shareable definitions (`ImageSource`, resource key, or `DataTemplate`), never live UI elements. Resource-key icons are resolved against the receiving host so theme-specific resources can update dynamically.
+
+For an embedded `TabbedWorkspace`, set `ScreenCatalog`, `WorkspaceManager`, and `WorkspaceWindowId` in addition to its existing `Manager` property before calling `OpenScreenAsync`. The catalog resolver composes with an optional existing `ContentResolver` and delegates non-catalog content to it.
+
 ### Empty workspace, loading, and error presentation
 
 The control exposes separate presentation states so an application can customize each case without replacing the content host:
