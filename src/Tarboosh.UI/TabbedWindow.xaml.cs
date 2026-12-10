@@ -41,8 +41,9 @@ public class TabbedWindow : ChromelessWindow
         BindWorkspaceProperties();
         Closing += OnClosing;
 
+        ScreenCatalog = new ScreenCatalog();
         var workspaceManager = new WorkspaceManager();
-        var floatingWindowManager = CreateFloatingWindowManager(workspaceManager);
+        var floatingWindowManager = CreateFloatingWindowManager(workspaceManager, ScreenCatalog);
         floatingWindowManager.ReservePrimaryOwnership();
         WorkspaceWindow? workspaceWindow = null;
         try
@@ -67,7 +68,8 @@ public class TabbedWindow : ChromelessWindow
         BindWorkspaceProperties();
         Closing += OnClosing;
 
-        var floatingWindowManager = CreateFloatingWindowManager(workspaceManager);
+        ScreenCatalog = new ScreenCatalog();
+        var floatingWindowManager = CreateFloatingWindowManager(workspaceManager, ScreenCatalog);
         floatingWindowManager.ReservePrimaryOwnership();
         WorkspaceWindow? workspaceWindow = null;
         try
@@ -100,6 +102,8 @@ public class TabbedWindow : ChromelessWindow
         Bind(nameof(ItemTemplateSelector), TabbedWorkspaceControl.ItemTemplateSelectorProperty);
         Bind(nameof(ItemContainerStyle), TabbedWorkspaceControl.ItemContainerStyleProperty);
         Bind(nameof(ContentResolver), TabbedWorkspaceControl.ContentResolverProperty);
+        Bind(nameof(ScreenCatalog), TabbedWorkspaceControl.ScreenCatalogProperty);
+        Bind(nameof(WorkspaceManager), TabbedWorkspaceControl.WorkspaceManagerProperty);
         Bind(nameof(ContentCachePolicy), TabbedWorkspaceControl.ContentCachePolicyProperty);
         Bind(nameof(ActiveContentTemplate), TabbedWorkspaceControl.ActiveContentTemplateProperty);
         Bind(nameof(ActiveContentTemplateSelector), TabbedWorkspaceControl.ActiveContentTemplateSelectorProperty);
@@ -139,6 +143,23 @@ public class TabbedWindow : ChromelessWindow
 
     /// <summary>The floating-window coordinator created for this host.</summary>
     public FloatingWindowManager FloatingWindowManager => _floatingWindowManager;
+
+    /// <summary>Application-level screen definitions shared by this workspace and its floating hosts.</summary>
+    public ScreenCatalog ScreenCatalog
+    {
+        get => (ScreenCatalog)GetValue(ScreenCatalogProperty);
+        set => SetValue(ScreenCatalogProperty, value);
+    }
+
+    public static readonly DependencyProperty ScreenCatalogProperty =
+        RegisterProperty(nameof(ScreenCatalog), typeof(ScreenCatalog), null, OnScreenCatalogChanged);
+
+    /// <summary>Opens a registered screen in this window's logical workspace.</summary>
+    public ValueTask<ScreenOpenResult> OpenScreenAsync(
+        string screenKey,
+        object? parameters = null,
+        CancellationToken cancellationToken = default) =>
+        PART_Workspace.OpenScreenAsync(screenKey, parameters, cancellationToken);
 
     /// <summary>Consumer-owned observable collection adapted into the logical tab manager.</summary>
     public IEnumerable? ItemsSource
@@ -356,8 +377,13 @@ public class TabbedWindow : ChromelessWindow
 
     public event EventHandler<Exception>? WindowCloseFailed;
 
-    private static DependencyProperty RegisterProperty(string name, Type propertyType, object? defaultValue = null) =>
-        DependencyProperty.Register(name, propertyType, typeof(TabbedWindow), new PropertyMetadata(defaultValue));
+    private static DependencyProperty RegisterProperty(
+        string name,
+        Type propertyType,
+        object? defaultValue = null,
+        PropertyChangedCallback? propertyChanged = null) =>
+        DependencyProperty.Register(name, propertyType, typeof(TabbedWindow),
+            new PropertyMetadata(defaultValue, propertyChanged));
 
     private static DependencyProperty RegisterTwoWayProperty(
         string name,
@@ -395,19 +421,23 @@ public class TabbedWindow : ChromelessWindow
             window.PART_Workspace.SetCurrentValue(TabbedWorkspaceControl.SelectedIndexProperty, e.NewValue));
     }
 
-    private static FloatingWindowManager CreateFloatingWindowManager(WorkspaceManager workspaceManager)
+    private static FloatingWindowManager CreateFloatingWindowManager(
+        WorkspaceManager workspaceManager,
+        ScreenCatalog screenCatalog)
     {
         FloatingWindowManager? floatingWindowManager = null;
         floatingWindowManager = new FloatingWindowManager(workspaceManager,
-            workspaceWindow => new TabbedWindow(workspaceManager, workspaceWindow, floatingWindowManager!));
+            workspaceWindow => new TabbedWindow(workspaceManager, workspaceWindow, floatingWindowManager!, screenCatalog));
         return floatingWindowManager;
     }
 
     private TabbedWindow(
         WorkspaceManager workspaceManager,
         WorkspaceWindow workspaceWindow,
-        FloatingWindowManager floatingWindowManager)
+        FloatingWindowManager floatingWindowManager,
+        ScreenCatalog screenCatalog)
     {
+        ScreenCatalog = screenCatalog;
         Content = PART_Workspace;
         BindWorkspaceProperties();
         Closing += OnClosing;
@@ -444,6 +474,8 @@ public class TabbedWindow : ChromelessWindow
 
         HookWorkspaceSelectionSynchronization();
         PART_Workspace.Manager = workspaceWindow.TabManager;
+        PART_Workspace.WorkspaceManager = workspaceManager;
+        PART_Workspace.ScreenCatalog = ScreenCatalog;
         PART_Workspace.WorkspaceWindowId = workspaceWindow.Id;
         PART_Workspace.FloatingWindowManager = floatingWindowManager;
         PART_Workspace.ShowWindowChromeControls = true;
@@ -508,6 +540,13 @@ public class TabbedWindow : ChromelessWindow
         SelectedIndexDescriptor.RemoveValueChanged(PART_Workspace, OnWorkspaceSelectionChanged);
     }
 
+    private static void OnScreenCatalogChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
+    {
+        var window = (TabbedWindow)dependencyObject;
+        if (window.PART_Workspace is not null)
+            window.PART_Workspace.ScreenCatalog = e.NewValue as ScreenCatalog;
+    }
+
     private static void OnWorkspaceManagerChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
     {
         var window = (TabbedWindow)dependencyObject;
@@ -532,7 +571,7 @@ public class TabbedWindow : ChromelessWindow
         }
 
         var nextManager = e.NewValue as WorkspaceManager ?? new WorkspaceManager();
-        var nextFloatingWindowManager = CreateFloatingWindowManager(nextManager);
+        var nextFloatingWindowManager = CreateFloatingWindowManager(nextManager, window.ScreenCatalog);
         try
         {
             // Reserve before tearing down the current workspace so a rejected manager swap is non-destructive.
