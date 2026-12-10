@@ -491,7 +491,13 @@ public sealed class ScreenRestorePipelineTests
     private sealed class DisposableState : IDisposable
     {
         public int DisposeCount { get; private set; }
-        public void Dispose() => DisposeCount++;
+        public TaskCompletionSource<bool> Disposed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void Dispose()
+        {
+            DisposeCount++;
+            Disposed.TrySetResult(true);
+        }
     }
 
     private static void RunOnStaThread(Action action)
