@@ -680,3 +680,35 @@ For each future implementation task, add date, changed files/features, decisions
 - The previous PR #6 head passed Windows Build and Test #468 (73 Core tests + 58 WPF integration tests; 0 build warnings/errors) and NuGet package validation #101, including local-feed consumer restore/build and startup smoke test.
 - Those runs predate retargeting and documentation reconciliation; fresh CI is required on the reconciled PR head.
 
+
+## 2026-12-11 — Screen Catalog API Definitions (Phase 3)
+
+### Implemented
+- Started independent branch `feature/screen-catalog-api` from the merged `main` baseline (`a8f9be4187fd753001bc72dd12c60ae04e8e4d93`).
+- Added `ScreenCatalog` as an application-level definitions registry; it stores no tab, view, or document-state instances.
+- Added ordinal/case-sensitive `ScreenKey` and `ContentKey` value types. `ContentKey` defaults to the screen key and is unique across registrations.
+- Added `ScreenRegistration`, typed/untyped registration builders, typed title/tab-key/state/view delegates, and a per-host `ScreenContentContext`.
+- Added shareable `ScreenIcon` descriptors for `ImageSource`, resource keys, and `DataTemplate`.
+- Added `ScreenStateOwnership`, `ScreenRestoreContext`, and the `ScreenOpenResult` / `ScreenOpenStatus` outcome vocabulary.
+- Added focused WPF integration tests and `docs/guides/screen-catalog.md`.
+
+### Scope boundary
+- This commit implements the registration/identity API foundation only. `OpenScreenAsync`, catalog resolver and host wiring, lifetime tracking, default header icon rendering, and restore orchestration remain subsequent implementation work.
+
+### Validation
+- The main merge baseline passed Build and Test #473 on merge commit `a8f9be4`.
+- NuGet package validation #103 passed on the exact PR #6 head `8f709239` before merge. The package workflow is not configured for `push` on `main`.
+- [Build and Test #487](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48657355200) passed on commit `0e89cd03e8caeaec091d98ae32551939e9066537`: 74 Core tests and 69 WPF integration tests passed, with 0 warnings and 0 errors.
+- [NuGet package validation #117](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48657355305) passed on the same commit: both packages packed, metadata/dependency checks passed, the PackageReference consumer sample restored and built against a local feed, its startup smoke test passed, and artifacts uploaded.
+- Validation ran on GitHub's Windows CI; no local Windows build/test was run in this environment.
+
+
+## 2026-12-11 — Typed Screen Registration Null-Parameter Correction
+
+- Fixed singleton detection to use registration metadata (ParametersType) rather than the runtime parameter value.
+- Typed registrations remain parameterized for null/omitted parameters: a configured tab-key selector receives null, otherwise a fresh unique tab key is used, and the workspace duplicate policy remains in effect unless explicitly overridden by the registration.
+- Parameterless registrations retain their screen-key identity and default ActivateExisting behavior.
+- Added a focused WPF integration regression test for typed-null and parameterless behavior.
+- Updated the Screen Catalog guide to clarify that registration kind—not parameter nullability—defines screen identity semantics.
+- [Build and Test #494](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48658738744) passed on head `ec45327ad9c59f8793165444033594e25a17b9dc`: 74 Core tests + 70 WPF integration tests passed; 0 warnings/errors.
+- [NuGet package validation #124](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48658738785) passed on the same head, including Core/WPF packing, metadata/dependency checks, local-feed PackageReference consumer restore/build, startup smoke test, and artifact upload.
