@@ -802,6 +802,13 @@ public partial class TabbedWorkspace : UserControl
             return;
         }
 
+        if (_catalogIntegration is not null && _catalogIntegration.IsShuttingDown)
+        {
+            _catalogIntegration = null;
+            _catalogWorkspace = null;
+            _catalogResolver = null;
+        }
+
         if (_catalogIntegration is not null && ReferenceEquals(_catalogWorkspace, workspace))
         {
             _catalogIntegration.UpdateCatalog(ScreenCatalog);
@@ -820,7 +827,7 @@ public partial class TabbedWorkspace : UserControl
         if (workspace is null || ScreenCatalog is null)
             return null;
 
-        if (_catalogIntegration is null || !ReferenceEquals(_catalogWorkspace, workspace))
+        if (_catalogIntegration is null || _catalogIntegration.IsShuttingDown || !ReferenceEquals(_catalogWorkspace, workspace))
         {
             _catalogIntegration = CatalogContentResolver.GetOrCreate(workspace, ScreenCatalog);
             _catalogWorkspace = workspace;
