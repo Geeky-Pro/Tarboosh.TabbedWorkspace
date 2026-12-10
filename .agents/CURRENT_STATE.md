@@ -1,14 +1,14 @@
 # Current Project State
 
-Last reviewed against repository changes: 2026-12-11 (PR #7 merged to `main`; Screen Catalog Phase 4 state ownership/lifetime tracking in progress on `feature/screen-state-lifecycle`)
+Last reviewed against repository changes: 2026-12-11 (PR #9 merged to `main`; Screen Catalog Phase 5 Restore Pipeline & Host Integration in progress on `feature/screen-restore-host-integration`)
 
 ## Overall status
-Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The embeddable `TabbedWorkspace` remains the canonical control, and the optional `TabbedWindow` façade now composes it with a self-contained manager/window/floating-host factory or an injected `WorkspaceManager`. Header customization, consumer MVVM adapters, content resolution, layout persistence, preview packaging, and consumer samples are implemented; schema migrations, resolver placeholders, DPI/accessibility validation, SourceLink, license metadata, package publishing, and ADR 0011 single-primary enforcement is merged into `main` through PR #5; Core G1/G5 prerequisites are merged through PR #6; the Screen Catalog registration model is merged in PR #7; Phase 4 state ownership/lifetime tracking is implemented on `feature/screen-state-lifecycle` in open PR #9; Build and Test #499 and NuGet validation #128 passed on branch head `48a00ca74212b852ba84d76e9cc9a47151bbdfed`.
+Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The embeddable `TabbedWorkspace` remains the canonical control, and the optional `TabbedWindow` façade composes it with a workspace manager and floating-host factory. Header customization, consumer MVVM adapters, content resolution, layout persistence, preview packaging, and consumer samples are implemented; ADR 0011 enforcement is merged through PR #5, Core G1/G5 prerequisites through PR #6, Screen Catalog registration/typed-null identity through PR #7, and state ownership/lifetime tracking through merged PR #9. Screen Catalog Phase 5 host integration and restore pipeline are implemented on `feature/screen-restore-host-integration`; Windows CI and package validation are pending on this branch.
 
-## Screen Catalog readiness (2026-12-09)
+## Screen Catalog readiness (2026-12-11)
 
 - ADR 0012 is accepted, and `docs/development/screen-catalog-public-api-design.md` is approved for implementation.
-- The accepted design is the implementation contract; Phase 3 is now implementing the public registration/identity API in `Tarboosh.UI`.
+- The accepted design is the implementation contract. Phase 3 registration/identity and Phase 4 state ownership/lifetime are merged; Phase 5 host integration and restore are under validation on the current feature branch.
 - Implementation order: (1) enforce ADR 0011 single-primary ownership (merged through PR #5), (2) implement the Core G1/G5 prerequisites (PR #6), then (3) implement the UI-layer Screen Catalog, state lifetime tracking, restore pipeline, and host integration.
 - G1/G5 implementation and focused Core tests were merged through PR #6. Build and Test #473 passed on merge commit `a8f9be4`; NuGet validation #103 passed on PR #6 head `8f709239` before merge.
 - The documentation alignment was merged to `main` in PR #4; its accepted design and roadmap are now the baseline for this branch.
@@ -131,10 +131,9 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Windows CI run #47254732293 passed Restore, Build, and Test for commit `2c9445a2da2bce12244225a668245d2298eb9a48`: 40 Core unit tests and 30 WPF integration tests passed; build reported 0 warnings and 0 errors. This includes initial resolver caching, host-owned disposal, error handling, loading/error template selection, cancellation on tab activation changes, and stale host-owned result disposal.
 
 ## Next implementation action
-1. Complete Phase 3 Screen Catalog API implementation/review and verify Windows Build and Test plus NuGet package validation on its PR head.
-2. Implement Phase 4 state ownership/lifetime tracking using the G5 recently-closed notifications.
-3. Implement Phase 5 restore pipeline and host integration, including `OpenScreenAsync`, catalog content resolution, and floating-host catalog sharing.
-4. Harden resolver cancellation and stale-completion behavior with deterministic delayed-resolution tests, then continue accessibility, mixed-DPI/multi-monitor, persistence migration, and release-readiness work.
+1. Complete Windows Build and Test plus NuGet package validation for the Phase 5 branch and review the resulting PR.
+2. Merge only after explicit owner approval.
+3. Continue consumer-facing restore-failure policy, persistence migration/recovery, accessibility, and mixed-DPI/multi-monitor validation.
 
 - The consumer sample now composes a shared `WorkspaceManager` and `FloatingWindowManager`, registers its primary chromeless host, and supplies `WorkspaceWindowId` plus the shared floating manager to the public `TabbedWorkspace` control. This enables the existing pointer-tracked `TabDragSession` path in the consumer sample rather than falling back to the non-workspace legacy drag path.
 - Floating sample windows are created as chromeless hosts containing the public `TabbedWorkspace` control, using the transferred tab's retained `WorkspaceTab.State` for content. The primary consumer collection remains the source of truth for its host; the floating host deliberately does not attach a second ItemsSource bridge to the same logical tabs.
@@ -176,7 +175,21 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Library-owned disposable state is released once after its final tracked tab reference leaves all workspace windows and Recently Closed histories. Shared state instances are reference-counted; consumer ownership prevents library disposal.
 - IAsyncDisposable is preferred over IDisposable. Disposal failures are converted to ScreenCatalog.Diagnostic events (StateDisposalFailed); diagnostic handlers are isolated so failures do not block other lifecycle operations.
 - Added WPF integration coverage for ownership inference/overrides, close/reopen, cross-window transfer, history eviction, window removal/workspace shutdown, shared state references, and sync/async disposal failures.
-- Implementation is complete for this phase on open PR #9. Fresh Build and Test #499 passed on branch head `48a00ca74212b852ba84d76e9cc9a47151bbdfed` (74 Core + 79 WPF integration tests; 0 failed/skipped; 0 build warnings/errors). NuGet package validation #128 passed on the same head, including package packing, consumer restore/build, startup smoke tests, and artifact upload. PR #9 remains unmerged pending owner review.
+- Implementation was completed and merged to `main` through PR #9. Build and Test #499 passed on the validated PR head `48a00ca74212b852ba84d76e9cc9a47151bbdfed` (74 Core + 79 WPF integration tests; 0 failed/skipped; 0 build warnings/errors). NuGet package validation #128 passed on the same head, including package packing, consumer restore/build, startup smoke tests, and artifact upload.
 
 
-- PR #9: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/pull/9 — Phase 4 state ownership/lifetime tracker, source-based ownership inference, and non-blocking disposal diagnostics. Fresh CI passed on branch head `48a00ca74212b852ba84d76e9cc9a47151bbdfed` (#499 and #128). This final state/changelog entry is documentation-only and does not alter implementation or tests.
+- PR #9: https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/pull/9 — Phase 4 state ownership/lifetime tracker, source-based ownership inference, and non-blocking disposal diagnostics. Merged to `main`; CI passed on its validated head `48a00ca74212b852ba84d76e9cc9a47151bbdfed` (#499 and #128).
+
+
+## Screen Catalog — Phase 5 Restore Pipeline & Host Integration (2026-12-11)
+
+- Started independent branch `feature/screen-restore-host-integration` from `main` at merge commit `bca7a818fb9a3c8c05faf294d05c0fa11fc1585f` (PR #9 merge).
+- Added default `ScreenCatalog` instances to standalone `TabbedWorkspace` and `TabbedWindow`; both expose `OpenScreenAsync`. Applications can explicitly inject one shared catalog. Floating hosts inherit the primary workspace catalog and cannot create or replace it independently.
+- Added one UI-layer `CatalogContentResolver` per `WorkspaceManager`. Its tab-ID binding map is workspace-scoped; the shared `ScreenCatalog` remains definitions-only. Per-host adapters preserve each host's optional inner resolver.
+- Added dispatcher-marshaled atomic screen opening, registration-driven tab keys and duplicate policies, caller/state-factory state creation, and post-commit result semantics.
+- Connected persisted-tab state restoration to the per-workspace resolver. Restore operations are single-flight per tab under the workspace lifetime token; cancelling one host only cancels that host's wait. Recently Closed reopen reuses its registration binding and never reruns the restore delegate.
+- Workspace shutdown/final-window removal cancels the lifetime token. Late restore results are discarded and never written to `WorkspaceTab.State`; library-owned discarded state is disposed unless the tracker already knows the instance is shared, consumer-owned, or disposed.
+- Post-commit view/restore failures flow through the existing content-resolution error presentation and diagnostics; they do not convert an already committed `ScreenOpenResult` into `Failed`.
+- Added default header icon rendering with dynamic resource support. A consumer `ItemTemplate` or `ItemTemplateSelector` replaces the full default header content, including the icon.
+- Added WPF integration tests for open/duplicate activation, view failure after commit, new-open versus persisted restore, cross-host single-flight, independent host cancellation, Recently Closed reopen, restore failure diagnostics, late-result disposal, floating catalog inheritance, and dynamic header icons.
+- PR creation and final Windows CI/package validation are pending. No PR has been merged by the assistant.
