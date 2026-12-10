@@ -25,6 +25,7 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
     private readonly Dictionary<string, RegistrationBinding> _bindings = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Lazy<Task<object?>>> _restores = new(StringComparer.Ordinal);
     private readonly CancellationTokenSource _lifetime = new();
+    private readonly CancellationToken _lifetimeToken;
     private readonly ScreenStateLifetimeTracker _stateTracker;
     private ScreenCatalog _catalog;
     private bool _disposed;
@@ -33,6 +34,7 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
     {
         _workspace = workspace;
         _catalog = catalog;
+        _lifetimeToken = _lifetime.Token;
         _stateTracker = new ScreenStateLifetimeTracker(workspace, catalog);
         _workspace.TabClosed += OnTabClosed;
         _workspace.RecentlyClosedTabsChanged += OnRecentlyClosedTabsChanged;
@@ -314,7 +316,7 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
         object? restoredState;
         try
         {
-            restoredState = await registration.RestoreState!(context, _lifetime.Token).ConfigureAwait(true);
+            restoredState = await registration.RestoreState!(context, _lifetimeToken).ConfigureAwait(true);
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
         {
@@ -349,7 +351,7 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
         {
             await DisposeUntrackedStateAsync(registration, tab.TabKey, restoredState, ScreenStateSource.RestoreState).ConfigureAwait(true);
             if (_lifetime.IsCancellationRequested || _disposed)
-                throw new OperationCanceledException(_lifetime.Token);
+                throw new OperationCanceledException(_lifetimeToken);
         }
 
         return restoredState;
