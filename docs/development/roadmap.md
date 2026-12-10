@@ -69,7 +69,7 @@ For the current consumer-readiness assessment, priorities, and testable phase ex
 - [x] Keep post-commit view/restore failures in the existing content-resolution error pipeline; they never rewrite an already committed ScreenOpenResult to Failed.
 - [x] Render screen icons in the default TabHeader, retain dynamic resource updates, and let consumer ItemTemplate/ItemTemplateSelector replace the default header including its icon.
 - [x] Add WPF integration coverage for opening/duplicate activation, post-commit view failure, new-open versus persisted restore, cross-host single-flight, host cancellation, Recently Closed reopen, shutdown late-result disposal, floating catalog inheritance, and icon behavior.
-- [ ] Pass Windows Build/Test and NuGet package validation on the final PR head.
+- [x] Pass Windows Build/Test #512 (74 Core + 85 WPF integration tests; 0 failed/skipped; 0 build warnings/errors) and NuGet package validation #140 (Core/WPF pack, metadata, consumer restore/build, startup smoke test) on PR #10 head `b55cdd93848fb43ad8ef1dbee322617a70a5301e`.
 
 ## Productization Phase 5 — Persistence
 - [x] Define and validate versioned JSON layout schema v1; schema migration support remains pending.
