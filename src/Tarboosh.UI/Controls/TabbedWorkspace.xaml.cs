@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
+using Tarboosh.UI;
 using Tarboosh.UI.Adapters;
 using Tarboosh.UI.Content;
 
@@ -26,6 +27,8 @@ public partial class TabbedWorkspace : UserControl
     private string? _contentTabId;
     private long _contentResolutionVersion;
     private ContentPresentationState _contentPresentationState;
+    private CatalogContentResolver? _catalogIntegration;
+    private IWorkspaceContentResolver? _catalogResolver;
 
     public TabbedWorkspace()
     {
@@ -358,7 +361,19 @@ public partial class TabbedWorkspace : UserControl
     }
 
     public static readonly DependencyProperty WorkspaceWindowIdProperty =
-        DependencyProperty.Register(nameof(WorkspaceWindowId), typeof(string), typeof(TabbedWorkspace));
+        DependencyProperty.Register(nameof(WorkspaceWindowId), typeof(string), typeof(TabbedWorkspace),
+            new PropertyMetadata(null, OnWorkspaceIntegrationChanged));
+
+    /// <summary>Application-level screen definitions. A workspace owns its tab-to-registration bindings separately.</summary>
+    public ScreenCatalog? ScreenCatalog
+    {
+        get => (ScreenCatalog?)GetValue(ScreenCatalogProperty);
+        set => SetValue(ScreenCatalogProperty, value);
+    }
+
+    public static readonly DependencyProperty ScreenCatalogProperty =
+        DependencyProperty.Register(nameof(ScreenCatalog), typeof(ScreenCatalog), typeof(TabbedWorkspace),
+            new PropertyMetadata(null, OnWorkspaceIntegrationChanged));
 
     public FloatingWindowManager? FloatingWindowManager
     {
@@ -367,7 +382,8 @@ public partial class TabbedWorkspace : UserControl
     }
 
     public static readonly DependencyProperty FloatingWindowManagerProperty =
-        DependencyProperty.Register(nameof(FloatingWindowManager), typeof(FloatingWindowManager), typeof(TabbedWorkspace));
+        DependencyProperty.Register(nameof(FloatingWindowManager), typeof(FloatingWindowManager), typeof(TabbedWorkspace),
+            new PropertyMetadata(null, OnWorkspaceIntegrationChanged));
 
     public bool EnableTearOff
     {
@@ -436,6 +452,28 @@ public partial class TabbedWorkspace : UserControl
         var control = (TabbedWorkspace)dependencyObject;
         control.PART_TabStrip.ConfirmUnsavedChangesAsync =
             e.NewValue as Func<WorkspaceTab, CancellationToken, ValueTask<bool>>;
+    }
+
+    /// <summary>Opens a registered screen in this control's logical workspace window.</summary>
+    public ValueTask<ScreenOpenResult> OpenScreenAsync(
+        string screenKey,
+        object? parameters = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(screenKey);
+        if (ScreenCatalog is null)
+            throw new InvalidOperationException("No ScreenCatalog is configured.");
+        var workspace = FloatingWindowManager?.Workspace ??
+            throw new InvalidOperationException("OpenScreenAsync requires a workspace-backed control with a FloatingWindowManager.");
+        if (string.IsNullOrWhiteSpace(WorkspaceWindowId))
+            throw new InvalidOperationException("OpenScreenAsync requires a WorkspaceWindowId.");
+
+        var integration = CatalogContentResolver.GetOrCreate(workspace, ScreenCatalog);
+        return ValueTask.FromResult(integration.OpenScreen(
+            WorkspaceWindowId,
+            screenKey,
+            parameters,
+            cancellationToken));
     }
 
     public event EventHandler? NewTabRequested;
@@ -693,9 +731,29 @@ public partial class TabbedWorkspace : UserControl
         PART_ContentPresenter.SetCurrentValue(ContentPresenter.ContentTemplateSelectorProperty, selector);
     }
 
+    private static void OnWorkspaceIntegrationChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
+    {
+        var control = (TabbedWorkspace)dependencyObject;
+        control.ConfigureCatalogResolver();
+        control.ClearResolvedContent();
+        control._contentTabId = null;
+        control.ResolveContentForTab(control.Manager?.ActiveTab, force: true);
+    }
+
+    private void ConfigureCatalogResolver()
+    {
+        var workspace = FloatingWindowManager?.Workspace;
+        _catalogIntegration = workspace is not null && ScreenCatalog is not null
+            ? CatalogContentResolver.GetOrCreate(workspace, ScreenCatalog)
+            : null;
+        _catalogResolver = _catalogIntegration?.CreateHostResolver(ContentResolver);
+        PART_TabStrip.ScreenCatalog = ScreenCatalog;
+    }
+
     private static void OnContentConfigurationChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
     {
         var control = (TabbedWorkspace)dependencyObject;
+        control.ConfigureCatalogResolver();
         control.ClearResolvedContent();
         control._contentTabId = null;
         control.ResolveContentForTab(control.Manager?.ActiveTab, force: true);
@@ -716,7 +774,7 @@ public partial class TabbedWorkspace : UserControl
             return;
         }
 
-        if (ContentResolver is null)
+        if (_catalogResolver is null && ContentResolver is null)
         {
             SetSelectedContent(tab.State, ContentPresentationState.Active);
             return;
@@ -741,7 +799,7 @@ public partial class TabbedWorkspace : UserControl
         WorkspaceContentResolution? resolution = null;
         try
         {
-            var resolver = ContentResolver;
+            var resolver = _catalogResolver ?? ContentResolver;
             if (resolver is null)
                 return;
 
