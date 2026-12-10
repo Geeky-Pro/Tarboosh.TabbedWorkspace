@@ -131,6 +131,39 @@ public sealed class ScreenCatalogTests
     }
 
     [Fact]
+    public void DuplicatePolicy_UsesRegistrationThenSingletonDefaultThenWorkspaceDefault()
+    {
+        RunOnStaThread(() =>
+        {
+            var catalog = new ScreenCatalog();
+            catalog.RegisterScreen<TestView>("singleton", screen => screen.Title = "Singleton");
+            catalog.RegisterScreen<int, TestView>("document", screen =>
+            {
+                screen.TitleSelector = id => $"Document {id}";
+                screen.TabKeySelector = id => $"document:{id}";
+            });
+            catalog.RegisterScreen<TestView>("forced", screen =>
+            {
+                screen.Title = "Forced";
+                screen.DuplicatePolicy = Tarboosh.TabbedWorkspace.DuplicateTabPolicy.RejectDuplicate;
+            });
+
+            Assert.Equal(
+                Tarboosh.TabbedWorkspace.DuplicateTabPolicy.ActivateExisting,
+                catalog.Get("singleton").ResolveDuplicatePolicy(null, Tarboosh.TabbedWorkspace.DuplicateTabPolicy.RejectDuplicate));
+            Assert.Equal(
+                Tarboosh.TabbedWorkspace.DuplicateTabPolicy.RejectDuplicate,
+                catalog.Get("forced").ResolveDuplicatePolicy(null, Tarboosh.TabbedWorkspace.DuplicateTabPolicy.AllowMultiple));
+            Assert.Equal(
+                Tarboosh.TabbedWorkspace.DuplicateTabPolicy.RejectDuplicate,
+                catalog.Get("document").ResolveDuplicatePolicy(42, Tarboosh.TabbedWorkspace.DuplicateTabPolicy.RejectDuplicate));
+            Assert.NotEqual(
+                catalog.Get("document").GetTabKey(42, "fresh-one"),
+                catalog.Get("document").GetTabKey(42, "fresh-two"));
+        });
+    }
+
+    [Fact]
     public void Register_RequiresStaticOrDynamicTitle()
     {
         RunOnStaThread(() =>
