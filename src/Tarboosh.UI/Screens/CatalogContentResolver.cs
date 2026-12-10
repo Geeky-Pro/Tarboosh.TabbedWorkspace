@@ -30,6 +30,8 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
     private ScreenCatalog _catalog;
     private bool _disposed;
 
+    internal bool IsShuttingDown => _disposed || _lifetime.IsCancellationRequested;
+
     private CatalogContentResolver(WorkspaceManager workspace, ScreenCatalog catalog)
     {
         _workspace = workspace;
@@ -138,7 +140,7 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
                     tabKey);
 
                 lock (_sync)
-                    _bindings[createdTab.Id] = new RegistrationBinding(createdTab, registration, parameters);
+                    _bindings[createdTab.Id] = new RegistrationBinding(createdTab, registration, parameters, isRestored: false, restoreCompleted: true);
 
                 return createdTab;
             }, policy);
@@ -255,7 +257,18 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
         }
 
         var registration = binding.Registration;
-        if (request.Tab.State is null && registration.RestoreState is not null && registration.IsRestorable)
+        if (binding.IsRestored && request.Tab.State is null && !registration.IsRestorable)
+        {
+            _catalog.ReportDiagnostic(new ScreenCatalogDiagnostic(
+                "ScreenNotRestorable",
+                registration.Key.Value,
+                request.Tab.TabKey,
+                $"Screen '{registration.Key.Value}' is marked non-restorable and must be excluded by the consumer's restore flow."));
+            throw new InvalidOperationException(
+                $"Screen '{registration.Key.Value}' is not restorable and cannot resolve a restored tab without state.");
+        }
+
+        if (binding.IsRestored && request.Tab.State is null && registration.RestoreState is not null)
             await RestoreSingleFlightAsync(request, binding, hostCancellationToken).ConfigureAwait(true);
 
         hostCancellationToken.ThrowIfCancellationRequested();
@@ -288,7 +301,12 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
             if (!_catalog.TryGetByContentKey(tab.ContentKey, out var registration) || registration is null)
                 return null;
 
-            var restored = new RegistrationBinding(tab, registration, null);
+            var restored = new RegistrationBinding(
+                tab,
+                registration,
+                null,
+                isRestored: true,
+                restoreCompleted: tab.State is not null || registration.RestoreState is null);
             _bindings.Add(tab.Id, restored);
             return restored;
         }
@@ -302,13 +320,13 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
         Lazy<Task<object?>> lazy;
         lock (_sync)
         {
-            if (request.Tab.State is not null)
+            if (request.Tab.State is not null || binding.RestoreCompleted)
                 return;
 
             if (!_restores.TryGetValue(request.Tab.Id, out lazy!))
             {
                 lazy = new Lazy<Task<object?>>(
-                    () => RestoreAndAssignAsync(request.Tab, request.WorkspaceWindowId, binding.Registration),
+                    () => RestoreAndAssignAsync(request.Tab, request.WorkspaceWindowId, binding),
                     LazyThreadSafetyMode.ExecutionAndPublication);
                 _restores.Add(request.Tab.Id, lazy);
             }
@@ -335,8 +353,9 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
     private async Task<object?> RestoreAndAssignAsync(
         WorkspaceTab tab,
         string? workspaceWindowId,
-        ScreenRegistration registration)
+        RegistrationBinding binding)
     {
+        var registration = binding.Registration;
         var context = new ScreenRestoreContext(
             registration.Key.Value,
             tab.TabKey,
@@ -373,6 +392,7 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
             else
             {
                 tab.State = restoredState;
+                binding.RestoreCompleted = true;
                 _stateTracker.Track(tab, registration, ScreenStateSource.RestoreState);
             }
         }
@@ -487,7 +507,19 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
         await integration.DisposeAsync().ConfigureAwait(false);
     }
 
-    private sealed record RegistrationBinding(WorkspaceTab Tab, ScreenRegistration Registration, object? Parameters);
+    private sealed class RegistrationBinding(
+        WorkspaceTab tab,
+        ScreenRegistration registration,
+        object? parameters,
+        bool isRestored,
+        bool restoreCompleted)
+    {
+        internal WorkspaceTab Tab { get; } = tab;
+        internal ScreenRegistration Registration { get; } = registration;
+        internal object? Parameters { get; } = parameters;
+        internal bool IsRestored { get; } = isRestored;
+        internal bool RestoreCompleted { get; set; } = restoreCompleted;
+    }
 
     private sealed class HostResolver(
         CatalogContentResolver owner,
