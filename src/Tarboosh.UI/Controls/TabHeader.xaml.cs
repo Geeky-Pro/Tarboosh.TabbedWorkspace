@@ -117,11 +117,12 @@ public partial class TabHeader : UserControl
     {
         ResolvedIcon = null;
         IconVisibility = Visibility.Collapsed;
+        var catalog = ScreenCatalog;
 
         // ItemTemplate/Selector is a complete consumer replacement for the default header content.
         if (ItemTemplate is not null || ItemTemplateSelector is not null ||
-            Tab is null || ScreenCatalog is null ||
-            !ScreenCatalog.TryGetByContentKey(Tab.ContentKey, out var registration) ||
+            Tab is null || catalog is null ||
+            !catalog.TryGetByContentKey(Tab.ContentKey, out var registration) ||
             registration?.Icon is not { } icon)
             return;
 
@@ -150,7 +151,7 @@ public partial class TabHeader : UserControl
                     Application.Current?.TryFindResource(resourceIcon.ResourceKey);
                 if (resource is null)
                 {
-                    ScreenCatalog.ReportDiagnostic(new ScreenCatalogDiagnostic(
+                    catalog.ReportDiagnostic(new ScreenCatalogDiagnostic(
                         "IconResourceMissing",
                         registration.Key.Value,
                         Tab.TabKey,
