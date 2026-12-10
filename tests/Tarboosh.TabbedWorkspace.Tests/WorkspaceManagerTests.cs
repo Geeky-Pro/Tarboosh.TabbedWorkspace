@@ -461,6 +461,37 @@ public sealed class WorkspaceManagerTests
     }
 
     [Fact]
+    public void TransferTab_InvalidatesDestinationRecentlyClosedEntryWhenIncomingTabReusesItsId()
+    {
+        var workspace = new WorkspaceManager();
+        var source = workspace.CreateWindow("source");
+        var destination = workspace.CreateWindow("destination", activate: false);
+        var closedTab = CreateTab("reused-transfer-id");
+        destination.TabManager.Add(closedTab);
+        Assert.True(destination.TabManager.Remove(closedTab.Id));
+
+        var incomingTab = CreateTab("reused-transfer-id");
+        source.TabManager.Add(incomingTab);
+
+        WorkspaceRecentlyClosedTabsChangedEventArgs? change = null;
+        workspace.RecentlyClosedTabsChanged += (_, args) =>
+        {
+            change = args;
+            Assert.Contains(incomingTab, destination.TabManager.Tabs);
+            Assert.Empty(destination.TabManager.RecentlyClosedTabs);
+        };
+
+        Assert.True(workspace.TransferTab(source.Id, destination.Id, incomingTab.Id));
+
+        Assert.NotNull(change);
+        Assert.Same(destination, change.Window);
+        Assert.Equal(RecentlyClosedTabsChangeReason.InvalidatedByTabIdReuse, change.Reason);
+        Assert.Same(closedTab, Assert.Single(change.AffectedTabs));
+        Assert.Same(incomingTab, Assert.Single(destination.TabManager.Tabs));
+        Assert.Empty(destination.TabManager.RecentlyClosedTabs);
+    }
+
+    [Fact]
     public void WorkspaceLifecycleEvents_ForwardTransferAndUnsubscribeRemovedWindows()
     {
         var workspace = new WorkspaceManager();
