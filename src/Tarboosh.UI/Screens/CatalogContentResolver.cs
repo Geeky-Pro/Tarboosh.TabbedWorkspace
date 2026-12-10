@@ -1,0 +1,457 @@
+using System;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Threading;
+using Tarboosh.TabbedWorkspace;
+using Tarboosh.TabbedWorkspace.Events;
+using Tarboosh.TabbedWorkspace.Models;
+using Tarboosh.UI.Content;
+
+namespace Tarboosh.UI;
+
+/// <summary>
+/// Workspace-scoped Screen Catalog integration. The shared ScreenCatalog remains definitions-only;
+/// tab bindings, restore coordination, and state lifetime belong to this workspace instance.
+/// </summary>
+internal sealed class CatalogContentResolver : IAsyncDisposable
+{
+    private static readonly ConditionalWeakTable<WorkspaceManager, CatalogContentResolver> Instances = new();
+    private static readonly object InstancesSync = new();
+
+    private readonly WorkspaceManager _workspace;
+    private readonly object _sync = new();
+    private readonly Dictionary<string, RegistrationBinding> _bindings = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Lazy<Task<object?>>> _restores = new(StringComparer.Ordinal);
+    private readonly CancellationTokenSource _lifetime = new();
+    private readonly ScreenStateLifetimeTracker _stateTracker;
+    private ScreenCatalog _catalog;
+    private bool _disposed;
+
+    private CatalogContentResolver(WorkspaceManager workspace, ScreenCatalog catalog)
+    {
+        _workspace = workspace;
+        _catalog = catalog;
+        _stateTracker = new ScreenStateLifetimeTracker(workspace, catalog);
+        _workspace.TabClosed += OnTabClosed;
+        _workspace.RecentlyClosedTabsChanged += OnRecentlyClosedTabsChanged;
+        _workspace.WindowRemoved += OnWindowRemoved;
+    }
+
+    internal static CatalogContentResolver GetOrCreate(WorkspaceManager workspace, ScreenCatalog catalog)
+    {
+        ArgumentNullException.ThrowIfNull(workspace);
+        ArgumentNullException.ThrowIfNull(catalog);
+
+        lock (InstancesSync)
+        {
+            if (!Instances.TryGetValue(workspace, out var integration))
+            {
+                integration = new CatalogContentResolver(workspace, catalog);
+                Instances.Add(workspace, integration);
+            }
+            else
+            {
+                integration.UpdateCatalog(catalog);
+            }
+
+            return integration;
+        }
+    }
+
+    internal IWorkspaceContentResolver CreateHostResolver(IWorkspaceContentResolver? innerResolver) =>
+        new HostResolver(this, innerResolver);
+
+    internal ScreenOpenResult OpenScreen(
+        string windowId,
+        string screenKey,
+        object? parameters,
+        CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(windowId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(screenKey);
+
+        var registration = _catalog.Get(screenKey);
+        if (_disposed)
+            throw new ObjectDisposedException(nameof(CatalogContentResolver));
+
+        if (cancellationToken.IsCancellationRequested)
+            return ScreenOpenResult.Cancelled(registration.Key.Value);
+
+        if (registration.ParametersType is null && parameters is not null)
+            throw new ArgumentException(
+                $"Screen '{registration.Key.Value}' is parameterless and does not accept parameters.",
+                nameof(parameters));
+
+        if (parameters is not null && registration.ParametersType is not null &&
+            !registration.ParametersType.IsInstanceOfType(parameters))
+            throw new ArgumentException(
+                $"Screen '{registration.Key.Value}' expects parameters of type '{registration.ParametersType.FullName}'.",
+                nameof(parameters));
+
+        var isParameterized = registration.ParametersType is not null;
+        var uniqueKey = $"{registration.Key.Value}:{Guid.NewGuid():N}";
+        var tabKey = registration.GetTabKey(parameters, uniqueKey);
+        if (string.IsNullOrWhiteSpace(tabKey))
+            throw new InvalidOperationException(
+                $"The tab-key selector for screen '{registration.Key.Value}' returned an empty key.");
+
+        var policy = isParameterized && registration.TabKeySelector is null
+            ? DuplicateTabPolicy.AllowMultiple
+            : registration.ResolveDuplicatePolicy(parameters, _workspace.DuplicatePolicy);
+
+        WorkspaceTab? createdTab = null;
+        object? createdState = null;
+        ScreenStateSource? stateSource = null;
+        try
+        {
+            var result = _workspace.OpenTab(windowId, tabKey, () =>
+            {
+                if (cancellationToken.IsCancellationRequested)
+                    throw new OperationCanceledException(cancellationToken);
+
+                if (registration.StateFactory is not null)
+                {
+                    createdState = registration.StateFactory(parameters);
+                    stateSource = ScreenStateSource.StateFactory;
+                }
+                else
+                {
+                    createdState = parameters;
+                    stateSource = ScreenStateSource.Parameters;
+                }
+
+                var title = registration.GetTitle(parameters);
+                createdTab = new WorkspaceTab(
+                    Guid.NewGuid().ToString("N"),
+                    title,
+                    registration.ContentKey.Value,
+                    createdState,
+                    registration.IsPinned,
+                    registration.CanClose,
+                    tabKey);
+
+                lock (_sync)
+                    _bindings[createdTab.Id] = new RegistrationBinding(registration, parameters);
+
+                return createdTab;
+            }, policy);
+
+            if (result.Status == WorkspaceTabOpenStatus.ActivatedExisting && result.Tab is not null)
+                return ScreenOpenResult.ActivatedExisting(registration.Key.Value, result.Tab);
+
+            if (result.Status == WorkspaceTabOpenStatus.Rejected)
+                return ScreenOpenResult.Rejected(
+                    registration.Key.Value,
+                    tabKey,
+                    "The workspace duplicate-tab policy rejected this screen.",
+                    result.Tab);
+
+            if (result.Status != WorkspaceTabOpenStatus.Added || result.Tab is null)
+                return ScreenOpenResult.Failed(
+                    registration.Key.Value,
+                    tabKey,
+                    new InvalidOperationException("The workspace returned an unsupported tab-open result."));
+
+            _stateTracker.Track(result.Tab, registration, stateSource!.Value);
+            return ScreenOpenResult.Opened(registration.Key.Value, result.Tab);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            if (createdTab is not null)
+            {
+                lock (_sync)
+                    _bindings.Remove(createdTab.Id);
+            }
+            return ScreenOpenResult.Cancelled(registration.Key.Value, tabKey);
+        }
+        catch (Exception exception)
+        {
+            if (createdTab is not null)
+            {
+                lock (_sync)
+                    _bindings.Remove(createdTab.Id);
+            }
+
+            if (createdState is not null && stateSource.HasValue &&
+                registration.ResolveStateOwnership(stateSource.Value) == ScreenStateOwnership.Library)
+                _ = DisposeUntrackedStateAsync(registration, tabKey, createdState);
+
+            return ScreenOpenResult.Failed(registration.Key.Value, tabKey, exception);
+        }
+    }
+
+    private void UpdateCatalog(ScreenCatalog catalog)
+    {
+        if (ReferenceEquals(_catalog, catalog))
+            return;
+
+        _catalog = catalog;
+        _stateTracker.UpdateCatalog(catalog);
+    }
+
+    private async ValueTask<WorkspaceContentResolution> ResolveAsync(
+        WorkspaceContentRequest request,
+        IWorkspaceContentResolver? innerResolver,
+        CancellationToken hostCancellationToken)
+    {
+        hostCancellationToken.ThrowIfCancellationRequested();
+
+        var binding = GetOrCreateBinding(request.Tab);
+        if (binding is null)
+        {
+            if (innerResolver is not null)
+                return await innerResolver.ResolveAsync(request, hostCancellationToken).ConfigureAwait(true);
+
+            return new WorkspaceContentResolution(request.Tab.State, WorkspaceContentOwnership.Consumer);
+        }
+
+        var registration = binding.Registration;
+        if (request.Tab.State is null && registration.RestoreState is not null && registration.IsRestorable)
+            await RestoreSingleFlightAsync(request, binding, hostCancellationToken).ConfigureAwait(true);
+
+        hostCancellationToken.ThrowIfCancellationRequested();
+
+        object CreateView() => registration.ViewFactory(new ScreenContentContext(
+            request.Tab,
+            binding.Parameters,
+            request.Tab.State,
+            request.WorkspaceWindowId,
+            request.HostDispatcher));
+
+        var view = request.HostDispatcher.CheckAccess()
+            ? CreateView()
+            : await request.HostDispatcher.InvokeAsync(CreateView).Task.ConfigureAwait(true);
+
+        if (view is null)
+            throw new InvalidOperationException(
+                $"The view factory for screen '{registration.Key.Value}' returned null.");
+
+        return new WorkspaceContentResolution(view, WorkspaceContentOwnership.Host);
+    }
+
+    private RegistrationBinding? GetOrCreateBinding(WorkspaceTab tab)
+    {
+        lock (_sync)
+        {
+            if (_bindings.TryGetValue(tab.Id, out var existing))
+                return existing;
+
+            if (!_catalog.TryGetByContentKey(tab.ContentKey, out var registration) || registration is null)
+                return null;
+
+            var restored = new RegistrationBinding(registration, null);
+            _bindings.Add(tab.Id, restored);
+            return restored;
+        }
+    }
+
+    private async Task RestoreSingleFlightAsync(
+        WorkspaceContentRequest request,
+        RegistrationBinding binding,
+        CancellationToken hostCancellationToken)
+    {
+        Lazy<Task<object?>> lazy;
+        lock (_sync)
+        {
+            if (request.Tab.State is not null)
+                return;
+
+            if (!_restores.TryGetValue(request.Tab.Id, out lazy!))
+            {
+                lazy = new Lazy<Task<object?>>(
+                    () => RestoreAndAssignAsync(request.Tab, request.WorkspaceWindowId, binding.Registration),
+                    LazyThreadSafetyMode.ExecutionAndPublication);
+                _restores.Add(request.Tab.Id, lazy);
+            }
+        }
+
+        var restoreTask = lazy.Value;
+        _ = restoreTask.ContinueWith(
+            _ =>
+            {
+                lock (_sync)
+                {
+                    if (_restores.TryGetValue(request.Tab.Id, out var current) && ReferenceEquals(current, lazy))
+                        _restores.Remove(request.Tab.Id);
+                }
+            },
+            CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
+
+        // A host may stop waiting without cancelling the workspace-owned restore shared by other hosts.
+        await restoreTask.WaitAsync(hostCancellationToken).ConfigureAwait(true);
+    }
+
+    private async Task<object?> RestoreAndAssignAsync(
+        WorkspaceTab tab,
+        string? workspaceWindowId,
+        ScreenRegistration registration)
+    {
+        var context = new ScreenRestoreContext(
+            registration.Key.Value,
+            tab.TabKey,
+            tab.ContentKey,
+            workspaceWindowId);
+
+        object? restoredState;
+        try
+        {
+            restoredState = await registration.RestoreState!(context, _lifetime.Token).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            _catalog.ReportDiagnostic(new ScreenCatalogDiagnostic(
+                "RestoreStateFailed",
+                registration.Key.Value,
+                tab.TabKey,
+                $"Restoring state for screen '{registration.Key.Value}' failed.",
+                exception));
+            throw;
+        }
+
+        var discard = false;
+        lock (_sync)
+        {
+            if (_disposed || _lifetime.IsCancellationRequested || !IsRetainedByWorkspace(tab))
+            {
+                discard = true;
+            }
+            else
+            {
+                tab.State = restoredState;
+                _stateTracker.Track(tab, registration, ScreenStateSource.RestoreState);
+            }
+        }
+
+        if (discard)
+        {
+            await DisposeUntrackedStateAsync(registration, tab.TabKey, restoredState).ConfigureAwait(true);
+            if (_lifetime.IsCancellationRequested || _disposed)
+                throw new OperationCanceledException(_lifetime.Token);
+        }
+
+        return restoredState;
+    }
+
+    private bool IsRetainedByWorkspace(WorkspaceTab tab) =>
+        _workspace.Windows.Any(window =>
+            window.TabManager.Tabs.Any(candidate => ReferenceEquals(candidate, tab)) ||
+            window.TabManager.RecentlyClosedTabs.Any(candidate => ReferenceEquals(candidate, tab)));
+
+    private async Task DisposeUntrackedStateAsync(
+        ScreenRegistration registration,
+        string tabKey,
+        object? state)
+    {
+        if (state is null ||
+            registration.ResolveStateOwnership(ScreenStateSource.RestoreState) != ScreenStateOwnership.Library)
+            return;
+
+        try
+        {
+            if (state is IAsyncDisposable asyncDisposable)
+                await asyncDisposable.DisposeAsync().ConfigureAwait(false);
+            else if (state is IDisposable disposable)
+                disposable.Dispose();
+        }
+        catch (Exception exception)
+        {
+            _catalog.ReportDiagnostic(new ScreenCatalogDiagnostic(
+                "StateDisposalFailed",
+                registration.Key.Value,
+                tabKey,
+                $"Disposal of a discarded restored state for screen '{registration.Key.Value}' failed.",
+                exception));
+        }
+    }
+
+    private void OnTabClosed(object? sender, WorkspaceTabEventArgs args) =>
+        ReconcileBinding(args.Tab);
+
+    private void OnRecentlyClosedTabsChanged(
+        object? sender,
+        WorkspaceRecentlyClosedTabsChangedEventArgs args)
+    {
+        foreach (var tab in args.AffectedTabs)
+            ReconcileBinding(tab);
+    }
+
+    private void OnWindowRemoved(object? sender, WorkspaceWindow window)
+    {
+        string[] tabIds;
+        lock (_sync)
+            tabIds = _bindings.Keys.ToArray();
+
+        foreach (var tabId in tabIds)
+        {
+            var tab = window.TabManager.RecentlyClosedTabs.FirstOrDefault(candidate =>
+                string.Equals(candidate.Id, tabId, StringComparison.Ordinal));
+            if (tab is not null)
+                ReconcileBinding(tab);
+        }
+    }
+
+    private void ReconcileBinding(WorkspaceTab tab)
+    {
+        if (IsRetainedByWorkspace(tab))
+            return;
+
+        lock (_sync)
+            _bindings.Remove(tab.Id);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        lock (_sync)
+        {
+            if (_disposed)
+                return;
+            _disposed = true;
+        }
+
+        _workspace.TabClosed -= OnTabClosed;
+        _workspace.RecentlyClosedTabsChanged -= OnRecentlyClosedTabsChanged;
+        _workspace.WindowRemoved -= OnWindowRemoved;
+        _lifetime.Cancel();
+        await _stateTracker.DisposeAsync().ConfigureAwait(false);
+        _lifetime.Dispose();
+
+        lock (_sync)
+        {
+            _bindings.Clear();
+            _restores.Clear();
+        }
+    }
+
+    internal static async Task ShutdownAsync(WorkspaceManager workspace)
+    {
+        CatalogContentResolver? integration;
+        lock (InstancesSync)
+        {
+            if (!Instances.TryGetValue(workspace, out integration))
+                return;
+            Instances.Remove(workspace);
+        }
+
+        await integration.DisposeAsync().ConfigureAwait(false);
+    }
+
+    private sealed record RegistrationBinding(ScreenRegistration Registration, object? Parameters);
+
+    private sealed class HostResolver(
+        CatalogContentResolver owner,
+        IWorkspaceContentResolver? innerResolver) : IWorkspaceContentResolver
+    {
+        public ValueTask<WorkspaceContentResolution> ResolveAsync(
+            WorkspaceContentRequest request,
+            CancellationToken cancellationToken) =>
+            owner.ResolveAsync(request, innerResolver, cancellationToken);
+    }
+}
