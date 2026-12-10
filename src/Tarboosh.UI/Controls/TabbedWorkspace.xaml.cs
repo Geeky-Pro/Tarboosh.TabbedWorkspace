@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
+using Tarboosh.UI;
 using Tarboosh.UI.Adapters;
 using Tarboosh.UI.Content;
 
@@ -105,6 +106,28 @@ public partial class TabbedWorkspace : UserControl
             typeof(TabManager),
             typeof(TabbedWorkspace),
             new FrameworkPropertyMetadata(null, OnManagerChanged));
+
+    /// <summary>Workspace coordinator used by the Screen Catalog open API.</summary>
+    public WorkspaceManager? WorkspaceManager
+    {
+        get => (WorkspaceManager?)GetValue(WorkspaceManagerProperty);
+        set => SetValue(WorkspaceManagerProperty, value);
+    }
+
+    public static readonly DependencyProperty WorkspaceManagerProperty =
+        DependencyProperty.Register(nameof(WorkspaceManager), typeof(WorkspaceManager),
+            typeof(TabbedWorkspace), new PropertyMetadata(null));
+
+    /// <summary>Application-level screen definitions used to open and resolve registered screens.</summary>
+    public ScreenCatalog? ScreenCatalog
+    {
+        get => (ScreenCatalog?)GetValue(ScreenCatalogProperty);
+        set => SetValue(ScreenCatalogProperty, value);
+    }
+
+    public static readonly DependencyProperty ScreenCatalogProperty =
+        DependencyProperty.Register(nameof(ScreenCatalog), typeof(ScreenCatalog),
+            typeof(TabbedWorkspace), new PropertyMetadata(null, OnScreenCatalogChanged));
 
     /// <summary>Optional command invoked by the new-tab button and Ctrl+T; parameter is the TabManager.</summary>
     public ICommand? NewTabCommand
@@ -412,6 +435,80 @@ public partial class TabbedWorkspace : UserControl
             typeof(Func<WorkspaceTab, CancellationToken, ValueTask<bool>>), typeof(TabbedWorkspace),
             new PropertyMetadata(null, OnConfirmUnsavedChangesAsyncChanged));
 
+
+    /// <summary>Opens a registered screen in this host's logical workspace window.</summary>
+    public ValueTask<ScreenOpenResult> OpenScreenAsync(
+        string screenKey,
+        object? parameters = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(screenKey);
+        var catalog = ScreenCatalog ?? throw new InvalidOperationException("No ScreenCatalog is configured.");
+        var workspace = WorkspaceManager ?? FloatingWindowManager?.Workspace ??
+            throw new InvalidOperationException("OpenScreenAsync requires a WorkspaceManager.");
+        if (string.IsNullOrWhiteSpace(WorkspaceWindowId))
+            throw new InvalidOperationException("OpenScreenAsync requires a WorkspaceWindowId.");
+
+        var registration = catalog.GetRequired(screenKey);
+        if (cancellationToken.IsCancellationRequested)
+            return ValueTask.FromResult(new ScreenOpenResult(
+                ScreenOpenStatus.Cancelled, registration.Key, null, null, null, null));
+
+        var hasParameters = parameters is not null;
+        string tabKey;
+        if (registration.TabKeySelector is not null)
+            tabKey = registration.TabKeySelector(parameters);
+        else if (hasParameters)
+            tabKey = $"{registration.Key}:{Guid.NewGuid():N}";
+        else
+            tabKey = registration.Key;
+
+        if (string.IsNullOrWhiteSpace(tabKey))
+            throw new InvalidOperationException($"The tab-key selector for screen '{registration.Key}' returned an empty key.");
+
+        var policy = registration.DuplicatePolicy;
+        if (policy is null && !hasParameters && registration.TabKeySelector is null)
+            policy = DuplicateTabPolicy.ActivateExisting;
+        else if (policy is null && hasParameters && registration.TabKeySelector is null)
+            policy = DuplicateTabPolicy.AllowMultiple;
+
+        try
+        {
+            var opened = workspace.OpenTab(
+                WorkspaceWindowId,
+                tabKey,
+                () => new WorkspaceTab(
+                    Guid.NewGuid().ToString("N"),
+                    registration.GetTitle(parameters),
+                    registration.EffectiveContentKey,
+                    registration.CreateState(parameters),
+                    registration.IsPinned,
+                    registration.CanClose,
+                    tabKey),
+                policyOverride: policy);
+
+            var status = opened.Status switch
+            {
+                WorkspaceTabOpenStatus.Added => ScreenOpenStatus.Opened,
+                WorkspaceTabOpenStatus.ActivatedExisting => ScreenOpenStatus.ActivatedExisting,
+                WorkspaceTabOpenStatus.Rejected => ScreenOpenStatus.Rejected,
+                _ => ScreenOpenStatus.Failed
+            };
+            return ValueTask.FromResult(new ScreenOpenResult(
+                status, registration.Key, tabKey, opened.Tab,
+                status == ScreenOpenStatus.Rejected ? "The workspace duplicate policy rejected this screen open." : null,
+                null));
+        }
+        catch (Exception exception)
+        {
+            catalog.ReportDiagnostic(new ScreenCatalogDiagnosticEventArgs(
+                "SCREEN_OPEN_FAILED", registration.Key, tabKey,
+                $"Opening screen '{registration.Key}' failed before the tab was committed.", exception));
+            return ValueTask.FromResult(new ScreenOpenResult(
+                ScreenOpenStatus.Failed, registration.Key, tabKey, null, null, exception));
+        }
+    }
+
     /// <summary>Closes a tab through the Core close guard and mirrors a successful close to ItemsSource.</summary>
     public ValueTask<bool> CloseTabAsync(string tabId, CancellationToken cancellationToken = default) =>
         Manager.CloseAsync(tabId, ConfirmUnsavedChangesAsync, cancellationToken);
@@ -693,9 +790,32 @@ public partial class TabbedWorkspace : UserControl
         PART_ContentPresenter.SetCurrentValue(ContentPresenter.ContentTemplateSelectorProperty, selector);
     }
 
+
+    private static void OnScreenCatalogChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
+    {
+        var control = (TabbedWorkspace)dependencyObject;
+        var current = control.ContentResolver;
+        var inner = current is ScreenCatalogContentResolver catalogResolver
+            ? catalogResolver.InnerResolver
+            : current;
+
+        if (e.NewValue is ScreenCatalog catalog)
+            control.SetCurrentValue(ContentResolverProperty, new ScreenCatalogContentResolver(catalog, inner));
+        else if (current is ScreenCatalogContentResolver previous)
+            control.SetCurrentValue(ContentResolverProperty, previous.InnerResolver);
+    }
+
     private static void OnContentConfigurationChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
     {
         var control = (TabbedWorkspace)dependencyObject;
+        if (e.Property == ContentResolverProperty && control.ScreenCatalog is { } catalog &&
+            e.NewValue is not ScreenCatalogContentResolver)
+        {
+            control.SetCurrentValue(ContentResolverProperty,
+                new ScreenCatalogContentResolver(catalog, e.NewValue as IWorkspaceContentResolver));
+            return;
+        }
+
         control.ClearResolvedContent();
         control._contentTabId = null;
         control.ResolveContentForTab(control.Manager?.ActiveTab, force: true);
