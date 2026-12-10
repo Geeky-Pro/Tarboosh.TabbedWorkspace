@@ -102,6 +102,7 @@ public sealed class ScreenRegistration
     public bool IsPinned { get; init; }
     public bool CanClose { get; init; } = true;
     public bool IsRestorable { get; init; } = true;
+    public ScreenStateOwnership? StateOwnership { get; init; }
     public Func<object?, object?>? StateFactory { get; init; }
     public required Func<ScreenContentContext, object> ViewFactory { get; init; }
 
@@ -116,10 +117,6 @@ public sealed class ScreenRegistration
         if (Title is not null && string.IsNullOrWhiteSpace(Title))
             throw new ArgumentException("Title cannot be empty when specified.", nameof(Title));
         ArgumentNullException.ThrowIfNull(ViewFactory);
-        if (TabKeySelector is not null && StateFactory is null)
-        {
-            // Parameters themselves become the tab state when no state factory is supplied.
-        }
     }
 
     internal string GetTitle(object? parameters)
@@ -147,6 +144,7 @@ public sealed class ScreenRegistrationBuilder
     public bool IsPinned { get; set; }
     public bool CanClose { get; set; } = true;
     public bool IsRestorable { get; set; } = true;
+    public ScreenStateOwnership? StateOwnership { get; set; }
     public Func<object?, object?>? StateFactory { get; set; }
     public Func<ScreenContentContext, object>? ViewFactory { get; set; }
 
@@ -163,6 +161,7 @@ public sealed class ScreenRegistrationBuilder
             IsPinned = IsPinned,
             CanClose = CanClose,
             IsRestorable = IsRestorable,
+            StateOwnership = StateOwnership,
             StateFactory = StateFactory,
             ViewFactory = ViewFactory ?? defaultFactory
         };
@@ -180,6 +179,7 @@ public sealed class ScreenRegistrationBuilder<TParameters>
     public bool IsPinned { get; set; }
     public bool CanClose { get; set; } = true;
     public bool IsRestorable { get; set; } = true;
+    public ScreenStateOwnership? StateOwnership { get; set; }
     public Func<TParameters, object?>? StateFactory { get; set; }
     public Func<ScreenContentContext, object>? ViewFactory { get; set; }
 
@@ -199,6 +199,7 @@ public sealed class ScreenRegistrationBuilder<TParameters>
             IsPinned = IsPinned,
             CanClose = CanClose,
             IsRestorable = IsRestorable,
+            StateOwnership = StateOwnership,
             StateFactory = StateFactory is null ? null : value => StateFactory(Cast(value)),
             ViewFactory = ViewFactory ?? defaultFactory
         };
