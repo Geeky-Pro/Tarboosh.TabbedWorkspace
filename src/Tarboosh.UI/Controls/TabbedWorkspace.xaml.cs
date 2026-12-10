@@ -33,6 +33,7 @@ public partial class TabbedWorkspace : UserControl
     public TabbedWorkspace()
     {
         InitializeComponent();
+        SetCurrentValue(ScreenCatalogProperty, new ScreenCatalog());
         SetResourceReference(EmptyContentProperty, "Workspace.String.ContentEmpty");
         SetResourceReference(LoadingContentProperty, "Workspace.String.ContentLoading");
         SetResourceReference(ErrorContentProperty, "Workspace.String.ContentError");
