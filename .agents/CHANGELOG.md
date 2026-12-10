@@ -722,6 +722,6 @@ For each future implementation task, add date, changed files/features, decisions
 - Added reference counting for a state object shared by multiple tracked tabs and weak ownership/disposal markers to avoid retaining disposed objects.
 - Added ScreenCatalogDiagnostic and a non-throwing ScreenCatalog.Diagnostic event for state disposal failures; async disposal is preferred and failure is isolated.
 - Added focused WPF integration tests for source inference, explicit overrides, reopen, transfer, history eviction, window removal/workspace shutdown, shared references, and disposal failures.
-- [Build and Test #496](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48663610255) passed on implementation commit `c9210b31c4c1340891ae6d3b6089f082bdda51d6`: 74 Core tests + 79 WPF integration tests; 0 failed/skipped; 0 build warnings/errors.
-- [NuGet package validation #126](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48663610260) passed on the same commit: Core/WPF packages, metadata/dependency verification, PackageReference consumer restore/build, both consumer startup smoke tests, and artifact upload.
-- PR #9 remains open and unmerged; a documentation-only follow-up will receive fresh CI before final handoff.
+- [Build and Test #499](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48664132460) passed on branch head `48a00ca74212b852ba84d76e9cc9a47151bbdfed`: 74 Core tests + 79 WPF integration tests; 0 failed/skipped; 0 build warnings/errors.
+- [NuGet package validation #128](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48664132493) passed on the same head: Core/WPF packages, metadata/dependency verification, PackageReference consumer restore/build, both consumer startup smoke tests, and artifact upload.
+- PR #9 remains open and unmerged; the following state/changelog commit only records this validation evidence and does not change source or tests.
