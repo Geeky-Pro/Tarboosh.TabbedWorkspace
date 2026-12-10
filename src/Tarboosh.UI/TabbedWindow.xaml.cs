@@ -545,7 +545,8 @@ public class TabbedWindow : ChromelessWindow
         if (window._configuringWorkspace || window.PART_Workspace is null || window._workspaceWindow is null)
             return;
 
-        var catalog = e.NewValue as ScreenCatalog;
+        var catalog = e.NewValue as ScreenCatalog ??
+            throw new InvalidOperationException("A workspace host must have a non-null ScreenCatalog.");
         if (!window._isPrimaryHost)
         {
             window._configuringWorkspace = true;
@@ -560,6 +561,7 @@ public class TabbedWindow : ChromelessWindow
             throw new InvalidOperationException("A floating host must use its workspace's ScreenCatalog.");
         }
 
+        CatalogContentResolver.UpdateCatalogIfExists(window._workspaceManager, catalog);
         window.PART_Workspace.SetCurrentValue(TabbedWorkspaceControl.ScreenCatalogProperty, catalog);
 
         foreach (var host in window._floatingWindowManager?.Windows.Values.OfType<TabbedWindow>() ?? [])
