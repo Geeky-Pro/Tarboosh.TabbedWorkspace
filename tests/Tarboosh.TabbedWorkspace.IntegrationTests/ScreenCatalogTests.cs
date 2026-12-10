@@ -147,6 +147,8 @@ public sealed class ScreenCatalogTests
                 screen.Title = "Forced";
                 screen.DuplicatePolicy = Tarboosh.TabbedWorkspace.DuplicateTabPolicy.RejectDuplicate;
             });
+            catalog.RegisterScreen<int, TestView>("unkeyed", screen =>
+                screen.TitleSelector = id => $"Unkeyed {id}");
 
             Assert.Equal(
                 Tarboosh.TabbedWorkspace.DuplicateTabPolicy.ActivateExisting,
@@ -158,8 +160,8 @@ public sealed class ScreenCatalogTests
                 Tarboosh.TabbedWorkspace.DuplicateTabPolicy.RejectDuplicate,
                 catalog.Get("document").ResolveDuplicatePolicy(42, Tarboosh.TabbedWorkspace.DuplicateTabPolicy.RejectDuplicate));
             Assert.NotEqual(
-                catalog.Get("document").GetTabKey(42, "fresh-one"),
-                catalog.Get("document").GetTabKey(42, "fresh-two"));
+                catalog.Get("unkeyed").GetTabKey(42, "fresh-one"),
+                catalog.Get("unkeyed").GetTabKey(42, "fresh-two"));
         });
     }
 
