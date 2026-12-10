@@ -299,7 +299,10 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
 
         var view = request.HostDispatcher.CheckAccess()
             ? CreateView()
-            : await request.HostDispatcher.InvokeAsync(CreateView).Task.ConfigureAwait(true);
+            : await request.HostDispatcher.InvokeAsync(
+                CreateView,
+                DispatcherPriority.Normal,
+                hostCancellationToken).Task.ConfigureAwait(true);
 
         if (view is null)
             throw new InvalidOperationException(
