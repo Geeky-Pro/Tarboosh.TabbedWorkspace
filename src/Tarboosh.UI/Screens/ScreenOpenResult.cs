@@ -27,8 +27,12 @@ public sealed record ScreenOpenResult(
     public static ScreenOpenResult ActivatedExisting(string screenKey, WorkspaceTab tab) =>
         new(ScreenOpenStatus.ActivatedExisting, screenKey, tab.TabKey, tab, null, null);
 
-    public static ScreenOpenResult Rejected(string screenKey, string tabKey, string? reason = null) =>
-        new(ScreenOpenStatus.Rejected, screenKey, tabKey, null, reason, null);
+    public static ScreenOpenResult Rejected(
+        string screenKey,
+        string tabKey,
+        string? reason = null,
+        WorkspaceTab? existingTab = null) =>
+        new(ScreenOpenStatus.Rejected, screenKey, existingTab?.TabKey ?? tabKey, existingTab, reason, null);
 
     public static ScreenOpenResult Cancelled(string screenKey, string? tabKey = null) =>
         new(ScreenOpenStatus.Cancelled, screenKey, tabKey, null, null, null);
