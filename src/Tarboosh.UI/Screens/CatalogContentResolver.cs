@@ -24,7 +24,7 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
     private readonly WorkspaceManager _workspace;
     private readonly object _sync = new();
     private readonly Dictionary<string, RegistrationBinding> _bindings = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, Lazy<Task<object?>>> _restores = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, RestoreOperation> _restores = new(StringComparer.Ordinal);
     private readonly CancellationTokenSource _lifetime = new();
     private readonly CancellationToken _lifetimeToken;
     private readonly ScreenStateLifetimeTracker _stateTracker;
@@ -232,7 +232,10 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
         if (tab is not null)
         {
             lock (_sync)
-                _bindings.Remove(tab.Id);
+            {
+                if (_bindings.TryGetValue(tab.Id, out var binding) && ReferenceEquals(binding.Tab, tab))
+                    _bindings.Remove(tab.Id);
+            }
         }
 
         if (state is not null && source.HasValue)
@@ -316,7 +319,14 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
         lock (_sync)
         {
             if (_bindings.TryGetValue(tab.Id, out var existing))
-                return existing;
+            {
+                if (ReferenceEquals(existing.Tab, tab))
+                    return existing;
+
+                // Core can reuse a recently-closed tab ID. The old binding may still be present
+                // until the ID-reuse notification is published after activation.
+                _bindings.Remove(tab.Id);
+            }
 
             if (!_catalog.TryGetByContentKey(tab.ContentKey, out var registration) || registration is null)
                 return null;
@@ -337,29 +347,31 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
         RegistrationBinding binding,
         CancellationToken hostCancellationToken)
     {
-        Lazy<Task<object?>> lazy;
+        RestoreOperation operation;
         lock (_sync)
         {
             if (request.Tab.State is not null || binding.RestoreCompleted)
                 return;
 
-            if (!_restores.TryGetValue(request.Tab.Id, out lazy!))
+            if (!_restores.TryGetValue(request.Tab.Id, out operation!) ||
+                !ReferenceEquals(operation.Tab, request.Tab))
             {
-                lazy = new Lazy<Task<object?>>(
+                var lazy = new Lazy<Task<object?>>(
                     () => RestoreAndAssignAsync(request.Tab, request.WorkspaceWindowId, binding),
                     LazyThreadSafetyMode.ExecutionAndPublication);
-                _restores.Add(request.Tab.Id, lazy);
+                operation = new RestoreOperation(request.Tab, lazy);
+                _restores[request.Tab.Id] = operation;
             }
         }
 
-        var restoreTask = lazy.Value;
+        var restoreTask = operation.Task.Value;
         _ = restoreTask.ContinueWith(
             completed =>
             {
                 _ = completed.Exception;
                 lock (_sync)
                 {
-                    if (_restores.TryGetValue(request.Tab.Id, out var current) && ReferenceEquals(current, lazy))
+                    if (_restores.TryGetValue(request.Tab.Id, out var current) && ReferenceEquals(current, operation))
                         _restores.Remove(request.Tab.Id);
                 }
             },
@@ -506,11 +518,15 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
 
     private void ReconcileBinding(WorkspaceTab tab)
     {
-        if (IsRetainedByWorkspace(tab))
-            return;
-
         lock (_sync)
+        {
+            if (!_bindings.TryGetValue(tab.Id, out var binding) ||
+                !ReferenceEquals(binding.Tab, tab) ||
+                IsRetainedByWorkspace(tab))
+                return;
+
             _bindings.Remove(tab.Id);
+        }
     }
 
     public async ValueTask DisposeAsync()
@@ -548,6 +564,8 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
 
         await integration.DisposeAsync().ConfigureAwait(false);
     }
+
+    private sealed record RestoreOperation(WorkspaceTab Tab, Lazy<Task<object?>> Task);
 
     private sealed class RegistrationBinding(
         WorkspaceTab tab,
