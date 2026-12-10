@@ -164,4 +164,5 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - Typed registrations retain parameterized identity and workspace duplicate-policy behavior for null/omitted parameters. A typed TabKeySelector can receive null; without a selector, each open receives a fresh unique key.
 - Parameterless registrations retain their screen-key identity and default ActivateExisting behavior.
 - Added a WPF integration regression test covering nullable typed registrations, null selector input, fresh identity without a selector, workspace policy inheritance, and unchanged parameterless singleton behavior.
-- Windows CI validation for the updated PR head is pending; do not treat this change as validated until the new runs complete.
+- [Build and Test #494](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48658738744) passed on head `ec45327ad9c59f8793165444033594e25a17b9dc`: 74 Core tests + 70 WPF integration tests passed; build completed with 0 warnings and 0 errors.
+- [NuGet package validation #124](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48658738785) passed on the same head: solution build/tests, Core/WPF package packing, metadata/dependency verification, local-feed PackageReference consumer restore/build, startup smoke test, and artifact upload all succeeded.
