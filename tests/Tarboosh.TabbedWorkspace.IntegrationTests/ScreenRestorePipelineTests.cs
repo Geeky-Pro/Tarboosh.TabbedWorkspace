@@ -23,7 +23,7 @@ public sealed class ScreenRestorePipelineTests
     {
         RunOnStaThread(() =>
         {
-            var workspace = new WorkspaceManager();
+            var workspace = new WorkspaceManager { DuplicatePolicy = DuplicateTabPolicy.ActivateExisting };
             var window = workspace.CreateWindow("primary");
             var catalog = new ScreenCatalog();
             var stateFactoryCalls = 0;
@@ -91,7 +91,7 @@ public sealed class ScreenRestorePipelineTests
             Assert.Equal(ScreenOpenStatus.Opened, committed.Status);
             PumpUntil(resolutionFailure.Task);
             Assert.NotNull(resolutionFailure.Task.Result);
-            Assert.Single(window.TabManager.Tabs.Where(tab => tab.ContentKey == "broken"));
+            Assert.Single(window.TabManager.Tabs, tab => tab.ContentKey == "broken");
         });
     }
 
@@ -291,11 +291,16 @@ public sealed class ScreenRestorePipelineTests
             header.Resources["HomeIcon"] = new DrawingImage();
             header.ScreenCatalog = catalog;
             header.Tab = new WorkspaceTab("home-tab", "Home", "home");
+            var hostWindow = new Window { Content = header };
+            hostWindow.Show();
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
             Assert.IsType<Image>(header.ResolvedIcon);
             Assert.Equal(Visibility.Visible, header.IconVisibility);
             var updatedSource = new DrawingImage();
             header.Resources["HomeIcon"] = updatedSource;
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
             Assert.Same(updatedSource, ((Image)header.ResolvedIcon!).Source);
+            hostWindow.Close();
 
             header.ItemTemplate = new DataTemplate();
             Assert.Null(header.ResolvedIcon);
