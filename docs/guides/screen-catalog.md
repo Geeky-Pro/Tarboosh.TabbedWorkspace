@@ -45,6 +45,23 @@ The default `ViewFactory` creates a new `TView`. Override it when the view needs
 - Whether a screen is parameterless or parameterized is determined by its registration overload/type, not by the runtime parameter value. A typed registration remains parameterized when opened with `null` (or with no argument); it should provide a `TabKeySelector` based on immutable, stable document identity. If no selector is supplied, the open pipeline will use a fresh unique tab identity rather than guessing from mutable parameter values.
 - Duplicate-policy precedence is registration override first, then `ActivateExisting` for parameterless singleton screens, then the workspace manager's default for parameterized screens. A parameterized screen without a selector receives a fresh unique tab identity on every open.
 
+## Document-state ownership and lifetime
+
+ScreenRegistration.StateOwnership is optional. When omitted, ownership is inferred from the source that actually produced the state:
+
+| State source | Effective ownership when not explicitly set |
+|---|---|
+| StateFactory | ScreenStateOwnership.Library |
+| Caller parameters adopted directly as WorkspaceTab.State | ScreenStateOwnership.Consumer |
+| RestoreState | ScreenStateOwnership.Library |
+
+An explicit StateOwnership value always takes precedence. This is independent of the per-host view/content ownership contract: state is shared by the logical tab, while each host creates and releases its own view.
+
+The per-workspace state lifetime tracker retains a library-owned state while its exact tab instance is present in any workspace window or any Recently Closed history. Closing a tab does not dispose state while it can still be reopened. Reopening reuses the same WorkspaceTab and state instance, and preserves the recorded ownership; it does not invoke StateFactory or RestoreState again. Cross-window transfer is not an end-of-life event.
+
+When the tab is finally absent from every open window and Recently Closed history (including history eviction/clear or removal of the history-owning window), library-owned state is released once. Shared state references are counted so one tab cannot dispose an object still used by another tracked tab. IAsyncDisposable is preferred over IDisposable; disposal failures raise a ScreenCatalog.Diagnostic event with code StateDisposalFailed and never abort the remaining workspace lifecycle work. Diagnostic event-handler exceptions are isolated as well.
+
+The lifetime tracker is an internal per-workspace integration primitive in this phase. OpenScreenAsync, catalog resolver wiring, and restore orchestration will connect state creation/restoration to it in the next integration phase.
 ## Icons
 
 Use one of the supported shareable descriptions:
@@ -70,4 +87,4 @@ var invoice = catalog.Get("sales-invoice");
 
 ## Scope of this milestone
 
-This milestone introduces the definition model, identity types, typed/untyped registration builders, icon descriptors, and open-result vocabulary. It does not yet add `OpenScreenAsync`, content-resolver binding, state lifetime tracking, icon rendering in the default tab header, or restore orchestration. Those are subsequent Screen Catalog integration phases; the accepted contract remains in ADR 0012 and the [public API design](../development/screen-catalog-public-api-design.md).
+This milestone introduced the definition model, identity types, typed/untyped registration builders, icon descriptors, and open-result vocabulary. Phase 4 now adds the internal per-workspace document-state ownership/lifetime tracker and non-blocking disposal diagnostics. `OpenScreenAsync`, content-resolver binding, default tab-header icon rendering, and restore orchestration remain in the next Screen Catalog integration phase; the accepted contract remains in ADR 0012 and the [public API design](../development/screen-catalog-public-api-design.md).
