@@ -28,6 +28,7 @@ public partial class TabbedWorkspace : UserControl
     private long _contentResolutionVersion;
     private ContentPresentationState _contentPresentationState;
     private CatalogContentResolver? _catalogIntegration;
+    private WorkspaceManager? _catalogWorkspace;
     private IWorkspaceContentResolver? _catalogResolver;
 
     public TabbedWorkspace()
@@ -514,7 +515,8 @@ public partial class TabbedWorkspace : UserControl
         if (string.IsNullOrWhiteSpace(WorkspaceWindowId))
             throw new InvalidOperationException("OpenScreenAsync requires a WorkspaceWindowId.");
 
-        var integration = CatalogContentResolver.GetOrCreate(workspace, ScreenCatalog);
+        var integration = EnsureCatalogResolver() ??
+            throw new InvalidOperationException("The workspace Screen Catalog integration could not be initialized.");
         return integration.OpenScreen(WorkspaceWindowId, screenKey, parameters, cancellationToken);
     }
 
@@ -779,17 +781,52 @@ public partial class TabbedWorkspace : UserControl
         control.ConfigureCatalogResolver();
         control.ClearResolvedContent();
         control._contentTabId = null;
-        control.ResolveContentForTab(control.Manager?.ActiveTab, force: true);
+
+        var workspace = control.WorkspaceManager ?? control.FloatingWindowManager?.Workspace;
+        if (e.Property != WorkspaceManagerProperty ||
+            workspace?.Windows.Any(window => ReferenceEquals(window.TabManager, control.Manager)) == true)
+            control.ResolveContentForTab(control.Manager?.ActiveTab, force: true);
     }
 
     private void ConfigureCatalogResolver()
     {
         var workspace = WorkspaceManager ?? FloatingWindowManager?.Workspace;
-        _catalogIntegration = workspace is not null && ScreenCatalog is not null
-            ? CatalogContentResolver.GetOrCreate(workspace, ScreenCatalog)
-            : null;
-        _catalogResolver = _catalogIntegration?.CreateHostResolver(ContentResolver);
         PART_TabStrip.ScreenCatalog = ScreenCatalog;
+
+        if (workspace is null || ScreenCatalog is null)
+        {
+            _catalogIntegration = null;
+            _catalogWorkspace = null;
+            _catalogResolver = null;
+            return;
+        }
+
+        if (_catalogIntegration is not null && ReferenceEquals(_catalogWorkspace, workspace))
+        {
+            _catalogIntegration.UpdateCatalog(ScreenCatalog);
+            _catalogResolver = _catalogIntegration.CreateHostResolver(ContentResolver);
+            return;
+        }
+
+        _catalogIntegration = null;
+        _catalogWorkspace = null;
+        _catalogResolver = null;
+    }
+
+    private CatalogContentResolver? EnsureCatalogResolver()
+    {
+        var workspace = WorkspaceManager ?? FloatingWindowManager?.Workspace;
+        if (workspace is null || ScreenCatalog is null)
+            return null;
+
+        if (_catalogIntegration is null || !ReferenceEquals(_catalogWorkspace, workspace))
+        {
+            _catalogIntegration = CatalogContentResolver.GetOrCreate(workspace, ScreenCatalog);
+            _catalogWorkspace = workspace;
+        }
+
+        _catalogResolver = _catalogIntegration.CreateHostResolver(ContentResolver);
+        return _catalogIntegration;
     }
 
     private static void OnContentConfigurationChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
@@ -815,6 +852,8 @@ public partial class TabbedWorkspace : UserControl
             SetSelectedContent(EmptyContent, ContentPresentationState.Empty);
             return;
         }
+
+        EnsureCatalogResolver();
 
         if (_catalogResolver is null && ContentResolver is null)
         {
