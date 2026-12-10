@@ -648,3 +648,18 @@ For each future implementation task, add date, changed files/features, decisions
 ### Validation
 - Documentation and branch comparison were inspected through GitHub. No build or test run is claimed for this documentation-only change.
 
+## 2026-12-09 — ADR 0011 Single-Primary Enforcement
+
+### Implemented
+- Added UI-layer primary ownership reservation keyed by `WorkspaceManager`, preventing separate `FloatingWindowManager` instances from registering competing primary hosts.
+- Made `TabbedWindow` reserve ownership before creating its logical primary window, avoiding orphan logical windows when an injected manager is already owned.
+- Made manager replacement reserve the destination workspace before shutting down the current coordinator.
+- Made failed shutdown retryable: when a tab-transfer observer throws during reattachment, the coordinator resets its shutdown-in-progress flag and retains primary ownership until a retry completes.
+- Replaced the multiple-primary lifecycle reproduction with contract tests for direct registration, constructor injection, dependency-property injection, shutdown failure/retry, and ownership release/reuse after successful shutdown.
+- Kept all enforcement in `Tarboosh.UI`; Core remains independent of WPF.
+
+### Validation
+- Earlier validation passed: Windows Build/Test run #461 (64 Core + 57 WPF tests, 0 build warnings/errors) and NuGet package validation run #94 (solution build/tests, Core/WPF packing, package metadata, local-feed consumer restore/build, startup smoke test, artifact upload).
+- The latest pre-reconciliation PR #5 head was validated by [Build and Test #464](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48429910364): 64 Core tests + 58 WPF integration tests passed, 0 warnings/errors.
+- [NuGet package validation #97](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48429910292) passed solution build/tests, Core/WPF pack, package metadata checks, local-feed PackageReference consumer restore/build, consumer startup smoke test, and artifact upload.
+- These runs validate the prior PR #5 head, not the documentation-reconciliation commit. Fresh CI is required on the updated head before merge.

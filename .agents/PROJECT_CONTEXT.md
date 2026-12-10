@@ -1,6 +1,6 @@
 # Project Context — Tarboosh.TabbedWorkspace
 
-Last reviewed: 2026-12-09
+Last reviewed: 2026-12-10
 
 ## 1. Product identity
 - **Name:** Tarboosh.TabbedWorkspace
@@ -101,6 +101,6 @@ The detailed requirements and proposed public contract are in `docs/specificatio
 - Report unverified build/CI status honestly.
 
 ## 9. Current starting point
-Core workspace coordination, browser-style WPF controls, close guards, keyboard navigation, drag reorder, RTL foundation, floating hosts, live pointer-tracked tab drag, the embeddable `TabbedWorkspace` control, the `ItemsSource` adapter, header customization, a runnable consumer-style MVVM sample, the optional `TabbedWindow` façade, an async content resolver with explicit host ownership/per-host caching, versioned layout persistence, and preview NuGet packaging are implemented on the productization branch. Single-primary workspace ownership is decided (ADR 0011); its enforcement guard, schema migrations, resolver placeholders, mixed-DPI/multi-monitor and accessibility validation, SourceLink, license metadata, and package publishing remain open. The owner manually validated the latest live-drag interaction on 2026-12-04.
+Core workspace coordination, browser-style WPF controls, close guards, keyboard navigation, drag reorder, RTL foundation, floating hosts, live pointer-tracked tab drag, the embeddable `TabbedWorkspace` control, the `ItemsSource` adapter, header customization, a runnable consumer-style MVVM sample, the optional `TabbedWindow` façade, an async content resolver with explicit host ownership/per-host caching, versioned layout persistence, and preview NuGet packaging are implemented on the productization branch. Single-primary workspace ownership is decided (ADR 0011); its enforcement guard is implemented on PR #5 and has passed Windows CI validation; schema migrations, resolver placeholders, mixed-DPI/multi-monitor and accessibility validation, SourceLink, license metadata, and package publishing remain open. The owner manually validated the latest live-drag interaction on 2026-12-04.
 
 Consult `.agents/CURRENT_STATE.md` for verified implementation details and remaining validation.

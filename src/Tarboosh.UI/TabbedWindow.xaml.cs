@@ -42,9 +42,21 @@ public class TabbedWindow : ChromelessWindow
         Closing += OnClosing;
 
         var workspaceManager = new WorkspaceManager();
-        var workspaceWindow = workspaceManager.CreateWindow();
-        InitializeWorkspace(workspaceManager, workspaceWindow,
-            CreateFloatingWindowManager(workspaceManager), isPrimaryHost: true);
+        var floatingWindowManager = CreateFloatingWindowManager(workspaceManager);
+        floatingWindowManager.ReservePrimaryOwnership();
+        WorkspaceWindow? workspaceWindow = null;
+        try
+        {
+            workspaceWindow = workspaceManager.CreateWindow();
+            InitializeWorkspace(workspaceManager, workspaceWindow, floatingWindowManager, isPrimaryHost: true);
+        }
+        catch
+        {
+            if (workspaceWindow is not null && workspaceManager.Windows.Contains(workspaceWindow))
+                workspaceManager.RemoveWindow(workspaceWindow.Id);
+            floatingWindowManager.ReleasePrimaryOwnership();
+            throw;
+        }
     }
 
     /// <summary>Creates a top-level host and a new logical window in the supplied workspace manager.</summary>
@@ -55,9 +67,21 @@ public class TabbedWindow : ChromelessWindow
         BindWorkspaceProperties();
         Closing += OnClosing;
 
-        var workspaceWindow = workspaceManager.CreateWindow();
-        InitializeWorkspace(workspaceManager, workspaceWindow,
-            CreateFloatingWindowManager(workspaceManager), isPrimaryHost: true);
+        var floatingWindowManager = CreateFloatingWindowManager(workspaceManager);
+        floatingWindowManager.ReservePrimaryOwnership();
+        WorkspaceWindow? workspaceWindow = null;
+        try
+        {
+            workspaceWindow = workspaceManager.CreateWindow();
+            InitializeWorkspace(workspaceManager, workspaceWindow, floatingWindowManager, isPrimaryHost: true);
+        }
+        catch
+        {
+            if (workspaceWindow is not null && workspaceManager.Windows.Contains(workspaceWindow))
+                workspaceManager.RemoveWindow(workspaceWindow.Id);
+            floatingWindowManager.ReleasePrimaryOwnership();
+            throw;
+        }
     }
 
     private void BindWorkspaceProperties()
@@ -424,7 +448,7 @@ public class TabbedWindow : ChromelessWindow
         PART_Workspace.FloatingWindowManager = floatingWindowManager;
         PART_Workspace.ShowWindowChromeControls = true;
 
-        if (isPrimaryHost && floatingWindowManager.PrimaryWindowId is null)
+        if (isPrimaryHost)
             floatingWindowManager.RegisterPrimaryWindow(workspaceWindow.Id, this);
     }
 
@@ -508,11 +532,34 @@ public class TabbedWindow : ChromelessWindow
         }
 
         var nextManager = e.NewValue as WorkspaceManager ?? new WorkspaceManager();
-        window._floatingWindowManager.Shutdown();
-        window._workspaceManager.RemoveWindow(window._workspaceWindow.Id);
-        var nextWindow = nextManager.CreateWindow();
-        window.InitializeWorkspace(nextManager, nextWindow,
-            CreateFloatingWindowManager(nextManager), isPrimaryHost: true);
+        var nextFloatingWindowManager = CreateFloatingWindowManager(nextManager);
+        try
+        {
+            // Reserve before tearing down the current workspace so a rejected manager swap is non-destructive.
+            nextFloatingWindowManager.ReservePrimaryOwnership();
+        }
+        catch
+        {
+            window.RestoreWorkspaceManager(e.OldValue as WorkspaceManager);
+            throw;
+        }
+
+        WorkspaceWindow? nextWindow = null;
+        try
+        {
+            nextWindow = nextManager.CreateWindow();
+            window._floatingWindowManager.Shutdown();
+            window._workspaceManager.RemoveWindow(window._workspaceWindow.Id);
+            window.InitializeWorkspace(nextManager, nextWindow, nextFloatingWindowManager, isPrimaryHost: true);
+        }
+        catch
+        {
+            if (nextWindow is not null && nextManager.Windows.Contains(nextWindow))
+                nextManager.RemoveWindow(nextWindow.Id);
+            nextFloatingWindowManager.ReleasePrimaryOwnership();
+            window.RestoreWorkspaceManager(e.OldValue as WorkspaceManager);
+            throw;
+        }
     }
 
     private void RestoreWorkspaceManager(WorkspaceManager? workspaceManager)
