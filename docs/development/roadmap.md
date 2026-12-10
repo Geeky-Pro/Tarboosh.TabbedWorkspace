@@ -58,7 +58,6 @@ For the current consumer-readiness assessment, priorities, and testable phase ex
 - [x] Dispose library-owned state once after final release from all workspace windows and Recently Closed histories, including history eviction/clear and window removal.
 - [x] Prefer async disposal when supported; report disposal failures through non-blocking Screen Catalog diagnostics without interrupting other lifecycle work.
 - [x] Cover ownership inference/override, reopen, transfer, eviction, workspace shutdown, shared state references, and sync/async disposal failures with WPF integration tests.
-- [x] Connect opened/restored state creation to the per-workspace lifetime tracker through the Screen Catalog host resolver.
 
 ## Screen Catalog Phase 5 — Restore Pipeline & Host Integration
 - [x] Add default ScreenCatalog instances to standalone TabbedWorkspace and TabbedWindow hosts, with explicit shared-catalog injection for multi-workspace applications.
