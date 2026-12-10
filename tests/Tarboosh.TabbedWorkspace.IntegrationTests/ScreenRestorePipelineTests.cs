@@ -57,6 +57,20 @@ public sealed class ScreenRestorePipelineTests
             Assert.Equal(1, stateFactoryCalls);
             Assert.Equal(1, viewFactoryCalls);
 
+            var freshRestoreCalls = 0;
+            catalog.RegisterScreen<UserControl>("fresh", screen =>
+            {
+                screen.Title = "Fresh";
+                screen.RestoreState = (_, _) =>
+                {
+                    freshRestoreCalls++;
+                    return ValueTask.FromResult<object?>(new InvoiceState(1));
+                };
+            });
+            var fresh = control.OpenScreenAsync("fresh").GetAwaiter().GetResult();
+            Assert.Equal(ScreenOpenStatus.Opened, fresh.Status);
+            Assert.Equal(0, freshRestoreCalls);
+
             var failingCatalog = new ScreenCatalog();
             failingCatalog.RegisterScreen<UserControl>("broken", screen =>
             {
