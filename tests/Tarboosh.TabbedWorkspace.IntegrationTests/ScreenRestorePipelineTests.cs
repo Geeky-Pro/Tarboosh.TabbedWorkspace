@@ -94,6 +94,8 @@ public sealed class ScreenRestorePipelineTests
                 TaskCreationOptions.RunContinuationsAsynchronously);
             var bothViewsCreated = new TaskCompletionSource<bool>(
                 TaskCreationOptions.RunContinuationsAsynchronously);
+            var reopenedViewsCreated = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
 
             catalog.Register(new ScreenRegistration("invoice", context =>
             {
@@ -102,6 +104,8 @@ public sealed class ScreenRestorePipelineTests
                     firstViewCreated.TrySetResult(true);
                 if (count == 2)
                     bothViewsCreated.TrySetResult(true);
+                if (count == 4)
+                    reopenedViewsCreated.TrySetResult(true);
                 return new UserControl();
             })
             {
@@ -131,6 +135,12 @@ public sealed class ScreenRestorePipelineTests
             Assert.Same(state, tab.State);
             Assert.Equal(1, Volatile.Read(ref restoreCalls));
             Assert.Equal(2, Volatile.Read(ref viewCalls));
+
+            Assert.True(window.TabManager.Remove(tab.Id));
+            Assert.Same(tab, window.TabManager.ReopenLastClosed());
+            PumpUntil(reopenedViewsCreated.Task);
+            Assert.Same(state, tab.State);
+            Assert.Equal(1, Volatile.Read(ref restoreCalls));
             GC.KeepAlive(firstHost);
             GC.KeepAlive(secondHost);
 
