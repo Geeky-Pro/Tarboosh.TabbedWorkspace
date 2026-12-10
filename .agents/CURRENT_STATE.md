@@ -8,7 +8,7 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 ## Screen Catalog readiness (2026-12-09)
 
 - ADR 0012 is accepted, and `docs/development/screen-catalog-public-api-design.md` is approved for implementation.
-- This approval records the design contract only; no Screen Catalog implementation is claimed complete.
+- The design contract is approved. Phase 3 implementation is underway on its own branch; no Screen Catalog API changes are merged into `main` yet.
 - Implementation order: (1) enforce ADR 0011 single-primary ownership (PR #5 merged), (2) implement Core G1/G5 prerequisites (PR #6 merged), then (3) implement the UI-layer Screen Catalog API on a dedicated branch.
 - G1/G5 implementation and focused Core tests are merged through PR #6. Build and Test #473 passed on the post-merge `main` commit; NuGet validation #103 passed on the exact PR #6 head merged into `main`.
 - The documentation alignment was merged to `main` in PR #4; its accepted design and roadmap are now the baseline for this branch.
@@ -35,7 +35,7 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 
 ## Screen Catalog Core prerequisites — G1/G5 (2026-12-10)
 
-- Implemented on `feature/screencatalog-core-g1-g5` in PR #6; owner review is pending and fresh CI is required after retargeting to the merged `main`.
+- Implemented on `feature/screencatalog-core-g1-g5` and merged into `main` through PR #6 on 2026-12-11.
 - G1 adds the factory-based `WorkspaceManager.OpenTab(windowId, tabKey, factory, policyOverride, index, activate)` overload. Duplicate decision, factory invocation, and add are synchronous; the factory is skipped for `ActivatedExisting` and `Rejected`, per-call policy overrides do not mutate the manager default, and a mismatched returned `TabKey` throws before mutation.
 - For the factory overload, a `Rejected` result identifies the existing duplicate in `Window` and `Tab`; the legacy object-based overload retains its existing result behavior.
 - G5 adds `TabManager.RecentlyClosedTabsChanged`, `WorkspaceManager.RecentlyClosedTabsChanged`, affected-tab snapshots, and reasons for history-limit eviction, clear, reopen, and tab-ID reuse invalidation.
