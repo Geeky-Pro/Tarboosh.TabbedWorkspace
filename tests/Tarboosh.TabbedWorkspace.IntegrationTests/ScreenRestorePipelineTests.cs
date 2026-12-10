@@ -336,6 +336,7 @@ public sealed class ScreenRestorePipelineTests
             oldRestoreCompletion.SetResult(oldState);
             newRestoreCompletion.SetResult(newState);
             PumpUntil(newViewCreated.Task);
+            PumpUntil(oldState.Disposed.Task);
 
             Assert.Equal(1, Volatile.Read(ref oldRestoreCalls));
             Assert.Equal(1, Volatile.Read(ref newRestoreCalls));
