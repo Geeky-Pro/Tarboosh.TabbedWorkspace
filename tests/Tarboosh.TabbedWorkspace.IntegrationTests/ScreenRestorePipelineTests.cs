@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Linq;
@@ -277,8 +278,6 @@ public sealed class ScreenRestorePipelineTests
                 TaskCreationOptions.RunContinuationsAsynchronously);
             var newRestoreStarted = new TaskCompletionSource<bool>(
                 TaskCreationOptions.RunContinuationsAsynchronously);
-            var newViewCreated = new TaskCompletionSource<bool>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
             var oldRestoreCalls = 0;
             var newRestoreCalls = 0;
 
@@ -298,11 +297,7 @@ public sealed class ScreenRestorePipelineTests
             });
             catalog.Register(new ScreenRegistration(
                 "new-screen",
-                _ =>
-                {
-                    newViewCreated.TrySetResult(true);
-                    return new UserControl { Tag = "new" };
-                },
+                _ => new UserControl { Tag = "new" },
                 "new")
             {
                 Title = "New",
@@ -324,6 +319,17 @@ public sealed class ScreenRestorePipelineTests
                 FloatingWindowManager = new FloatingWindowManager(workspace, _ => new Window())
             };
             control.Manager = window.TabManager;
+            var selectedContentChanged = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            var selectedContentDescriptor = DependencyPropertyDescriptor.FromProperty(
+                TabbedWorkspaceControl.SelectedContentProperty,
+                typeof(TabbedWorkspaceControl))!;
+            EventHandler selectedContentHandler = (_, _) =>
+            {
+                if (control.SelectedContent is UserControl { Tag: "new" })
+                    selectedContentChanged.TrySetResult(true);
+            };
+            selectedContentDescriptor.AddValueChanged(control, selectedContentHandler);
             PumpUntil(oldRestoreStarted.Task);
 
             Assert.True(window.TabManager.Remove(oldTab.Id));
@@ -335,7 +341,7 @@ public sealed class ScreenRestorePipelineTests
             var newState = new DisposableState();
             oldRestoreCompletion.SetResult(oldState);
             newRestoreCompletion.SetResult(newState);
-            PumpUntil(newViewCreated.Task);
+            PumpUntil(selectedContentChanged.Task);
             PumpUntil(oldState.Disposed.Task);
 
             Assert.Equal(1, Volatile.Read(ref oldRestoreCalls));
@@ -346,6 +352,7 @@ public sealed class ScreenRestorePipelineTests
             Assert.Equal(0, newState.DisposeCount);
             Assert.Equal("new", Assert.IsType<UserControl>(control.SelectedContent).Tag);
 
+            selectedContentDescriptor.RemoveValueChanged(control, selectedContentHandler);
             Assert.True(window.TabManager.Remove(newTab.Id));
             workspace.RemoveWindow(window.Id);
             PumpUntil(Task.WhenAll(oldState.Disposed.Task, newState.Disposed.Task));
