@@ -197,8 +197,8 @@ public sealed class ScreenCatalogTests
                 typedUnkeyed.GetTabKey(null, "fresh-one"),
                 typedUnkeyed.GetTabKey(null, "fresh-two"));
             Assert.Equal(
-                Tarboosh.TabbedWorkspace.DuplicateTabPolicy.AllowMultiple,
-                typedUnkeyed.ResolveDuplicatePolicy(null, Tarboosh.TabbedWorkspace.DuplicateTabPolicy.AllowMultiple));
+                Tarboosh.TabbedWorkspace.DuplicateTabPolicy.RejectDuplicate,
+                typedUnkeyed.ResolveDuplicatePolicy(null, Tarboosh.TabbedWorkspace.DuplicateTabPolicy.RejectDuplicate));
 
             Assert.Equal("parameterless", parameterless.GetTabKey(null, "unused"));
             Assert.Equal(
