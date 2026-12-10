@@ -480,6 +480,9 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
 
         foreach (var binding in bindings)
             ReconcileBinding(binding.Tab);
+
+        if (_workspace.Windows.Count == 0)
+            _ = ShutdownAsync(_workspace);
     }
 
     private void ReconcileBinding(WorkspaceTab tab)
