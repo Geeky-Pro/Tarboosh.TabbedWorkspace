@@ -684,18 +684,18 @@ For each future implementation task, add date, changed files/features, decisions
 ## 2026-12-11 — Screen Catalog API Definitions (Phase 3)
 
 ### Implemented
-- Started independent branch \`feature/screen-catalog-api\` from the merged \`main\` baseline (\`a8f9be4187fd753001bc72dd12c60ae04e8e4d93\`).
-- Added \`ScreenCatalog\` as an application-level definitions registry; it stores no tab, view, or document-state instances.
-- Added ordinal/case-sensitive \`ScreenKey\` and \`ContentKey\` value types. \`ContentKey\` defaults to the screen key and is unique across registrations.
-- Added \`ScreenRegistration\`, typed/untyped registration builders, typed title/tab-key/state/view delegates, and a per-host \`ScreenContentContext\`.
-- Added shareable \`ScreenIcon\` descriptors for \`ImageSource\`, resource keys, and \`DataTemplate\`.
-- Added \`ScreenStateOwnership\`, \`ScreenRestoreContext\`, and the \`ScreenOpenResult\` / \`ScreenOpenStatus\` outcome vocabulary.
-- Added focused WPF integration tests and \`docs/guides/screen-catalog.md\`.
+- Started independent branch `feature/screen-catalog-api` from the merged `main` baseline (`a8f9be4187fd753001bc72dd12c60ae04e8e4d93`).
+- Added `ScreenCatalog` as an application-level definitions registry; it stores no tab, view, or document-state instances.
+- Added ordinal/case-sensitive `ScreenKey` and `ContentKey` value types. `ContentKey` defaults to the screen key and is unique across registrations.
+- Added `ScreenRegistration`, typed/untyped registration builders, typed title/tab-key/state/view delegates, and a per-host `ScreenContentContext`.
+- Added shareable `ScreenIcon` descriptors for `ImageSource`, resource keys, and `DataTemplate`.
+- Added `ScreenStateOwnership`, `ScreenRestoreContext`, and the `ScreenOpenResult` / `ScreenOpenStatus` outcome vocabulary.
+- Added focused WPF integration tests and `docs/guides/screen-catalog.md`.
 
 ### Scope boundary
-- This commit implements the registration/identity API foundation only. \`OpenScreenAsync\`, catalog resolver and host wiring, lifetime tracking, default header icon rendering, and restore orchestration remain subsequent implementation work.
+- This commit implements the registration/identity API foundation only. `OpenScreenAsync`, catalog resolver and host wiring, lifetime tracking, default header icon rendering, and restore orchestration remain subsequent implementation work.
 
 ### Validation
-- The main merge baseline passed Build and Test #473 on merge commit \`a8f9be4\`.
-- NuGet package validation #103 passed on the exact PR #6 head \`8f709239\` before merge. The package workflow is not configured for \`push\` on \`main\`.
+- The main merge baseline passed Build and Test #473 on merge commit `a8f9be4`.
+- NuGet package validation #103 passed on the exact PR #6 head `8f709239` before merge. The package workflow is not configured for `push` on `main`.
 - Phase 3 CI is pending; no local Windows build/test was run in this environment.
