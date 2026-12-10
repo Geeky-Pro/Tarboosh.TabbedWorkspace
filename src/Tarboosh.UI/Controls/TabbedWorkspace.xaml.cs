@@ -95,6 +95,17 @@ public partial class TabbedWorkspace : UserControl
         DependencyProperty.Register(nameof(ApplicationToolbarTemplate), typeof(DataTemplate), typeof(TabbedWorkspace),
             new PropertyMetadata(null));
 
+    /// <summary>Workspace-wide coordinator required for Screen Catalog duplicate detection and restore lifetime.</summary>
+    public WorkspaceManager? WorkspaceManager
+    {
+        get => (WorkspaceManager?)GetValue(WorkspaceManagerProperty);
+        set => SetValue(WorkspaceManagerProperty, value);
+    }
+
+    public static readonly DependencyProperty WorkspaceManagerProperty =
+        DependencyProperty.Register(nameof(WorkspaceManager), typeof(WorkspaceManager), typeof(TabbedWorkspace),
+            new PropertyMetadata(null, OnWorkspaceIntegrationChanged));
+
     /// <summary>Logical tab manager.</summary>
     public TabManager Manager
     {
@@ -463,7 +474,7 @@ public partial class TabbedWorkspace : UserControl
         ArgumentException.ThrowIfNullOrWhiteSpace(screenKey);
         if (ScreenCatalog is null)
             throw new InvalidOperationException("No ScreenCatalog is configured.");
-        var workspace = FloatingWindowManager?.Workspace ??
+        var workspace = WorkspaceManager ?? FloatingWindowManager?.Workspace ??
             throw new InvalidOperationException("OpenScreenAsync requires a workspace-backed control with a FloatingWindowManager.");
         if (string.IsNullOrWhiteSpace(WorkspaceWindowId))
             throw new InvalidOperationException("OpenScreenAsync requires a WorkspaceWindowId.");
@@ -742,7 +753,7 @@ public partial class TabbedWorkspace : UserControl
 
     private void ConfigureCatalogResolver()
     {
-        var workspace = FloatingWindowManager?.Workspace;
+        var workspace = WorkspaceManager ?? FloatingWindowManager?.Workspace;
         _catalogIntegration = workspace is not null && ScreenCatalog is not null
             ? CatalogContentResolver.GetOrCreate(workspace, ScreenCatalog)
             : null;
