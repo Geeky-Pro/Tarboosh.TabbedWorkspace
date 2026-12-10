@@ -141,6 +141,7 @@ public sealed class ScreenRegistrationBuilder
     public string? ContentKey { get; set; }
     public string? Title { get; set; }
     public Func<object?, string>? TitleSelector { get; set; }
+    public Func<object?, string>? TabKeySelector { get; set; }
     public ScreenIcon? Icon { get; set; }
     public DuplicateTabPolicy? DuplicatePolicy { get; set; }
     public bool IsPinned { get; set; }
@@ -156,6 +157,7 @@ public sealed class ScreenRegistrationBuilder
             ContentKey = ContentKey,
             Title = Title,
             TitleSelector = TitleSelector,
+            TabKeySelector = TabKeySelector,
             Icon = Icon,
             DuplicatePolicy = DuplicatePolicy,
             IsPinned = IsPinned,
@@ -239,7 +241,7 @@ public abstract record ScreenIcon
     public static ScreenIcon FromTemplate(DataTemplate template) =>
         new TemplateScreenIcon(template ?? throw new ArgumentNullException(nameof(template)));
 
-    internal FrameworkElement? CreateElement(FrameworkElement host, ScreenCatalog catalog, string screenKey, string tabKey)
+    internal FrameworkElement? CreateElement(FrameworkElement host, ScreenCatalog catalog, WorkspaceTab tab, string screenKey)
     {
         switch (this)
         {
@@ -253,7 +255,7 @@ public abstract record ScreenIcon
                     return new Image { Source = clone, Width = 16, Height = 16, Stretch = Stretch.Uniform };
                 }
                 catalog.ReportDiagnostic(new ScreenCatalogDiagnosticEventArgs(
-                    "ICON_NOT_SHAREABLE", screenKey, tabKey,
+                    "ICON_NOT_SHAREABLE", screenKey, tab.TabKey,
                     "The registered ImageSource cannot be frozen or safely shared. The tab will be shown without an icon."));
                 return null;
 
@@ -264,14 +266,14 @@ public abstract record ScreenIcon
                     Application.Current?.TryFindResource(resource.ResourceKey) is null)
                 {
                     catalog.ReportDiagnostic(new ScreenCatalogDiagnosticEventArgs(
-                        "ICON_RESOURCE_NOT_FOUND", screenKey, tabKey,
+                        "ICON_RESOURCE_NOT_FOUND", screenKey, tab.TabKey,
                         $"The icon resource '{resource.ResourceKey}' was not found. The tab will be shown without an icon."));
                     return null;
                 }
                 return image;
 
             case TemplateScreenIcon template:
-                return new ContentPresenter { ContentTemplate = template.Template, Width = 16, Height = 16 };
+                return new ContentPresenter { Content = tab, ContentTemplate = template.Template, Width = 16, Height = 16 };
 
             default:
                 return null;
