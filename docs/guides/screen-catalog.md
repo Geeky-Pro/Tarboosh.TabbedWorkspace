@@ -42,7 +42,7 @@ The default `ViewFactory` creates a new `TView`. Override it when the view needs
 - If `ContentKey` is omitted, it defaults to the screen key.
 - Both screen keys and content keys are unique within one catalog. A duplicate registration throws immediately.
 - The catalog stores definitions only. It never stores tabs, document state, or live view instances.
-- A parameterized screen should provide a `TabKeySelector` based on immutable, stable document identity. If no selector is supplied, the open pipeline will use a fresh unique tab identity rather than guessing from mutable parameter values.
+- Whether a screen is parameterless or parameterized is determined by its registration overload/type, not by the runtime parameter value. A typed registration remains parameterized when opened with `null` (or with no argument); it should provide a `TabKeySelector` based on immutable, stable document identity. If no selector is supplied, the open pipeline will use a fresh unique tab identity rather than guessing from mutable parameter values.
 - Duplicate-policy precedence is registration override first, then `ActivateExisting` for parameterless singleton screens, then the workspace manager's default for parameterized screens. A parameterized screen without a selector receives a fresh unique tab identity on every open.
 
 ## Icons
