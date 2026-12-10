@@ -47,6 +47,11 @@ internal sealed class ScreenStateLifetimeTracker : IAsyncDisposable
         _catalog = catalog;
     }
 
+    internal bool IsStateKnown(object state) =>
+        _sharedStates.ContainsKey(state) ||
+        _consumerOwnedStates.TryGetValue(state, out _) ||
+        _disposedStates.TryGetValue(state, out _);
+
     /// <summary>
     /// Associates a tab's current state with the ownership resolved from the state source.
     /// Call before adding a newly-created tab, or immediately after assigning a restored state.
