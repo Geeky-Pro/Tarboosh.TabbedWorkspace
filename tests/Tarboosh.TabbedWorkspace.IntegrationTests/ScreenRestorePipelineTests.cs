@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Linq;
@@ -215,34 +216,49 @@ public sealed class ScreenRestorePipelineTests
             var workspace = new WorkspaceManager();
             var window = workspace.CreateWindow("primary");
             var catalog = new ScreenCatalog();
-            var restoreCompletion = new TaskCompletionSource<object?>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
+            var restoreCompletions = new Dictionary<string, TaskCompletionSource<object?>>(StringComparer.Ordinal)
+            {
+                ["invoice:late-1"] = new(TaskCreationOptions.RunContinuationsAsynchronously),
+                ["invoice:late-2"] = new(TaskCreationOptions.RunContinuationsAsynchronously)
+            };
             catalog.Register(new ScreenRegistration("invoice", _ => new UserControl())
             {
                 Title = "Invoice",
-                RestoreState = (_, _) => new ValueTask<object?>(restoreCompletion.Task)
+                RestoreState = (context, _) => new ValueTask<object?>(restoreCompletions[context.TabKey].Task)
             });
 
-            var tab = new WorkspaceTab("late-invoice", "Invoice", "invoice", tabKey: "invoice:late");
-            window.TabManager.Add(tab);
+            var firstTab = new WorkspaceTab("late-invoice-1", "Invoice 1", "invoice", tabKey: "invoice:late-1");
+            var secondTab = new WorkspaceTab("late-invoice-2", "Invoice 2", "invoice", tabKey: "invoice:late-2");
+            window.TabManager.Add(firstTab);
+            window.TabManager.Add(secondTab);
 
             var integration = CatalogContentResolver.GetOrCreate(workspace, catalog);
             var resolver = integration.CreateHostResolver(null);
-            var pending = resolver.ResolveAsync(
-                new WorkspaceContentRequest(tab, window.Id, Dispatcher.CurrentDispatcher),
+            var firstPending = resolver.ResolveAsync(
+                new WorkspaceContentRequest(firstTab, window.Id, Dispatcher.CurrentDispatcher),
+                CancellationToken.None).AsTask();
+            var secondPending = resolver.ResolveAsync(
+                new WorkspaceContentRequest(secondTab, window.Id, Dispatcher.CurrentDispatcher),
                 CancellationToken.None).AsTask();
 
-            Assert.True(window.TabManager.Remove(tab.Id));
+            Assert.True(window.TabManager.Remove(firstTab.Id));
+            Assert.True(window.TabManager.Remove(secondTab.Id));
             workspace.RemoveWindow(window.Id); // Removing the final logical window shuts down the workspace resolver.
 
             var lateState = new DisposableState();
-            restoreCompletion.SetResult(lateState);
-            PumpUntil(pending.ContinueWith(_ => true, TaskScheduler.Default));
+            restoreCompletions["invoice:late-1"].SetResult(lateState);
+            restoreCompletions["invoice:late-2"].SetResult(lateState);
+            PumpUntil(Task.WhenAll(
+                firstPending.ContinueWith(_ => true, TaskScheduler.Default),
+                secondPending.ContinueWith(_ => true, TaskScheduler.Default)));
 
-            Assert.Null(tab.State);
+            Assert.Null(firstTab.State);
+            Assert.Null(secondTab.State);
             Assert.Equal(1, lateState.DisposeCount);
-            Assert.True(pending.IsCanceled ||
-                pending.Exception?.GetBaseException() is OperationCanceledException);
+            Assert.True(firstPending.IsCanceled ||
+                firstPending.Exception?.GetBaseException() is OperationCanceledException);
+            Assert.True(secondPending.IsCanceled ||
+                secondPending.Exception?.GetBaseException() is OperationCanceledException);
         });
     }
 
