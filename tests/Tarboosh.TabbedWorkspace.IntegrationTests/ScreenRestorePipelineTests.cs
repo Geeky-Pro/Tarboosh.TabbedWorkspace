@@ -162,6 +162,48 @@ public sealed class ScreenRestorePipelineTests
     }
 
     [Fact]
+    public void RestoreFailure_IsReportedAndPresentedByTheExistingContentPipeline()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspace = new WorkspaceManager();
+            var window = workspace.CreateWindow("primary");
+            var catalog = new ScreenCatalog();
+            catalog.Register(new ScreenRegistration("invoice", _ => new UserControl())
+            {
+                Title = "Invoice",
+                RestoreState = (_, _) => ValueTask.FromException<object?>(
+                    new InvalidOperationException("document no longer exists"))
+            });
+
+            var diagnostic = new TaskCompletionSource<ScreenCatalogDiagnostic>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            var resolutionFailure = new TaskCompletionSource<Exception>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            catalog.Diagnostic += (_, args) => diagnostic.TrySetResult(args);
+            var tab = new WorkspaceTab("missing-invoice", "Invoice", "invoice", tabKey: "invoice:missing");
+            window.TabManager.Add(tab);
+
+            var control = new TabbedWorkspaceControl
+            {
+                WorkspaceManager = workspace,
+                ScreenCatalog = catalog,
+                WorkspaceWindowId = window.Id,
+                FloatingWindowManager = new FloatingWindowManager(workspace, _ => new Window())
+            };
+            control.ContentResolutionFailed += (_, args) => resolutionFailure.TrySetResult(args.Exception);
+            control.Manager = window.TabManager;
+
+            PumpUntil(Task.WhenAll(diagnostic.Task, resolutionFailure.Task));
+
+            Assert.Equal("RestoreStateFailed", diagnostic.Task.Result.Code);
+            Assert.Contains("document no longer exists", resolutionFailure.Task.Result.Message);
+            Assert.Null(tab.State);
+            Assert.Equal(control.ErrorContent, control.SelectedContent);
+        });
+    }
+
+    [Fact]
     public void RestoreResultCompletedAfterWorkspaceShutdown_IsDiscardedAndLibraryStateDisposed()
     {
         RunOnStaThread(() =>
