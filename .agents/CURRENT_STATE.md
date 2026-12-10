@@ -1,6 +1,6 @@
 # Current Project State
 
-Last reviewed against repository changes: 2026-12-11 (PR #4, #5, and #6 merged into `main`; Phase 3 Screen Catalog API definitions started on `feature/screen-catalog-api`)
+Last reviewed against repository changes: 2026-12-11 (PR #4, #5, and #6 merged into `main`; Phase 3 Screen Catalog API definitions and typed-null identity regression fix on `feature/screen-catalog-api`)
 
 ## Overall status
 Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The embeddable `TabbedWorkspace` remains the canonical control, and the optional `TabbedWindow` façade now composes it with a self-contained manager/window/floating-host factory or an injected `WorkspaceManager`. Header customization, consumer MVVM adapters, content resolution, layout persistence, preview packaging, and consumer samples are implemented; schema migrations, resolver placeholders, DPI/accessibility validation, SourceLink, license metadata, package publishing, and ADR 0011 single-primary enforcement is merged into `main` through PR #5; Core G1/G5 prerequisites are merged through PR #6; the Phase 3 Screen Catalog registration model is in progress on `feature/screen-catalog-api`.
@@ -156,3 +156,12 @@ Early development. The Core engine, browser-style WPF UI, close guards, RTL foun
 - NuGet package validation run #14 passed Restore, Build, Test, Pack, package dependency/README/symbol verification, and artifact upload for commit `85b0ddde53b1d0ff2e5f31a6cfa44141f311765a`: 63 Core tests, 42 WPF integration tests, 0 warnings/errors. https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47270779805
 
 - Latest branch-head Windows CI run #429 and NuGet package validation run #22 passed for commit `0c96c72172eff9579c649f938fcca9a8d4fa0d78`; package artifacts and dependency/README/symbol checks succeeded. https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/47271013209
+
+
+## Screen Catalog typed registration correction (2026-12-11)
+
+- Codex P2 finding addressed: singleton behavior is now determined by registration metadata (ParametersType), not by whether the runtime parameters object is null.
+- Typed registrations retain parameterized identity and workspace duplicate-policy behavior for null/omitted parameters. A typed TabKeySelector can receive null; without a selector, each open receives a fresh unique key.
+- Parameterless registrations retain their screen-key identity and default ActivateExisting behavior.
+- Added a WPF integration regression test covering nullable typed registrations, null selector input, fresh identity without a selector, workspace policy inheritance, and unchanged parameterless singleton behavior.
+- Windows CI validation for the updated PR head is pending; do not treat this change as validated until the new runs complete.
