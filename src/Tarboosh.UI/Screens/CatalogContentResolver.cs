@@ -459,7 +459,7 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
     {
         if (state is null ||
             registration.ResolveStateOwnership(source) != ScreenStateOwnership.Library ||
-            _stateTracker.IsStateKnown(state))
+            !_stateTracker.TryMarkUntrackedStateForDisposal(state))
             return;
 
         try
