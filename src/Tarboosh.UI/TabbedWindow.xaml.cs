@@ -545,8 +545,20 @@ public class TabbedWindow : ChromelessWindow
         if (window._configuringWorkspace || window.PART_Workspace is null || window._workspaceWindow is null)
             return;
 
-        var catalog = e.NewValue as ScreenCatalog ??
+        if (e.NewValue is not ScreenCatalog catalog)
+        {
+            window._configuringWorkspace = true;
+            try
+            {
+                window.SetCurrentValue(ScreenCatalogProperty, e.OldValue);
+            }
+            finally
+            {
+                window._configuringWorkspace = false;
+            }
             throw new InvalidOperationException("A workspace host must have a non-null ScreenCatalog.");
+        }
+
         if (!window._isPrimaryHost)
         {
             window._configuringWorkspace = true;
