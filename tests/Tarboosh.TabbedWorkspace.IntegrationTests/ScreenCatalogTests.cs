@@ -180,9 +180,12 @@ public sealed class ScreenCatalogTests
     [Fact]
     public void ScreenIcon_FactoriesCreateShareableIconDefinitions()
     {
-        Assert.NotNull(ScreenIcon.FromImage(new System.Windows.Media.DrawingImage()));
-        Assert.NotNull(ScreenIcon.FromTemplate(new DataTemplate()));
-        Assert.NotNull(ScreenIcon.FromResource("HomeIcon"));
+        RunOnStaThread(() =>
+        {
+            Assert.NotNull(ScreenIcon.FromImage(new System.Windows.Media.DrawingImage()));
+            Assert.NotNull(ScreenIcon.FromTemplate(new DataTemplate()));
+            Assert.NotNull(ScreenIcon.FromResource("HomeIcon"));
+        });
     }
 
     private static (WorkspaceManager Manager, WorkspaceWindow Window, TabbedWorkspace Control) CreateHost(
