@@ -680,3 +680,19 @@ For each future implementation task, add date, changed files/features, decisions
 - The previous PR #6 head passed Windows Build and Test #468 (73 Core tests + 58 WPF integration tests; 0 build warnings/errors) and NuGet package validation #101, including local-feed consumer restore/build and startup smoke test.
 - Those runs predate retargeting and documentation reconciliation; fresh CI is required on the reconciled PR head.
 
+
+## 2026-12-11 — Phase 3 Screen Catalog API (in progress)
+
+### Implemented on `feature/screencatalog-api-phase3`
+- Added application-level `ScreenCatalog` with ordinal screen-key and content-key lookup, duplicate registration validation, and immutable registration enumeration.
+- Added typed and untyped registration builders for titles, title selectors, content keys, state factories, tab-key selectors, duplicate policies, pin/close/restorable metadata, state ownership metadata, icons, and per-host view factories.
+- Added `ScreenOpenStatus` / `ScreenOpenResult` and `OpenScreenAsync` on both `TabbedWorkspace` and `TabbedWindow`.
+- Implemented singleton `ActivateExisting` default, explicit screen-policy precedence, workspace-policy fallback for parameterized keyed screens, and unique tab keys with `AllowMultiple` semantics for parameterized screens without a selector.
+- Added a catalog-backed content resolver that creates views per host and delegates non-catalog content to the configured resolver.
+- Added shareable icon definitions for image sources, host/application resource keys, and data templates; added the icon slot to the default tab header.
+- Added integration tests for registration collisions, singleton activation without duplicate state/view creation, typed document identity, per-call duplicate policy, parameterized multi-instance screens, factory failure, unknown keys, and cancellation.
+- Documented the API in the embedding guide and README.
+
+### Validation
+- Branch was created from `main` after PR #6 merge. GitHub Actions validation is pending for this phase; no build/test success is claimed yet.
+- The Phase 3 implementation remains on its own branch and must be reviewed through an independent PR. It has not been merged.
