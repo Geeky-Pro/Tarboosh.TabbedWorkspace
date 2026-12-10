@@ -76,6 +76,7 @@ public partial class TabStrip : UserControl
     public static readonly DependencyProperty ItemContainerStyleProperty =
         DependencyProperty.Register(nameof(ItemContainerStyle), typeof(Style), typeof(TabStrip));
 
+    /// <summary>Catalog used to resolve screen icons for the default tab headers.</summary>
     public ScreenCatalog? ScreenCatalog
     {
         get => (ScreenCatalog?)GetValue(ScreenCatalogProperty);
