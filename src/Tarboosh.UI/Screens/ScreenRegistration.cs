@@ -41,6 +41,19 @@ public sealed class ScreenRegistration
         return title;
     }
 
+    internal DuplicateTabPolicy ResolveDuplicatePolicy(
+        object? parameters,
+        DuplicateTabPolicy workspacePolicy)
+    {
+        if (DuplicatePolicy.HasValue)
+            return DuplicatePolicy.Value;
+
+        if (parameters is null)
+            return DuplicateTabPolicy.ActivateExisting;
+
+        return workspacePolicy;
+    }
+
     internal string GetTabKey(object? parameters, string uniqueKey)
     {
         if (parameters is null)
