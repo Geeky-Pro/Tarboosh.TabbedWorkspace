@@ -203,7 +203,7 @@ public partial class TabHeader : UserControl
             return;
         }
 
-        ResolvedIcon = registration.Icon.CreateElement(this, ScreenCatalog, registration.Key, Tab.TabKey);
+        ResolvedIcon = registration.Icon.CreateElement(this, ScreenCatalog, Tab, registration.Key);
     }
 
     private void Activate_Click(object sender, RoutedEventArgs e) => ActivateRequested?.Invoke(this, new RoutedEventArgs());
