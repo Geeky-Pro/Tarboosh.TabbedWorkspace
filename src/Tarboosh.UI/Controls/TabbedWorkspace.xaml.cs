@@ -457,7 +457,12 @@ public partial class TabbedWorkspace : UserControl
         var hasParameters = parameters is not null;
         string tabKey;
         if (registration.TabKeySelector is not null)
+        {
+            if (!hasParameters)
+                throw new ArgumentNullException(nameof(parameters),
+                    $"Screen '{registration.Key}' requires parameters because it defines a TabKeySelector.");
             tabKey = registration.TabKeySelector(parameters);
+        }
         else if (hasParameters)
             tabKey = $"{registration.Key}:{Guid.NewGuid():N}";
         else
