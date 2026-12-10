@@ -473,6 +473,25 @@ public partial class TabbedWorkspace : UserControl
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(screenKey);
+
+        if (cancellationToken.IsCancellationRequested)
+            return ValueTask.FromResult(ScreenOpenResult.Cancelled(screenKey));
+
+        if (Dispatcher.CheckAccess())
+            return ValueTask.FromResult(OpenScreenOnDispatcher(screenKey, parameters, cancellationToken));
+
+        return new ValueTask<ScreenOpenResult>(
+            Dispatcher.InvokeAsync(
+                () => OpenScreenOnDispatcher(screenKey, parameters, cancellationToken),
+                DispatcherPriority.Normal,
+                cancellationToken).Task);
+    }
+
+    private ScreenOpenResult OpenScreenOnDispatcher(
+        string screenKey,
+        object? parameters,
+        CancellationToken cancellationToken)
+    {
         if (ScreenCatalog is null)
             throw new InvalidOperationException("No ScreenCatalog is configured.");
         var workspace = WorkspaceManager ?? FloatingWindowManager?.Workspace ??
@@ -481,11 +500,7 @@ public partial class TabbedWorkspace : UserControl
             throw new InvalidOperationException("OpenScreenAsync requires a WorkspaceWindowId.");
 
         var integration = CatalogContentResolver.GetOrCreate(workspace, ScreenCatalog);
-        return ValueTask.FromResult(integration.OpenScreen(
-            WorkspaceWindowId,
-            screenKey,
-            parameters,
-            cancellationToken));
+        return integration.OpenScreen(WorkspaceWindowId, screenKey, parameters, cancellationToken);
     }
 
     public event EventHandler? NewTabRequested;
