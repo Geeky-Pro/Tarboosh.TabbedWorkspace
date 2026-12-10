@@ -21,7 +21,7 @@ internal sealed class ScreenStateLifetimeTracker : IAsyncDisposable
     private const string DisposalDiagnosticCode = "StateDisposalFailed";
 
     private readonly WorkspaceManager _workspace;
-    private readonly ScreenCatalog _catalog;
+    private ScreenCatalog _catalog;
     private readonly Dictionary<WorkspaceTab, TrackedState> _trackedTabs =
         new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<object, SharedState> _sharedStates =
@@ -39,6 +39,12 @@ internal sealed class ScreenStateLifetimeTracker : IAsyncDisposable
         _workspace.TabClosed += OnTabClosed;
         _workspace.RecentlyClosedTabsChanged += OnRecentlyClosedTabsChanged;
         _workspace.WindowRemoved += OnWindowRemoved;
+    }
+
+    internal void UpdateCatalog(ScreenCatalog catalog)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        _catalog = catalog;
     }
 
     /// <summary>
