@@ -263,6 +263,131 @@ public sealed class ScreenRestorePipelineTests
     }
 
     [Fact]
+    public void ReusedTabId_RebindsRegistrationAndRestoreSingleFlightToTheNewTabInstance()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspace = new WorkspaceManager();
+            var window = workspace.CreateWindow("primary");
+            var oldRestoreCompletion = new TaskCompletionSource<object?>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            var newRestoreCompletion = new TaskCompletionSource<object?>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            var oldRestoreStarted = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            var newRestoreStarted = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            var newViewCreated = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            var oldRestoreCalls = 0;
+            var newRestoreCalls = 0;
+
+            var catalog = new ScreenCatalog();
+            catalog.Register(new ScreenRegistration(
+                "old-screen",
+                _ => new UserControl { Tag = "old" },
+                "old")
+            {
+                RestoreState = (_, _) =>
+                {
+                    Interlocked.Increment(ref oldRestoreCalls);
+                    oldRestoreStarted.TrySetResult(true);
+                    return new ValueTask<object?>(oldRestoreCompletion.Task);
+                }
+            });
+            catalog.Register(new ScreenRegistration(
+                "new-screen",
+                _ =>
+                {
+                    newViewCreated.TrySetResult(true);
+                    return new UserControl { Tag = "new" };
+                },
+                "new")
+            {
+                RestoreState = (_, _) =>
+                {
+                    Interlocked.Increment(ref newRestoreCalls);
+                    newRestoreStarted.TrySetResult(true);
+                    return new ValueTask<object?>(newRestoreCompletion.Task);
+                }
+            });
+
+            var oldTab = new WorkspaceTab("reused-tab-id", "Old", "old", tabKey: "old-key");
+            window.TabManager.Add(oldTab);
+            var control = new TabbedWorkspaceControl
+            {
+                WorkspaceManager = workspace,
+                ScreenCatalog = catalog,
+                WorkspaceWindowId = window.Id,
+                FloatingWindowManager = new FloatingWindowManager(workspace, _ => new Window())
+            };
+            control.Manager = window.TabManager;
+            PumpUntil(oldRestoreStarted.Task);
+
+            Assert.True(window.TabManager.Remove(oldTab.Id));
+            var newTab = new WorkspaceTab("reused-tab-id", "New", "new", tabKey: "new-key");
+            window.TabManager.Add(newTab); // Activation is raised before the ID-reuse history notification.
+            PumpUntil(newRestoreStarted.Task);
+
+            var oldState = new DisposableState();
+            var newState = new DisposableState();
+            oldRestoreCompletion.SetResult(oldState);
+            newRestoreCompletion.SetResult(newState);
+            PumpUntil(newViewCreated.Task);
+
+            Assert.Equal(1, Volatile.Read(ref oldRestoreCalls));
+            Assert.Equal(1, Volatile.Read(ref newRestoreCalls));
+            Assert.Null(oldTab.State);
+            Assert.Same(newState, newTab.State);
+            Assert.Equal(1, oldState.DisposeCount);
+            Assert.Equal(0, newState.DisposeCount);
+            Assert.Equal("new", Assert.IsType<UserControl>(control.SelectedContent).Tag);
+
+            Assert.True(window.TabManager.Remove(newTab.Id));
+            workspace.RemoveWindow(window.Id);
+            PumpUntil(Task.WhenAll(oldState.Disposed.Task, newState.Disposed.Task));
+            Assert.Equal(1, oldState.DisposeCount);
+            Assert.Equal(1, newState.DisposeCount);
+        });
+    }
+
+    [Fact]
+    public void SwappingPrimaryManager_DoesNotShutdownResolverForOtherLogicalWindows()
+    {
+        RunOnStaThread(() =>
+        {
+            var oldWorkspace = new WorkspaceManager();
+            var catalog = new ScreenCatalog();
+            catalog.RegisterScreen<UserControl>("shared-screen", screen => screen.Title = "Shared");
+
+            var primary = new TabbedWindow(oldWorkspace) { ScreenCatalog = catalog };
+            var otherWindow = oldWorkspace.CreateWindow("other");
+            var otherHost = new TabbedWorkspaceControl
+            {
+                WorkspaceManager = oldWorkspace,
+                ScreenCatalog = catalog,
+                WorkspaceWindowId = otherWindow.Id
+            };
+            otherHost.Manager = otherWindow.TabManager;
+            var opened = otherHost.OpenScreenAsync("shared-screen").GetAwaiter().GetResult();
+            Assert.Equal(ScreenOpenStatus.Opened, opened.Status);
+
+            var resolver = CatalogContentResolver.GetOrCreate(oldWorkspace, catalog);
+            Assert.False(resolver.IsShuttingDown);
+
+            primary.WorkspaceManager = new WorkspaceManager();
+
+            Assert.Same(resolver, CatalogContentResolver.GetOrCreate(oldWorkspace, catalog));
+            Assert.False(resolver.IsShuttingDown);
+
+            Assert.True(otherWindow.TabManager.Remove(opened.Tab!.Id));
+            oldWorkspace.RemoveWindow(otherWindow.Id);
+            Assert.True(resolver.IsShuttingDown);
+            primary.FloatingWindowManager.Shutdown();
+        });
+    }
+
+    [Fact]
     public void TabbedWindow_CreatesDefaultCatalog_AndFloatingHostsUseInjectedCatalog()
     {
         RunOnStaThread(() =>
