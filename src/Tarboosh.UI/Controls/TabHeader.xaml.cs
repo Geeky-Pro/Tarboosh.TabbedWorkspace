@@ -61,6 +61,7 @@ public partial class TabHeader : UserControl
         DependencyProperty.Register(nameof(ItemTemplateSelector), typeof(DataTemplateSelector), typeof(TabHeader),
             new PropertyMetadata(null, OnHeaderTemplateChanged));
 
+    /// <summary>Catalog used to resolve the icon associated with this tab's content key.</summary>
     public ScreenCatalog? ScreenCatalog
     {
         get => (ScreenCatalog?)GetValue(ScreenCatalogProperty);
@@ -71,6 +72,7 @@ public partial class TabHeader : UserControl
         DependencyProperty.Register(nameof(ScreenCatalog), typeof(ScreenCatalog), typeof(TabHeader),
             new PropertyMetadata(null, OnScreenCatalogChanged));
 
+    /// <summary>The host-owned visual resolved for the default header icon slot.</summary>
     public FrameworkElement? ResolvedIcon
     {
         get => (FrameworkElement?)GetValue(ResolvedIconProperty);
@@ -80,6 +82,7 @@ public partial class TabHeader : UserControl
     public static readonly DependencyProperty ResolvedIconProperty =
         DependencyProperty.Register(nameof(ResolvedIcon), typeof(FrameworkElement), typeof(TabHeader));
 
+    /// <summary>Visibility of the default header icon slot.</summary>
     public Visibility IconVisibility
     {
         get => (Visibility)GetValue(IconVisibilityProperty);
