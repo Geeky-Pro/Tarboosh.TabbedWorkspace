@@ -335,7 +335,7 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
 
         var restoreTask = lazy.Value;
         _ = restoreTask.ContinueWith(
-            _ =>
+            completed =>
             {
                 _ = completed.Exception;
                 lock (_sync)
