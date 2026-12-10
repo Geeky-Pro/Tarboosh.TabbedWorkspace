@@ -41,6 +41,8 @@ public sealed class ScreenRegistration
         return title;
     }
 
+    private bool IsSingleton => ParametersType is null;
+
     internal DuplicateTabPolicy ResolveDuplicatePolicy(
         object? parameters,
         DuplicateTabPolicy workspacePolicy)
@@ -48,7 +50,7 @@ public sealed class ScreenRegistration
         if (DuplicatePolicy.HasValue)
             return DuplicatePolicy.Value;
 
-        if (parameters is null)
+        if (IsSingleton)
             return DuplicateTabPolicy.ActivateExisting;
 
         return workspacePolicy;
@@ -56,7 +58,7 @@ public sealed class ScreenRegistration
 
     internal string GetTabKey(object? parameters, string uniqueKey)
     {
-        if (parameters is null)
+        if (IsSingleton)
             return Key.Value;
 
         var selected = TabKeySelector?.Invoke(parameters);
