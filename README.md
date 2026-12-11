@@ -17,6 +17,10 @@ A reusable browser-style tabbed workspace engine and WPF control library for .NE
 - Initial UI Automation roles and activation patterns for the tab strip and tab headers.
 - RTL-aware layout and pointer behavior.
 
+## Screen Catalog
+
+The WPF Screen Catalog registers screen definitions for `OpenScreenAsync` and supplies the metadata and factories used to resolve or restore registered tabs. It keeps those definitions separate from workspace tab state and views. See the [Screen Catalog guide](docs/guides/screen-catalog.md) for setup and usage.
+
 ## Architecture
 
 The solution separates logical workspace state from WPF presentation:

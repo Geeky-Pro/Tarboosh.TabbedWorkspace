@@ -445,6 +445,53 @@ public sealed class ScreenRestorePipelineTests
     }
 
     [Fact]
+    public void OpenScreenAsync_PreCancelledTokenDoesNotCreateATabOrInvokeFactories()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspace = new WorkspaceManager();
+            var window = workspace.CreateWindow("primary");
+            var catalog = new ScreenCatalog();
+            var stateFactoryCalls = 0;
+            var viewFactoryCalls = 0;
+            catalog.RegisterScreen<UserControl>("home", screen =>
+            {
+                screen.Title = "Home";
+                screen.StateFactory = _ =>
+                {
+                    stateFactoryCalls++;
+                    return new InvoiceState(1);
+                };
+                screen.ViewFactory = _ =>
+                {
+                    viewFactoryCalls++;
+                    return new UserControl();
+                };
+            });
+
+            var host = CreateHost(workspace, window, catalog);
+            try
+            {
+                using var cancellation = new CancellationTokenSource();
+                cancellation.Cancel();
+
+                var result = host.OpenScreenAsync("home", cancellationToken: cancellation.Token)
+                    .GetAwaiter().GetResult();
+
+                Assert.Equal(ScreenOpenStatus.Cancelled, result.Status);
+                Assert.Empty(window.TabManager.Tabs);
+                Assert.Single(workspace.Windows);
+                Assert.Equal(0, stateFactoryCalls);
+                Assert.Equal(0, viewFactoryCalls);
+            }
+            finally
+            {
+                host.FloatingWindowManager!.Shutdown();
+            }
+        });
+    }
+
+    [Fact]
     public void SharedWorkspace_RejectsCatalogReplacementAndKeepsEmbeddedRestoreOnTheSharedCatalog()
     {
         RunOnStaThread(() =>

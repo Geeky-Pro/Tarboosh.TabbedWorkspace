@@ -1,3 +1,15 @@
+## 2026-12-11 — Cancellation Regression and Screen Catalog README
+
+### Implemented
+- Added a WPF regression for an already-cancelled `OpenScreenAsync` token. It verifies `Cancelled`, an unchanged workspace/tab collection, and zero state/view factory calls; coordinator and token cleanup run even if an assertion fails.
+- Added a brief README Screen Catalog overview with a direct link to `docs/guides/screen-catalog.md`.
+
+### Validation
+- New pre-cancelled-open test passed (1/1); required reused-tab-ID test passed (1/1).
+- Release solution build succeeded with 0 warnings/errors; Core tests passed (74/74) and WPF integration tests passed (89/89).
+- NuGet local validation passed: Core/UI packages and symbols, README/nuspec dependency check, isolated local-feed consumer restore/build, and both consumer startup smoke tests. Nothing was published.
+- These follow-up changes are not yet committed or pushed; CI must run on their eventual new SHA.
+
 ## 2026-12-11 — WorkspaceTab Identity for Content Resolution
 
 ### Implemented
