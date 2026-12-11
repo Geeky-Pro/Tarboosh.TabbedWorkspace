@@ -351,7 +351,8 @@ public sealed class ScreenRestorePipelineTests
                 $"Content resolution failed before the new view was created: {resolutionFailure.Task.GetAwaiter().GetResult()}");
 
             var expectedView = newViewCreated.Task.GetAwaiter().GetResult();
-            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+            // The resolver continuation completes the view factory and commits SelectedContent
+            // before the dispatcher processes the queued frame-exit callback.
             Assert.Same(expectedView, control.SelectedContent);
             PumpUntil(oldState.Disposed.Task);
 
