@@ -61,7 +61,7 @@ This is a focused tabbed workspace—not a general-purpose IDE docking framework
 8. Closing multiple tabs/windows must validate all close guards before committing removal.
 9. Persistence stores layout metadata only, never business document contents or live view instances.
 10. Keep host-specific view-model lifetime and content creation under explicit application/library ownership contracts.
-11. Keep ScreenCatalog definitions-only; maintain tab-ID registration bindings, restore coordination, and state lifetime per WorkspaceManager. Floating hosts must share their primary workspace's catalog.
+11. Keep ScreenCatalog definitions-only; maintain tab-ID registration bindings, restore coordination, and state lifetime per WorkspaceManager. All hosts sharing a manager use the same catalog instance; once that workspace resolver exists, replacing the reference is rejected (ADR 0013). Floating hosts inherit their primary workspace's catalog.
 
 ## 6. Accepted decisions
 - Custom .NET 10 WPF engine using C#.

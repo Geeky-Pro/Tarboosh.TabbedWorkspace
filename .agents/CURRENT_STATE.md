@@ -3,7 +3,14 @@
 Last reviewed against repository changes: 2026-12-11 (PR #9 merged to `main`; Screen Catalog Phase 5 Restore Pipeline & Host Integration in progress on `feature/screen-restore-host-integration`)
 
 ## Overall status
-Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The embeddable `TabbedWorkspace` remains the canonical control, and the optional `TabbedWindow` façade composes it with a workspace manager and floating-host factory. Header customization, consumer MVVM adapters, content resolution, layout persistence, preview packaging, and consumer samples are implemented; ADR 0011 enforcement is merged through PR #5, Core G1/G5 prerequisites through PR #6, Screen Catalog registration/typed-null identity through PR #7, and state ownership/lifetime tracking through merged PR #9. Screen Catalog Phase 5 host integration and restore pipeline are implemented on `feature/screen-restore-host-integration`; Windows CI and package validation are pending on this branch.
+Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The embeddable `TabbedWorkspace` remains the canonical control, and the optional `TabbedWindow` façade composes it with a workspace manager and floating-host factory. Header customization, consumer MVVM adapters, content resolution, layout persistence, preview packaging, and consumer samples are implemented; ADR 0011 enforcement is merged through PR #5, Core G1/G5 prerequisites through PR #6, Screen Catalog registration/typed-null identity through PR #7, and state ownership/lifetime tracking through merged PR #9. Phase 5 includes the local workspace-catalog identity fix. Local Release build, all 74 Core and 88 WPF tests, and NuGet local-feed validation passed; fresh GitHub CI for these unpublished changes is still pending.
+
+## Latest PR review (2026-12-11)
+
+- PR #10's open Codex finding about inconsistent `ScreenCatalog` references is fixed locally by pinning the resolver reference and rolling back rejected host changes. A shared-workspace open/restore regression verifies the old catalog remains active; the GitHub review thread is still open until the patch is pushed and reviewed.
+- The PR #8 floating-host factory finding is addressed in the current implementation by reading the current primary catalog when creating floating hosts; its existing inheritance test passes. The PR #8 thread remains open remotely.
+- The two other PR #10 Codex threads are resolved/outdated on GitHub and were checked against the exact-tab binding and workspace-lifetime code/tests.
+- PR #8 and #10 overlap in the Screen Catalog public/host API and WPF controls. Do not merge both branches; reconcile unique changes deliberately before deciding the fate of PR #8.
 
 ## Screen Catalog readiness (2026-12-11)
 

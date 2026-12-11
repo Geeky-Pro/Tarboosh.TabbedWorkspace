@@ -9,6 +9,21 @@
 - Targeted reused-ID WPF regression passed (1/1).
 - Full WPF integration test suite passed (87/87).
 
+## 2026-12-11 — Enforcing Workspace ScreenCatalog Identity
+
+### Implemented
+- Fixed the open PR #10 finding by keeping one `ScreenCatalog` reference for each `WorkspaceManager` resolver lifetime. Embedded and primary hosts reject a different instance and roll their dependency-property value back before changing tab-strip or resolver configuration.
+- Kept same-instance registration changes supported; documented how manually composed hosts must configure a shared catalog before attaching to a workspace that already has a resolver.
+- Added ADR 0013 and updated the Screen Catalog guide and architecture records.
+- Added a WPF regression covering two hosts sharing a manager, rejected replacement through both host surfaces, and restoration/open lookup continuing to use the original registration. Reordered the test host setup to inject the shared catalog before attaching its manager.
+
+### Validation
+- Required reused-tab-ID regression: 1/1 passed.
+- Full Release test run: 74 Core + 88 WPF tests passed, with 0 failed/skipped.
+- Release solution build succeeded with 0 warnings/errors.
+- Core/UI NuGet packages and symbols, nuspec/README/dependency metadata, isolated local-feed PackageReference restore/build, and both consumer startup smoke tests passed. No package was published.
+- PR #10's prior published head has successful CI checks, but this local patch is not pushed; fresh CI is pending. The #10 shared-catalog and #8 floating-factory Codex threads remain open remotely despite code/test verification here.
+
 ## 2026-12-08 — P0 Lifecycle and Caption Reconciliation
 
 ### Implemented

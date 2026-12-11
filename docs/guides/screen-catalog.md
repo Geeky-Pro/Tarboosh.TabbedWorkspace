@@ -91,9 +91,9 @@ An embedded control can be wired to an existing logical workspace:
 ```csharp
 var control = new TabbedWorkspace
 {
+    ScreenCatalog = catalog,
     WorkspaceManager = workspaceManager,
-    WorkspaceWindowId = workspaceWindow.Id,
-    ScreenCatalog = catalog
+    WorkspaceWindowId = workspaceWindow.Id
 };
 control.Manager = workspaceWindow.TabManager;
 
@@ -108,9 +108,9 @@ A parameterized registration without a `TabKeySelector` receives a fresh unique 
 
 The shared catalog contains definitions only. Each `WorkspaceManager` has one UI-layer `CatalogContentResolver` that owns the `Tab ID -> ScreenRegistration` binding map, the restore single-flight map, the workspace lifetime token, and the state lifetime tracker. Host adapters share that workspace resolver but retain their own optional inner resolver; non-catalog tabs are delegated to that host's inner resolver.
 
-All hosts that share a `WorkspaceManager` must use the same `ScreenCatalog` instance. `TabbedWindow` passes its catalog to every floating host; floating hosts do not create a catalog. For manually composed controls, inject the same catalog into every host that belongs to the same workspace. Different independent workspaces may share the same catalog instance while keeping separate resolver and lifetime contexts.
+All hosts that share a `WorkspaceManager` must use the same `ScreenCatalog` instance. `TabbedWindow` passes its catalog to every floating host; floating hosts do not create a catalog. For manually composed controls, assign the shared catalog before connecting the control to a workspace that already has a resolver. Once a workspace resolver exists, replacing that workspace's catalog reference is rejected with `InvalidOperationException` and the host keeps its previous value. Registrations may still be added to the same catalog instance. Different independent workspaces may share the same catalog instance while keeping separate resolver and lifetime contexts.
 
-`RestoreState` is used for tabs rehydrated from layout metadata when the tab has a known catalog `ContentKey` and `State` is still null. A new `OpenScreenAsync` call does not invoke `RestoreState`: it uses `StateFactory` once, or adopts the caller's parameters as state. Reopening a Recently Closed tab preserves its existing registration binding and state and does not invoke either factory again.
+`RestoreState` is used for tabs rehydrated from layout metadata when the tab has a known catalog `ContentKey` and `State` is still null.
 
 Concurrent content requests for the same restored tab share one restore operation keyed by tab ID. The operation uses the workspace lifetime token, not an individual host's token. Cancelling one host's content request stops only that host from waiting; another host can still receive the shared result. When the workspace's final logical window is removed, its lifetime token is cancelled. A result that arrives after shutdown (or after its tab has been permanently released) is discarded and is never written to `WorkspaceTab.State`; a library-owned discarded state is disposed unless the workspace tracker already knows that state is shared, consumer-owned, or disposed.
 

@@ -547,33 +547,26 @@ public class TabbedWindow : ChromelessWindow
 
         if (e.NewValue is not ScreenCatalog catalog)
         {
-            window._configuringWorkspace = true;
-            try
-            {
-                window.SetCurrentValue(ScreenCatalogProperty, e.OldValue);
-            }
-            finally
-            {
-                window._configuringWorkspace = false;
-            }
+            window.RestoreScreenCatalog(e.OldValue as ScreenCatalog);
             throw new InvalidOperationException("A workspace host must have a non-null ScreenCatalog.");
         }
 
         if (!window._isPrimaryHost)
         {
-            window._configuringWorkspace = true;
-            try
-            {
-                window.SetCurrentValue(ScreenCatalogProperty, e.OldValue);
-            }
-            finally
-            {
-                window._configuringWorkspace = false;
-            }
+            window.RestoreScreenCatalog(e.OldValue as ScreenCatalog);
             throw new InvalidOperationException("A floating host must use its workspace's ScreenCatalog.");
         }
 
-        CatalogContentResolver.UpdateCatalogIfExists(window._workspaceManager, catalog);
+        try
+        {
+            CatalogContentResolver.EnsureCatalogIfExists(window._workspaceManager, catalog);
+        }
+        catch
+        {
+            window.RestoreScreenCatalog(e.OldValue as ScreenCatalog);
+            throw;
+        }
+
         window.PART_Workspace.SetCurrentValue(TabbedWorkspaceControl.ScreenCatalogProperty, catalog);
 
         foreach (var host in window._floatingWindowManager?.Windows.Values.OfType<TabbedWindow>() ?? [])
@@ -581,6 +574,19 @@ public class TabbedWindow : ChromelessWindow
     }
 
     private void ApplyScreenCatalogFromWorkspace(ScreenCatalog? catalog)
+    {
+        _configuringWorkspace = true;
+        try
+        {
+            SetCurrentValue(ScreenCatalogProperty, catalog);
+        }
+        finally
+        {
+            _configuringWorkspace = false;
+        }
+    }
+
+    private void RestoreScreenCatalog(ScreenCatalog? catalog)
     {
         _configuringWorkspace = true;
         try

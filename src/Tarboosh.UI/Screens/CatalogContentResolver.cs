@@ -28,7 +28,7 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
     private readonly CancellationTokenSource _lifetime = new();
     private readonly CancellationToken _lifetimeToken;
     private readonly ScreenStateLifetimeTracker _stateTracker;
-    private ScreenCatalog _catalog;
+    private readonly ScreenCatalog _catalog;
     private bool _disposed;
 
     internal bool IsShuttingDown => _disposed || _lifetime.IsCancellationRequested;
@@ -56,10 +56,9 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
                 integration = new CatalogContentResolver(workspace, catalog);
                 Instances.Add(workspace, integration);
             }
-            else if (!ReferenceEquals(integration._catalog, catalog))
+            else
             {
-                throw new InvalidOperationException(
-                    "All hosts in one workspace must use the same ScreenCatalog. Inject the primary workspace catalog into every floating or embedded host.");
+                integration.EnsureCatalog(catalog);
             }
 
             return integration;
@@ -242,22 +241,20 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
             _ = DisposeUntrackedStateAsync(registration, tabKey, state, source.Value);
     }
 
-    internal static void UpdateCatalogIfExists(WorkspaceManager workspace, ScreenCatalog catalog)
+    internal static void EnsureCatalogIfExists(WorkspaceManager workspace, ScreenCatalog? catalog)
     {
         lock (InstancesSync)
         {
             if (Instances.TryGetValue(workspace, out var integration))
-                integration.UpdateCatalog(catalog);
+                integration.EnsureCatalog(catalog);
         }
     }
 
-    internal void UpdateCatalog(ScreenCatalog catalog)
+    private void EnsureCatalog(ScreenCatalog? catalog)
     {
-        if (ReferenceEquals(_catalog, catalog))
-            return;
-
-        _catalog = catalog;
-        _stateTracker.UpdateCatalog(catalog);
+        if (!ReferenceEquals(_catalog, catalog))
+            throw new InvalidOperationException(
+                "A ScreenCatalog cannot be replaced after it is in use by a workspace. All embedded and floating hosts must keep the same ScreenCatalog instance.");
     }
 
     private async ValueTask<WorkspaceContentResolution> ResolveAsync(

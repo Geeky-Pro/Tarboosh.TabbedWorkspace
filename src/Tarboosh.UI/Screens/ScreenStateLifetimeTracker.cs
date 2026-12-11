@@ -22,7 +22,7 @@ internal sealed class ScreenStateLifetimeTracker : IAsyncDisposable
 
     private readonly WorkspaceManager _workspace;
     private readonly object _sync = new();
-    private ScreenCatalog _catalog;
+    private readonly ScreenCatalog _catalog;
     private readonly Dictionary<WorkspaceTab, TrackedState> _trackedTabs =
         new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<object, SharedState> _sharedStates =
@@ -40,13 +40,6 @@ internal sealed class ScreenStateLifetimeTracker : IAsyncDisposable
         _workspace.TabClosed += OnTabClosed;
         _workspace.RecentlyClosedTabsChanged += OnRecentlyClosedTabsChanged;
         _workspace.WindowRemoved += OnWindowRemoved;
-    }
-
-    internal void UpdateCatalog(ScreenCatalog catalog)
-    {
-        ArgumentNullException.ThrowIfNull(catalog);
-        lock (_sync)
-            _catalog = catalog;
     }
 
     internal bool IsStateKnown(object state)

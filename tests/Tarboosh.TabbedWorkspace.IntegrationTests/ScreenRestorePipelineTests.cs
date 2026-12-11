@@ -445,6 +445,120 @@ public sealed class ScreenRestorePipelineTests
     }
 
     [Fact]
+    public void SharedWorkspace_RejectsCatalogReplacementAndKeepsEmbeddedRestoreOnTheSharedCatalog()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspace = new WorkspaceManager();
+            var primaryCatalog = new ScreenCatalog();
+            var replacementCatalog = new ScreenCatalog();
+            var restoredViewCreated = new TaskCompletionSource<UserControl>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            var primaryRestoreCalls = 0;
+            var replacementRestoreCalls = 0;
+
+            primaryCatalog.Register(new ScreenRegistration(
+                "home",
+                _ => new UserControl { Tag = "primary-catalog" },
+                "home-content")
+            {
+                Title = "Home",
+                Icon = ScreenIcon.FromResource("PrimaryHomeIcon")
+            });
+            primaryCatalog.Register(new ScreenRegistration(
+                "restored-screen",
+                _ =>
+                {
+                    var view = new UserControl { Tag = "primary-catalog" };
+                    restoredViewCreated.TrySetResult(view);
+                    return view;
+                },
+                "shared-restored-content")
+            {
+                Title = "Restored",
+                RestoreState = (_, _) =>
+                {
+                    Interlocked.Increment(ref primaryRestoreCalls);
+                    return ValueTask.FromResult<object?>(new InvoiceState(1));
+                }
+            });
+
+            replacementCatalog.Register(new ScreenRegistration(
+                "restored-screen",
+                _ => new UserControl { Tag = "replacement-catalog" },
+                "shared-restored-content")
+            {
+                Title = "Different Restored",
+                Icon = ScreenIcon.FromResource("ReplacementIcon"),
+                RestoreState = (_, _) =>
+                {
+                    Interlocked.Increment(ref replacementRestoreCalls);
+                    return ValueTask.FromResult<object?>(new InvoiceState(2));
+                }
+            });
+            replacementCatalog.Register(new ScreenRegistration(
+                "home",
+                _ => new UserControl(),
+                "home-content")
+            {
+                Title = "Different Home",
+                Icon = ScreenIcon.FromResource("ReplacementHomeIcon")
+            });
+            replacementCatalog.Register(new ScreenRegistration(
+                "replacement-only",
+                _ => new UserControl(),
+                "replacement-only-content")
+            {
+                Title = "Replacement only"
+            });
+
+            var primary = new TabbedWindow(workspace) { ScreenCatalog = primaryCatalog };
+            var embeddedWindow = workspace.CreateWindow("embedded");
+            var embeddedHost = CreateHost(workspace, embeddedWindow, primaryCatalog);
+            var opened = primary.OpenScreenAsync("home").GetAwaiter().GetResult();
+            Assert.Equal(ScreenOpenStatus.Opened, opened.Status);
+
+            Assert.Throws<InvalidOperationException>(() => embeddedHost.ScreenCatalog = replacementCatalog);
+            Assert.Same(primaryCatalog, embeddedHost.ScreenCatalog);
+            Assert.Throws<InvalidOperationException>(() => primary.ScreenCatalog = replacementCatalog);
+            Assert.Same(primaryCatalog, primary.ScreenCatalog);
+            Assert.Same(primaryCatalog, primary.Workspace.ScreenCatalog);
+
+            var primaryIcon = new DrawingImage();
+            var replacementIcon = new DrawingImage();
+            var header = new TabHeader();
+            header.Resources["PrimaryHomeIcon"] = primaryIcon;
+            header.Resources["ReplacementHomeIcon"] = replacementIcon;
+            header.ScreenCatalog = embeddedHost.ScreenCatalog;
+            header.Tab = opened.Tab!;
+            var headerWindow = new Window { Content = header };
+            headerWindow.Show();
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+            Assert.Same(primaryIcon, Assert.IsType<Image>(header.ResolvedIcon).Source);
+            headerWindow.Close();
+
+            var restoredTab = new WorkspaceTab(
+                "restored-tab",
+                "Restored",
+                "shared-restored-content",
+                tabKey: "restored:1");
+            embeddedWindow.TabManager.Add(restoredTab);
+            PumpUntil(restoredViewCreated.Task);
+
+            Assert.Same(primaryCatalog, embeddedHost.ScreenCatalog);
+            Assert.Equal(1, Volatile.Read(ref primaryRestoreCalls));
+            Assert.Equal(0, Volatile.Read(ref replacementRestoreCalls));
+            Assert.Equal("primary-catalog", restoredViewCreated.Task.Result.Tag);
+            Assert.Same(restoredViewCreated.Task.Result, embeddedHost.SelectedContent);
+            Assert.Throws<KeyNotFoundException>(() =>
+                embeddedHost.OpenScreenAsync("replacement-only").GetAwaiter().GetResult());
+
+            CatalogContentResolver.ShutdownAsync(workspace).GetAwaiter().GetResult();
+            primary.FloatingWindowManager.Shutdown();
+        });
+    }
+
+    [Fact]
     public void DefaultHeader_RendersCatalogIcon_AndConsumerTemplateTakesOverHeaderContent()
     {
         RunOnStaThread(() =>
@@ -485,8 +599,8 @@ public sealed class ScreenRestorePipelineTests
         var floatingWindowManager = new FloatingWindowManager(workspace, _ => new Window());
         return new TabbedWorkspaceControl
         {
-            WorkspaceManager = workspace,
             ScreenCatalog = catalog,
+            WorkspaceManager = workspace,
             WorkspaceWindowId = window.Id,
             FloatingWindowManager = floatingWindowManager,
             Manager = window.TabManager

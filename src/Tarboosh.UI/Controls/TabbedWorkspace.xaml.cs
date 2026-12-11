@@ -21,6 +21,7 @@ namespace Tarboosh.UI.Controls;
 public partial class TabbedWorkspace : UserControl
 {
     private bool _updatingSelection;
+    private bool _restoringScreenCatalog;
     private WorkspaceItemsSourceBridge? _itemsSourceBridge;
     private readonly Dictionary<WorkspaceTab, WorkspaceContentResolution> _contentCache =
         new(ReferenceEqualityComparer.Instance);
@@ -780,7 +781,30 @@ public partial class TabbedWorkspace : UserControl
     private static void OnWorkspaceIntegrationChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
     {
         var control = (TabbedWorkspace)dependencyObject;
-        control.ConfigureCatalogResolver();
+        if (control._restoringScreenCatalog)
+        {
+            control.PART_TabStrip.ScreenCatalog = control.ScreenCatalog;
+            return;
+        }
+
+        try
+        {
+            control.ConfigureCatalogResolver();
+        }
+        catch when (e.Property == ScreenCatalogProperty)
+        {
+            control._restoringScreenCatalog = true;
+            try
+            {
+                control.SetCurrentValue(ScreenCatalogProperty, e.OldValue);
+            }
+            finally
+            {
+                control._restoringScreenCatalog = false;
+            }
+            throw;
+        }
+
         control.ClearResolvedContent();
         control._contentTab = null;
 
@@ -793,6 +817,9 @@ public partial class TabbedWorkspace : UserControl
     private void ConfigureCatalogResolver()
     {
         var workspace = WorkspaceManager ?? FloatingWindowManager?.Workspace;
+        if (workspace is not null)
+            CatalogContentResolver.EnsureCatalogIfExists(workspace, ScreenCatalog);
+
         PART_TabStrip.ScreenCatalog = ScreenCatalog;
 
         if (workspace is null || ScreenCatalog is null)
@@ -812,7 +839,6 @@ public partial class TabbedWorkspace : UserControl
 
         if (_catalogIntegration is not null && ReferenceEquals(_catalogWorkspace, workspace))
         {
-            _catalogIntegration.UpdateCatalog(ScreenCatalog);
             _catalogResolver = _catalogIntegration.CreateHostResolver(ContentResolver);
             return;
         }
