@@ -8,7 +8,7 @@
 - New pre-cancelled-open test passed (1/1); required reused-tab-ID test passed (1/1).
 - Release solution build succeeded with 0 warnings/errors; Core tests passed (74/74) and WPF integration tests passed (89/89).
 - NuGet local validation passed: Core/UI packages and symbols, README/nuspec dependency check, isolated local-feed consumer restore/build, and both consumer startup smoke tests. Nothing was published.
-- These follow-up changes are not yet committed or pushed; CI must run on their eventual new SHA.
+- These follow-up changes were committed and pushed as `b10cb9fc3ec9ec54ce8ad76f42cf8cbd54f9cfb1`. GitHub Actions Build and Test and NuGet package validation both passed on that exact PR head.
 
 ## 2026-12-11 — WorkspaceTab Identity for Content Resolution
 
@@ -34,7 +34,7 @@
 - Full Release test run: 74 Core + 88 WPF tests passed, with 0 failed/skipped.
 - Release solution build succeeded with 0 warnings/errors.
 - Core/UI NuGet packages and symbols, nuspec/README/dependency metadata, isolated local-feed PackageReference restore/build, and both consumer startup smoke tests passed. No package was published.
-- PR #10's prior published head has successful CI checks, but this local patch is not pushed; fresh CI is pending. The #10 shared-catalog and #8 floating-factory Codex threads remain open remotely despite code/test verification here.
+- The workspace ScreenCatalog identity fix was subsequently committed and pushed to PR #10. Build and Test and NuGet package validation passed on the latest PR head `b10cb9fc3ec9ec54ce8ad76f42cf8cbd54f9cfb1`. The PR #10 shared-catalog review thread is still marked unresolved/outdated on GitHub; the separate PR #8 floating-factory thread remains open.
 
 ## 2026-12-08 — P0 Lifecycle and Caption Reconciliation
 
