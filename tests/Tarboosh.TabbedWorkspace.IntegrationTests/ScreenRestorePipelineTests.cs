@@ -486,12 +486,30 @@ public sealed class ScreenRestorePipelineTests
 
         var dispatcher = Dispatcher.CurrentDispatcher;
         var frame = new DispatcherFrame();
+        var timedOut = false;
+        var timeout = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(60)
+        };
+        timeout.Tick += (_, _) =>
+        {
+            timedOut = true;
+            timeout.Stop();
+            frame.Continue = false;
+        };
+        timeout.Start();
+
         _ = task.ContinueWith(
             _ => dispatcher.BeginInvoke(new Action(() => frame.Continue = false)),
             CancellationToken.None,
             TaskContinuationOptions.ExecuteSynchronously,
             TaskScheduler.Default);
         Dispatcher.PushFrame(frame);
+        timeout.Stop();
+
+        if (timedOut && !task.IsCompleted)
+            throw new TimeoutException("A WPF integration test timed out while waiting for an asynchronous operation.");
+
         task.GetAwaiter().GetResult();
     }
 
