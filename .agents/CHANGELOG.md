@@ -743,4 +743,4 @@ For each future implementation task, add date, changed files/features, decisions
 
 ### Validation
 - Source, test, and documentation changes are on the independent Phase 5 branch.
-- PR #10 is open at https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/pull/10. Initial Build/Test #512 and NuGet validation #140 passed on code/test head `b55cdd9`; after the Codex review fixes and new regression tests, final Windows Build/Test and package validation are running on the updated branch. No PR has been merged by the assistant.
+- PR #10 is open at https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/pull/10. Initial Build/Test #512 and NuGet validation #140 passed on code/test head `b55cdd9`; after the Codex review fixes and new regression tests, Build/Test #523 built cleanly and passed all 74 Core tests but was cancelled while the WPF integration-test step was still running; NuGet #151 remains in its test step. Added a 60-second dispatcher wait timeout in `PumpUntil` (commit `756b9a9`) to prevent indefinite test hangs and surface a diagnostic. Fresh validation after this guard is pending. No PR has been merged by the assistant.
