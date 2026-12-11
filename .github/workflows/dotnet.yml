@@ -28,5 +28,8 @@ jobs:
       - name: Build
         run: dotnet build Tarboosh.TabbedWorkspace.sln --configuration Release --no-restore
 
+      - name: Run focused Screen Catalog restore regression
+        run: dotnet test tests/Tarboosh.TabbedWorkspace.IntegrationTests/Tarboosh.TabbedWorkspace.IntegrationTests.csproj --configuration Release --no-build --filter "FullyQualifiedName=Tarboosh.TabbedWorkspace.IntegrationTests.ScreenRestorePipelineTests.ReusedTabId_RebindsRegistrationAndRestoreSingleFlightToTheNewTabInstance" --logger "trx;LogFileName=screen-restore-focused.trx"
+
       - name: Test
         run: dotnet test Tarboosh.TabbedWorkspace.sln --configuration Release --no-build --logger "trx;LogFileName=test-results.trx"
