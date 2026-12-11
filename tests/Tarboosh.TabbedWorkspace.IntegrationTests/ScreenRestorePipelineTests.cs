@@ -544,8 +544,17 @@ public sealed class ScreenRestorePipelineTests
         Exception? failure = null;
         var thread = new Thread(() =>
         {
-            try { action(); }
-            catch (Exception exception) { failure = exception; }
+            try
+            {
+                var dispatcher = Dispatcher.CurrentDispatcher;
+                SynchronizationContext.SetSynchronizationContext(
+                    new DispatcherSynchronizationContext(dispatcher));
+                action();
+            }
+            catch (Exception exception)
+            {
+                failure = exception;
+            }
         });
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
