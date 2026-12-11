@@ -17,6 +17,7 @@ The initial embeddable `TabbedWorkspace` presents `WorkspaceTab.State` directly 
 - The resolver is asynchronous and receives a cancellation token.
 - Resolvers creating WPF visuals after asynchronous work must marshal creation to `HostDispatcher`.
 - When no resolver is configured, the control preserves the existing behavior and presents `WorkspaceTab.State`.
+- A workspace-scoped Screen Catalog resolver binds one catalog reference for the workspace lifetime. Every host sharing that `WorkspaceManager` uses that same reference; replacing it after resolver creation is rejected so opening, restore, state ownership, and header metadata cannot diverge (ADR 0013).
 
 ### Ownership
 
@@ -36,6 +37,7 @@ The initial embeddable `TabbedWorkspace` presents `WorkspaceTab.State` directly 
 
 - A new activation cancels the previous in-flight resolution.
 - A completion is accepted only if its request is still current and the same tab remains active in the same manager.
+- Active-resolution matching, cancellation, and per-host cache entries use `WorkspaceTab` object identity, not `WorkspaceTab.Id`; a delayed notification for a removed tab must not affect a replacement instance that reuses its ID.
 - Stale host-owned results are released instead of being displayed.
 - `LoadingContent` and `ErrorContent` provide simple default placeholders and can be replaced by the consumer.
 - Resolver exceptions are reported with the affected tab through `ContentResolutionFailed`.

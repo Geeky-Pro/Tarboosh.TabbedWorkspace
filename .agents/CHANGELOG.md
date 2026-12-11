@@ -1,3 +1,41 @@
+## 2026-12-11 — Cancellation Regression and Screen Catalog README
+
+### Implemented
+- Added a WPF regression for an already-cancelled `OpenScreenAsync` token. It verifies `Cancelled`, an unchanged workspace/tab collection, and zero state/view factory calls; coordinator and token cleanup run even if an assertion fails.
+- Added a brief README Screen Catalog overview with a direct link to `docs/guides/screen-catalog.md`.
+
+### Validation
+- New pre-cancelled-open test passed (1/1); required reused-tab-ID test passed (1/1).
+- Release solution build succeeded with 0 warnings/errors; Core tests passed (74/74) and WPF integration tests passed (89/89).
+- NuGet local validation passed: Core/UI packages and symbols, README/nuspec dependency check, isolated local-feed consumer restore/build, and both consumer startup smoke tests. Nothing was published.
+- These follow-up changes were committed and pushed as `b10cb9fc3ec9ec54ce8ad76f42cf8cbd54f9cfb1`. GitHub Actions Build and Test and NuGet package validation both passed on that exact PR head.
+
+## 2026-12-11 — WorkspaceTab Identity for Content Resolution
+
+### Implemented
+- Track active content requests, cancellation, and per-host cache entries by `WorkspaceTab` reference identity so a delayed removal notification cannot cancel or evict a replacement that reuses the same ID.
+- Made the reused-ID WPF regression reentrantly activate the replacement before the control handles the old removal notification.
+- Fixed the regression's success-path assertion, which eagerly waited on its failure-only task while formatting an assertion message.
+
+### Validation
+- Targeted reused-ID WPF regression passed (1/1).
+- Full WPF integration test suite passed (87/87).
+
+## 2026-12-11 — Enforcing Workspace ScreenCatalog Identity
+
+### Implemented
+- Fixed the open PR #10 finding by keeping one `ScreenCatalog` reference for each `WorkspaceManager` resolver lifetime. Embedded and primary hosts reject a different instance and roll their dependency-property value back before changing tab-strip or resolver configuration.
+- Kept same-instance registration changes supported; documented how manually composed hosts must configure a shared catalog before attaching to a workspace that already has a resolver.
+- Added ADR 0013 and updated the Screen Catalog guide and architecture records.
+- Added a WPF regression covering two hosts sharing a manager, rejected replacement through both host surfaces, and restoration/open lookup continuing to use the original registration. Reordered the test host setup to inject the shared catalog before attaching its manager.
+
+### Validation
+- Required reused-tab-ID regression: 1/1 passed.
+- Full Release test run: 74 Core + 88 WPF tests passed, with 0 failed/skipped.
+- Release solution build succeeded with 0 warnings/errors.
+- Core/UI NuGet packages and symbols, nuspec/README/dependency metadata, isolated local-feed PackageReference restore/build, and both consumer startup smoke tests passed. No package was published.
+- The workspace ScreenCatalog identity fix was subsequently committed and pushed to PR #10. Build and Test and NuGet package validation passed on the validated code/test commit `b10cb9fc3ec9ec54ce8ad76f42cf8cbd54f9cfb1`. The PR #10 shared-catalog review thread is still marked unresolved/outdated on GitHub; the separate PR #8 floating-factory thread remains open.
+
 ## 2026-12-08 — P0 Lifecycle and Caption Reconciliation
 
 ### Implemented
@@ -725,3 +763,22 @@ For each future implementation task, add date, changed files/features, decisions
 - [Build and Test #499](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48664132460) passed on branch head `48a00ca74212b852ba84d76e9cc9a47151bbdfed`: 74 Core tests + 79 WPF integration tests; 0 failed/skipped; 0 build warnings/errors.
 - [NuGet package validation #128](https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/actions/runs/48664132493) passed on the same head: Core/WPF packages, metadata/dependency verification, PackageReference consumer restore/build, both consumer startup smoke tests, and artifact upload.
 - PR #9 remains open and unmerged; the following state/changelog commit only records this validation evidence and does not change source or tests.
+
+
+## 2026-12-11 — Screen Catalog Phase 5: Restore Pipeline & Host Integration
+
+### Implemented
+- Started independent branch `feature/screen-restore-host-integration` from `main` at `bca7a818fb9a3c8c05faf294d05c0fa11fc1585f`, after verifying PR #9 was merged.
+- Added default catalogs and `OpenScreenAsync` to both `TabbedWorkspace` and `TabbedWindow`; added explicit shared-catalog injection and ensured floating hosts inherit the primary workspace catalog.
+- Added one workspace-scoped `CatalogContentResolver` per `WorkspaceManager`, with tab-ID-to-registration bindings, per-host inner-resolver delegation, and a definitions-only shared `ScreenCatalog`.
+- Connected StateFactory/parameter state creation and persisted-tab RestoreState reconstruction to the Phase 4 lifetime tracker.
+- Added per-tab restore single-flight under a workspace lifetime token. Host cancellation only stops that host's wait; final-window removal cancels the workspace lifetime; late results are discarded and never written to tab state.
+- Preserved reopen semantics: Recently Closed tabs keep their registration binding and state and do not rerun StateFactory or RestoreState.
+- Kept post-commit view/restore failures in the content-resolution error presentation and diagnostics; a committed screen open is never returned as Failed due to later content creation.
+- Added default TabHeader icon rendering with dynamic resource support and full consumer-template precedence.
+- Added WPF integration tests for atomic open/duplicate activation, post-commit failure, new-open vs persisted restore, cross-host single-flight, independent host cancellation, Recently Closed reopen, restore failure diagnostics, shutdown late-result disposal/exactly-once disposal, tab-ID reuse, primary-manager replacement with remaining logical windows, floating catalog inheritance, and dynamic icon updates.
+- Addressed two Codex P2 findings: exact `WorkspaceTab` identity is now checked for tab-ID registration/restore operation reuse, and primary-manager replacement no longer shuts down the old workspace resolver while other logical windows remain. Both review threads were resolved.
+
+### Validation
+- Source, test, and documentation changes are on the independent Phase 5 branch.
+- PR #10 is open at https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace/pull/10. Initial Build/Test #512 and NuGet validation #140 passed on code/test head `b55cdd9`; after the Codex review fixes and new regression tests, Build/Test #523 built cleanly and passed all 74 Core tests but was cancelled while the WPF integration-test step was still running; NuGet #151 remains in its test step. Added a 60-second dispatcher wait timeout in `PumpUntil` (commit `756b9a9`) to prevent indefinite test hangs and surface a diagnostic. Fresh validation after this guard is pending. No PR has been merged by the assistant.

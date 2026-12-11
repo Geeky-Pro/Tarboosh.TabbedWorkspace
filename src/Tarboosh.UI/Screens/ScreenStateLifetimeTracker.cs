@@ -21,6 +21,7 @@ internal sealed class ScreenStateLifetimeTracker : IAsyncDisposable
     private const string DisposalDiagnosticCode = "StateDisposalFailed";
 
     private readonly WorkspaceManager _workspace;
+    private readonly object _sync = new();
     private readonly ScreenCatalog _catalog;
     private readonly Dictionary<WorkspaceTab, TrackedState> _trackedTabs =
         new(ReferenceEqualityComparer.Instance);
@@ -41,50 +42,86 @@ internal sealed class ScreenStateLifetimeTracker : IAsyncDisposable
         _workspace.WindowRemoved += OnWindowRemoved;
     }
 
+    internal bool IsStateKnown(object state)
+    {
+        lock (_sync)
+        {
+            return _sharedStates.ContainsKey(state) ||
+                _consumerOwnedStates.TryGetValue(state, out _) ||
+                _disposedStates.TryGetValue(state, out _);
+        }
+    }
+
+    /// <summary>
+    /// Atomically claims disposal for a library-owned state that has not been tracked by this workspace.
+    /// Returns false when the state is already tracked, consumer-owned, or disposed.
+    /// </summary>
+    internal bool TryMarkUntrackedStateForDisposal(object state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        lock (_sync)
+        {
+            if (_sharedStates.ContainsKey(state) ||
+                _consumerOwnedStates.TryGetValue(state, out _) ||
+                _disposedStates.TryGetValue(state, out _))
+                return false;
+
+            _disposedStates.Add(state, new OwnershipMarker());
+            return true;
+        }
+    }
+
     /// <summary>
     /// Associates a tab's current state with the ownership resolved from the state source.
-    /// Call before adding a newly-created tab, or immediately after assigning a restored state.
+    /// Call immediately after a newly-created or restored tab has been committed with its state.
     /// </summary>
     internal void Track(
         WorkspaceTab tab,
         ScreenRegistration registration,
         ScreenStateSource source)
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        ArgumentNullException.ThrowIfNull(tab);
-        ArgumentNullException.ThrowIfNull(registration);
-
-        var state = tab.State;
-        if (state is null || (state is not IDisposable && state is not IAsyncDisposable))
-            return;
-
-        if (_disposedStates.TryGetValue(state, out _))
-            throw new InvalidOperationException("A document state instance that has already been disposed cannot be tracked again.");
-
-        var ownership = registration.ResolveStateOwnership(source);
-        if (ownership == ScreenStateOwnership.Consumer)
-            _consumerOwnedStates.GetValue(state, static _ => new OwnershipMarker());
-
-        if (_trackedTabs.TryGetValue(tab, out var existing))
+        DisposalWork? disposal = null;
+        lock (_sync)
         {
-            if (ReferenceEquals(existing.State, state))
-            {
-                _trackedTabs[tab] = new TrackedState(state, registration);
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            ArgumentNullException.ThrowIfNull(tab);
+            ArgumentNullException.ThrowIfNull(registration);
+
+            var state = tab.State;
+            if (state is null || (state is not IDisposable && state is not IAsyncDisposable))
                 return;
+
+            if (_disposedStates.TryGetValue(state, out _))
+                throw new InvalidOperationException("A document state instance that has already been disposed cannot be tracked again.");
+
+            var ownership = registration.ResolveStateOwnership(source);
+            if (ownership == ScreenStateOwnership.Consumer)
+                _consumerOwnedStates.GetValue(state, static _ => new OwnershipMarker());
+
+            if (_trackedTabs.TryGetValue(tab, out var existing))
+            {
+                if (ReferenceEquals(existing.State, state))
+                {
+                    _trackedTabs[tab] = new TrackedState(state, registration);
+                    return;
+                }
+
+                _trackedTabs.Remove(tab);
+                disposal = ReleaseStateReferenceUnderLock(tab, existing);
             }
 
-            _trackedTabs.Remove(tab);
-            ReleaseStateReference(tab, existing);
+            if (!_sharedStates.TryGetValue(state, out var shared))
+            {
+                shared = new SharedState();
+                _sharedStates.Add(state, shared);
+            }
+
+            shared.ReferenceCount++;
+            _trackedTabs.Add(tab, new TrackedState(state, registration));
         }
 
-        if (!_sharedStates.TryGetValue(state, out var shared))
-        {
-            shared = new SharedState();
-            _sharedStates.Add(state, shared);
-        }
-
-        shared.ReferenceCount++;
-        _trackedTabs.Add(tab, new TrackedState(state, registration));
+        if (disposal is not null)
+            ScheduleDisposal(disposal);
     }
 
     /// <summary>Waits for asynchronous state disposals already scheduled by lifecycle notifications.</summary>
@@ -102,10 +139,13 @@ internal sealed class ScreenStateLifetimeTracker : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        if (_disposed)
-            return;
+        lock (_sync)
+        {
+            if (_disposed)
+                return;
+            _disposed = true;
+        }
 
-        _disposed = true;
         _workspace.TabClosed -= OnTabClosed;
         _workspace.RecentlyClosedTabsChanged -= OnRecentlyClosedTabsChanged;
         _workspace.WindowRemoved -= OnWindowRemoved;
@@ -131,16 +171,27 @@ internal sealed class ScreenStateLifetimeTracker : IAsyncDisposable
 
     private void ReconcileAll()
     {
-        foreach (var tab in _trackedTabs.Keys.ToArray())
+        WorkspaceTab[] tabs;
+        lock (_sync)
+            tabs = _trackedTabs.Keys.ToArray();
+
+        foreach (var tab in tabs)
             Reconcile(tab);
     }
 
     private void Reconcile(WorkspaceTab tab)
     {
-        if (IsRetainedByWorkspace(tab) || !_trackedTabs.Remove(tab, out var tracked))
-            return;
+        DisposalWork? disposal;
+        lock (_sync)
+        {
+            if (IsRetainedByWorkspace(tab) || !_trackedTabs.Remove(tab, out var tracked))
+                return;
 
-        ReleaseStateReference(tab, tracked);
+            disposal = ReleaseStateReferenceUnderLock(tab, tracked);
+        }
+
+        if (disposal is not null)
+            ScheduleDisposal(disposal);
     }
 
     private bool IsRetainedByWorkspace(WorkspaceTab tab) =>
@@ -148,23 +199,28 @@ internal sealed class ScreenStateLifetimeTracker : IAsyncDisposable
             window.TabManager.Tabs.Any(candidate => ReferenceEquals(candidate, tab)) ||
             window.TabManager.RecentlyClosedTabs.Any(candidate => ReferenceEquals(candidate, tab)));
 
-    private void ReleaseStateReference(WorkspaceTab tab, TrackedState tracked)
+    private DisposalWork? ReleaseStateReferenceUnderLock(WorkspaceTab tab, TrackedState tracked)
     {
         if (!_sharedStates.TryGetValue(tracked.State, out var shared))
-            return;
+            return null;
 
         shared.ReferenceCount--;
         if (shared.ReferenceCount > 0)
-            return;
+            return null;
 
         _sharedStates.Remove(tracked.State);
         if (_consumerOwnedStates.TryGetValue(tracked.State, out _) ||
             _disposedStates.TryGetValue(tracked.State, out _))
-            return;
+            return null;
 
-        // Mark before invoking user code so duplicate/converging lifecycle notifications cannot dispose twice.
+        // Claim disposal before invoking user code so untracked late results cannot race this release.
         _disposedStates.Add(tracked.State, new OwnershipMarker());
-        var disposal = DisposeStateSafelyAsync(tab, tracked.Registration, tracked.State);
+        return new DisposalWork(tab, tracked.Registration, tracked.State);
+    }
+
+    private void ScheduleDisposal(DisposalWork work)
+    {
+        var disposal = DisposeStateSafelyAsync(work.Tab, work.Registration, work.State);
         if (!disposal.IsCompleted)
         {
             _pendingDisposals.TryAdd(disposal, 0);
@@ -200,6 +256,7 @@ internal sealed class ScreenStateLifetimeTracker : IAsyncDisposable
     }
 
     private sealed record TrackedState(object State, ScreenRegistration Registration);
+    private sealed record DisposalWork(WorkspaceTab Tab, ScreenRegistration Registration, object State);
 
     private sealed class SharedState
     {

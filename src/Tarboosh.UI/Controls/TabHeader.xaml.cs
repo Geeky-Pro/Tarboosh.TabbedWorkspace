@@ -48,7 +48,8 @@ public partial class TabHeader : UserControl
     }
 
     public static readonly DependencyProperty ItemTemplateProperty =
-        DependencyProperty.Register(nameof(ItemTemplate), typeof(DataTemplate), typeof(TabHeader));
+        DependencyProperty.Register(nameof(ItemTemplate), typeof(DataTemplate), typeof(TabHeader),
+            new PropertyMetadata(null, OnHeaderTemplateChanged));
 
     public DataTemplateSelector? ItemTemplateSelector
     {
@@ -57,7 +58,46 @@ public partial class TabHeader : UserControl
     }
 
     public static readonly DependencyProperty ItemTemplateSelectorProperty =
-        DependencyProperty.Register(nameof(ItemTemplateSelector), typeof(DataTemplateSelector), typeof(TabHeader));
+        DependencyProperty.Register(nameof(ItemTemplateSelector), typeof(DataTemplateSelector), typeof(TabHeader),
+            new PropertyMetadata(null, OnHeaderTemplateChanged));
+
+    /// <summary>Catalog used to resolve the icon associated with this tab's content key.</summary>
+    public ScreenCatalog? ScreenCatalog
+    {
+        get => (ScreenCatalog?)GetValue(ScreenCatalogProperty);
+        set => SetValue(ScreenCatalogProperty, value);
+    }
+
+    public static readonly DependencyProperty ScreenCatalogProperty =
+        DependencyProperty.Register(nameof(ScreenCatalog), typeof(ScreenCatalog), typeof(TabHeader),
+            new PropertyMetadata(null, OnScreenCatalogChanged));
+
+    /// <summary>The host-owned visual resolved for the default header icon slot.</summary>
+    public FrameworkElement? ResolvedIcon
+    {
+        get => (FrameworkElement?)GetValue(ResolvedIconProperty);
+        private set => SetValue(ResolvedIconProperty, value);
+    }
+
+    public static readonly DependencyProperty ResolvedIconProperty =
+        DependencyProperty.Register(nameof(ResolvedIcon), typeof(FrameworkElement), typeof(TabHeader));
+
+    /// <summary>Visibility of the default header icon slot.</summary>
+    public Visibility IconVisibility
+    {
+        get => (Visibility)GetValue(IconVisibilityProperty);
+        private set => SetValue(IconVisibilityProperty, value);
+    }
+
+    public static readonly DependencyProperty IconVisibilityProperty =
+        DependencyProperty.Register(nameof(IconVisibility), typeof(Visibility), typeof(TabHeader),
+            new PropertyMetadata(Visibility.Collapsed));
+
+    private static void OnScreenCatalogChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
+        ((TabHeader)d).RefreshIcon();
+
+    private static void OnHeaderTemplateChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
+        ((TabHeader)d).RefreshIcon();
 
     public WorkspaceTab? Tab
     {
@@ -69,8 +109,97 @@ public partial class TabHeader : UserControl
         DependencyProperty.Register(nameof(Tab), typeof(WorkspaceTab), typeof(TabHeader),
             new PropertyMetadata(null, OnTabChanged));
 
-    private static void OnTabChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
-        ((TabHeader)d).UpdateActiveState();
+    private static void OnTabChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var header = (TabHeader)d;
+        header.UpdateActiveState();
+        header.RefreshIcon();
+    }
+
+    private void RefreshIcon()
+    {
+        ResolvedIcon = null;
+        IconVisibility = Visibility.Collapsed;
+        var catalog = ScreenCatalog;
+
+        // ItemTemplate/Selector is a complete consumer replacement for the default header content.
+        if (ItemTemplate is not null || ItemTemplateSelector is not null ||
+            Tab is null || catalog is null ||
+            !catalog.TryGetByContentKey(Tab.ContentKey, out var registration) ||
+            registration?.Icon is not { } icon)
+            return;
+
+        switch (icon)
+        {
+            case ScreenIcon.ImageScreenIcon imageIcon:
+                ResolvedIcon = new Image
+                {
+                    Source = imageIcon.Source,
+                    Width = 16,
+                    Height = 16,
+                    Stretch = Stretch.Uniform
+                };
+                break;
+
+            case ScreenIcon.TemplateScreenIcon templateIcon:
+                ResolvedIcon = new ContentPresenter
+                {
+                    Content = Tab,
+                    ContentTemplate = templateIcon.Template
+                };
+                break;
+
+            case ScreenIcon.ResourceScreenIcon resourceIcon:
+                var resource = TryFindResource(resourceIcon.ResourceKey) ??
+                    Application.Current?.TryFindResource(resourceIcon.ResourceKey);
+                if (resource is null)
+                {
+                    catalog.ReportDiagnostic(new ScreenCatalogDiagnostic(
+                        "IconResourceMissing",
+                        registration.Key.Value,
+                        Tab.TabKey,
+                        $"Icon resource '{resourceIcon.ResourceKey}' was not found for screen '{registration.Key.Value}'."));
+                    return;
+                }
+
+                if (resource is UIElement)
+                {
+                    catalog.ReportDiagnostic(new ScreenCatalogDiagnostic(
+                        "IconResourceNotShareable",
+                        registration.Key.Value,
+                        Tab.TabKey,
+                        $"Icon resource '{resourceIcon.ResourceKey}' resolves to a live UI element and cannot be shared between tab hosts."));
+                    return;
+                }
+
+                if (resource is ImageSource)
+                {
+                    var image = new Image
+                    {
+                        Width = 16,
+                        Height = 16,
+                        Stretch = Stretch.Uniform
+                    };
+                    image.SetResourceReference(Image.SourceProperty, resourceIcon.ResourceKey);
+                    ResolvedIcon = image;
+                }
+                else if (resource is DataTemplate)
+                {
+                    var presenter = new ContentPresenter { Content = Tab };
+                    presenter.SetResourceReference(ContentPresenter.ContentTemplateProperty, resourceIcon.ResourceKey);
+                    ResolvedIcon = presenter;
+                }
+                else
+                {
+                    var presenter = new ContentPresenter();
+                    presenter.SetResourceReference(ContentPresenter.ContentProperty, resourceIcon.ResourceKey);
+                    ResolvedIcon = presenter;
+                }
+                break;
+        }
+
+        IconVisibility = ResolvedIcon is null ? Visibility.Collapsed : Visibility.Visible;
+    }
 
     public TabManager? Manager
     {

@@ -37,6 +37,9 @@
                         Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Right"
                         ToolTip="{Binding Tab.Title, RelativeSource={RelativeSource AncestorType=UserControl}}">
                     <StackPanel Orientation="Horizontal">
+                        <ContentControl Content="{Binding ResolvedIcon, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            Visibility="{Binding IconVisibility, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            VerticalAlignment="Center" Margin="0,0,6,0"/>
                         <TextBlock Text="●" FontSize="8" Margin="0,0,8,0" VerticalAlignment="Center"
                             Foreground="{DynamicResource Workspace.Accent}"
                             Visibility="{Binding Tab.IsPinned, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}"/>

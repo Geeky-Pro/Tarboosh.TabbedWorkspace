@@ -17,6 +17,7 @@ This file indexes durable project decisions. Full rationale belongs in numbered 
 | ADR-0010 | Separate Core/WPF NuGet preview packages with Windows pack validation only; no publishing or license selection without owner approval | Accepted | [ADR 0010](../docs/architecture/decisions/0010-nuget-preview-packaging.md) |
 | ADR-0011 | Single-primary workspace ownership: one `WorkspaceManager` serves one primary host plus its floating hosts; multiple independent primaries use separate managers; second-primary registration must fail fast | Accepted | [ADR 0011](../docs/architecture/decisions/0011-single-primary-workspace-ownership.md) |
 | ADR-0012 | Screen Catalog in Tarboosh.UI: screens registered once (key, title, shareable icon, factory, duplicate policy) and opened with one `OpenAsync` call; metadata lives in the catalog, document identity is explicit and restorable, Core stays WPF-free with no icon member | Accepted | [ADR 0012](../docs/architecture/decisions/0012-screen-catalog-and-one-line-opening.md) |
+| ADR-0013 | One ScreenCatalog reference per WorkspaceManager resolver lifetime; mismatched host replacements fail and roll back | Accepted | [ADR 0013](../docs/architecture/decisions/0013-workspace-catalog-identity.md) |
 
 ## Explicit constraints
 - Do not introduce vertical tabs, docking panels, or split layouts.

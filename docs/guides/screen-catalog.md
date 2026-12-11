@@ -61,9 +61,64 @@ The per-workspace state lifetime tracker retains a library-owned state while its
 
 When the tab is finally absent from every open window and Recently Closed history (including history eviction/clear or removal of the history-owning window), library-owned state is released once. Shared state references are counted so one tab cannot dispose an object still used by another tracked tab. IAsyncDisposable is preferred over IDisposable; disposal failures raise a ScreenCatalog.Diagnostic event with code StateDisposalFailed and never abort the remaining workspace lifecycle work. Diagnostic event-handler exceptions are isolated as well.
 
-The lifetime tracker is an internal per-workspace integration primitive in this phase. OpenScreenAsync, catalog resolver wiring, and restore orchestration will connect state creation/restoration to it in the next integration phase.
+## Opening screens
+
+Both the standalone `TabbedWorkspace` control and `TabbedWindow` expose `OpenScreenAsync`. Each creates a default `ScreenCatalog` when used independently. For an application that shares definitions across independent workspaces, create one catalog and inject that same instance explicitly:
+
+```csharp
+var catalog = new ScreenCatalog();
+catalog.RegisterScreen<CompanyInfoView>("company-info", screen =>
+{
+    screen.Title = "Company Information";
+    screen.Icon = ScreenIcon.FromResource("CompanyIcon");
+});
+
+var window = new TabbedWindow { ScreenCatalog = catalog };
+var result = await window.OpenScreenAsync("company-info");
+
+if (result.Status == ScreenOpenStatus.Opened)
+{
+    // A new logical tab was committed.
+}
+else if (result.Status == ScreenOpenStatus.ActivatedExisting)
+{
+    // The existing workspace-wide tab was activated.
+}
+```
+
+An embedded control can be wired to an existing logical workspace:
+
+```csharp
+var control = new TabbedWorkspace
+{
+    ScreenCatalog = catalog,
+    WorkspaceManager = workspaceManager,
+    WorkspaceWindowId = workspaceWindow.Id
+};
+control.Manager = workspaceWindow.TabManager;
+
+var result = await control.OpenScreenAsync("sales-invoice", new InvoiceParameters(279));
+```
+
+`ScreenOpenResult.Failed` is reserved for errors that prevent the tab from being committed (for example, a state factory or tab-construction failure). Once Core commits the tab, view creation belongs to the existing content-resolution pipeline. A later `ViewFactory` failure raises `ContentResolutionFailed` and uses the host's configured error presentation; it does not retroactively turn the open result into `Failed`.
+
+A parameterized registration without a `TabKeySelector` receives a fresh unique `TabKey` on every open and uses `AllowMultiple` semantics. A configured selector must return a non-empty stable key. The registration's duplicate policy overrides the workspace default; parameterless registrations default to `ActivateExisting`.
+
+## Workspace resolver and restore
+
+The shared catalog contains definitions only. Each `WorkspaceManager` has one UI-layer `CatalogContentResolver` that owns the `Tab ID -> ScreenRegistration` binding map, the restore single-flight map, the workspace lifetime token, and the state lifetime tracker. Host adapters share that workspace resolver but retain their own optional inner resolver; non-catalog tabs are delegated to that host's inner resolver.
+
+All hosts that share a `WorkspaceManager` must use the same `ScreenCatalog` instance. `TabbedWindow` passes its catalog to every floating host; floating hosts do not create a catalog. For manually composed controls, assign the shared catalog before connecting the control to a workspace that already has a resolver. Once a workspace resolver exists, replacing that workspace's catalog reference is rejected with `InvalidOperationException` and the host keeps its previous value. Registrations may still be added to the same catalog instance. Different independent workspaces may share the same catalog instance while keeping separate resolver and lifetime contexts.
+
+`RestoreState` is used for tabs rehydrated from layout metadata when the tab has a known catalog `ContentKey` and `State` is still null.
+
+Concurrent content requests for the same restored tab share one restore operation keyed by tab ID. The operation uses the workspace lifetime token, not an individual host's token. Cancelling one host's content request stops only that host from waiting; another host can still receive the shared result. When the workspace's final logical window is removed, its lifetime token is cancelled. A result that arrives after shutdown (or after its tab has been permanently released) is discarded and is never written to `WorkspaceTab.State`; a library-owned discarded state is disposed unless the workspace tracker already knows that state is shared, consumer-owned, or disposed.
+
+A `RestoreState` exception raises a `ScreenCatalog.Diagnostic` with code `RestoreStateFailed` and flows through the host's existing content-resolution error presentation. One failed tab does not abort other tabs. A registration with `IsRestorable = false` must be excluded by the consumer's layout-restore flow; if such a tab is nevertheless resolved without state, the resolver reports `ScreenNotRestorable` and presents an error rather than silently showing empty content.
 
 ## Icons
+
+The default tab header resolves the screen icon from the tab's `ContentKey`. Image and template descriptors render as host-owned elements. Resource-key icons use dynamic resource references, so replacing a theme resource updates the header icon. A consumer-supplied `ItemTemplate` or `ItemTemplateSelector` replaces the default header content, including its icon slot. Missing or non-shareable resource icons are reported through `ScreenCatalog.Diagnostic`.
 
 Use one of the supported shareable descriptions:
 
@@ -88,4 +143,4 @@ var invoice = catalog.Get("sales-invoice");
 
 ## Scope of this milestone
 
-This milestone introduced the definition model, identity types, typed/untyped registration builders, icon descriptors, and open-result vocabulary. Phase 4 now adds the internal per-workspace document-state ownership/lifetime tracker and non-blocking disposal diagnostics. `OpenScreenAsync`, content-resolver binding, default tab-header icon rendering, and restore orchestration remain in the next Screen Catalog integration phase; the accepted contract remains in ADR 0012 and the [public API design](../development/screen-catalog-public-api-design.md).
+The Screen Catalog registration model, per-workspace state lifetime tracking, `OpenScreenAsync` host API, catalog resolver integration, restore pipeline, and default header icon rendering are implemented in Screen Catalog Phases 3–5. Windows CI validation for this Phase 5 branch is pending; see the [public API design](../development/screen-catalog-public-api-design.md) and ADR 0012 for the accepted contract.
