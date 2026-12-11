@@ -295,9 +295,16 @@ public sealed class ScreenRestorePipelineTests
                     return new ValueTask<object?>(oldRestoreCompletion.Task);
                 }
             });
+            var newViewCreated = new TaskCompletionSource<UserControl>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
             catalog.Register(new ScreenRegistration(
                 "new-screen",
-                _ => new UserControl { Tag = "new" },
+                _ =>
+                {
+                    var view = new UserControl { Tag = "new" };
+                    newViewCreated.TrySetResult(view);
+                    return view;
+                },
                 "new")
             {
                 Title = "New",
@@ -319,17 +326,10 @@ public sealed class ScreenRestorePipelineTests
                 FloatingWindowManager = new FloatingWindowManager(workspace, _ => new Window())
             };
             control.Manager = window.TabManager;
-            var selectedContentChanged = new TaskCompletionSource<bool>(
+            var resolutionFailure = new TaskCompletionSource<Exception>(
                 TaskCreationOptions.RunContinuationsAsynchronously);
-            var selectedContentDescriptor = DependencyPropertyDescriptor.FromProperty(
-                TabbedWorkspaceControl.SelectedContentProperty,
-                typeof(TabbedWorkspaceControl))!;
-            EventHandler selectedContentHandler = (_, _) =>
-            {
-                if (control.SelectedContent is UserControl { Tag: "new" })
-                    selectedContentChanged.TrySetResult(true);
-            };
-            selectedContentDescriptor.AddValueChanged(control, selectedContentHandler);
+            control.ContentResolutionFailed += (_, args) =>
+                resolutionFailure.TrySetResult(args.Exception);
             PumpUntil(oldRestoreStarted.Task);
 
             Assert.True(window.TabManager.Remove(oldTab.Id));
@@ -341,7 +341,18 @@ public sealed class ScreenRestorePipelineTests
             var newState = new DisposableState();
             oldRestoreCompletion.SetResult(oldState);
             newRestoreCompletion.SetResult(newState);
-            PumpUntil(selectedContentChanged.Task);
+
+            // Observe the resolver's two meaningful outcomes directly: a successfully created view
+            // or the host's explicit content-resolution failure event. Do not gate this test on
+            // DependencyPropertyDescriptor notifications for the read-only SelectedContent DP.
+            PumpUntil(Task.WhenAny(newViewCreated.Task, resolutionFailure.Task));
+            Assert.False(
+                resolutionFailure.Task.IsCompleted,
+                $"Content resolution failed before the new view was created: {resolutionFailure.Task.GetAwaiter().GetResult()}");
+
+            var expectedView = newViewCreated.Task.GetAwaiter().GetResult();
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+            Assert.Same(expectedView, control.SelectedContent);
             PumpUntil(oldState.Disposed.Task);
 
             Assert.Equal(1, Volatile.Read(ref oldRestoreCalls));
@@ -352,7 +363,6 @@ public sealed class ScreenRestorePipelineTests
             Assert.Equal(0, newState.DisposeCount);
             Assert.Equal("new", Assert.IsType<UserControl>(control.SelectedContent).Tag);
 
-            selectedContentDescriptor.RemoveValueChanged(control, selectedContentHandler);
             Assert.True(window.TabManager.Remove(newTab.Id));
             workspace.RemoveWindow(window.Id);
             PumpUntil(Task.WhenAll(oldState.Disposed.Task, newState.Disposed.Task));
