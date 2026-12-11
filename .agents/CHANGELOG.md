@@ -34,7 +34,7 @@
 - Full Release test run: 74 Core + 88 WPF tests passed, with 0 failed/skipped.
 - Release solution build succeeded with 0 warnings/errors.
 - Core/UI NuGet packages and symbols, nuspec/README/dependency metadata, isolated local-feed PackageReference restore/build, and both consumer startup smoke tests passed. No package was published.
-- The workspace ScreenCatalog identity fix was subsequently committed and pushed to PR #10. Build and Test and NuGet package validation passed on the latest PR head `b10cb9fc3ec9ec54ce8ad76f42cf8cbd54f9cfb1`. The PR #10 shared-catalog review thread is still marked unresolved/outdated on GitHub; the separate PR #8 floating-factory thread remains open.
+- The workspace ScreenCatalog identity fix was subsequently committed and pushed to PR #10. Build and Test and NuGet package validation passed on the validated code/test commit `b10cb9fc3ec9ec54ce8ad76f42cf8cbd54f9cfb1`. The PR #10 shared-catalog review thread is still marked unresolved/outdated on GitHub; the separate PR #8 floating-factory thread remains open.
 
 ## 2026-12-08 — P0 Lifecycle and Caption Reconciliation
 
