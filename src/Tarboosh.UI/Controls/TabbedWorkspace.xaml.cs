@@ -22,10 +22,11 @@ public partial class TabbedWorkspace : UserControl
 {
     private bool _updatingSelection;
     private WorkspaceItemsSourceBridge? _itemsSourceBridge;
-    private readonly Dictionary<string, WorkspaceContentResolution> _contentCache = new(StringComparer.Ordinal);
+    private readonly Dictionary<WorkspaceTab, WorkspaceContentResolution> _contentCache =
+        new(ReferenceEqualityComparer.Instance);
     private CancellationTokenSource? _contentResolutionCancellation;
     private WorkspaceContentResolution? _activeContentResolution;
-    private string? _contentTabId;
+    private WorkspaceTab? _contentTab;
     private long _contentResolutionVersion;
     private ContentPresentationState _contentPresentationState;
     private CatalogContentResolver? _catalogIntegration;
@@ -532,7 +533,7 @@ public partial class TabbedWorkspace : UserControl
     {
         var control = (TabbedWorkspace)dependencyObject;
         control.ClearResolvedContent();
-        control._contentTabId = null;
+        control._contentTab = null;
 
         if (e.OldValue is TabManager oldManager)
         {
@@ -662,13 +663,13 @@ public partial class TabbedWorkspace : UserControl
     private void Manager_TabRemoved(object? sender, WorkspaceTab tab)
     {
         CancelPendingResolutionFor(tab);
-        if (_contentCache.Remove(tab.Id, out var cached))
+        if (_contentCache.Remove(tab, out var cached))
             _ = DisposeResolutionAsync(cached);
 
-        if (string.Equals(_contentTabId, tab.Id, StringComparison.Ordinal))
+        if (ReferenceEquals(_contentTab, tab))
         {
             ReleaseActiveResolution();
-            _contentTabId = null;
+            _contentTab = null;
         }
     }
 
@@ -781,7 +782,7 @@ public partial class TabbedWorkspace : UserControl
         var control = (TabbedWorkspace)dependencyObject;
         control.ConfigureCatalogResolver();
         control.ClearResolvedContent();
-        control._contentTabId = null;
+        control._contentTab = null;
 
         var workspace = control.WorkspaceManager ?? control.FloatingWindowManager?.Workspace;
         if (e.Property != WorkspaceManagerProperty ||
@@ -842,18 +843,18 @@ public partial class TabbedWorkspace : UserControl
         var control = (TabbedWorkspace)dependencyObject;
         control.ConfigureCatalogResolver();
         control.ClearResolvedContent();
-        control._contentTabId = null;
+        control._contentTab = null;
         control.ResolveContentForTab(control.Manager?.ActiveTab, force: true);
     }
 
     private void ResolveContentForTab(WorkspaceTab? tab, bool force = false)
     {
-        if (!force && string.Equals(_contentTabId, tab?.Id, StringComparison.Ordinal))
+        if (!force && ReferenceEquals(_contentTab, tab))
             return;
 
         CancelPendingResolution();
         ReleaseActiveResolution();
-        _contentTabId = tab?.Id;
+        _contentTab = tab;
 
         if (tab is null)
         {
@@ -870,7 +871,7 @@ public partial class TabbedWorkspace : UserControl
         }
 
         if (ContentCachePolicy == WorkspaceContentCachePolicy.PerHost &&
-            _contentCache.TryGetValue(tab.Id, out var cached))
+            _contentCache.TryGetValue(tab, out var cached))
         {
             SetSelectedContent(cached.Content, ContentPresentationState.Active);
             return;
@@ -909,7 +910,7 @@ public partial class TabbedWorkspace : UserControl
             }
 
             if (ContentCachePolicy == WorkspaceContentCachePolicy.PerHost)
-                _contentCache[tab.Id] = resolution;
+                _contentCache[tab] = resolution;
             else
                 _activeContentResolution = resolution;
 
@@ -952,7 +953,7 @@ public partial class TabbedWorkspace : UserControl
 
     private void CancelPendingResolutionFor(WorkspaceTab tab)
     {
-        if (string.Equals(_contentTabId, tab.Id, StringComparison.Ordinal))
+        if (ReferenceEquals(_contentTab, tab))
             CancelPendingResolution();
     }
 
@@ -1005,7 +1006,7 @@ public partial class TabbedWorkspace : UserControl
     private void Control_Unloaded(object sender, RoutedEventArgs e)
     {
         ClearResolvedContent();
-        _contentTabId = null;
+        _contentTab = null;
         SetSelectedContent(EmptyContent, ContentPresentationState.Empty);
     }
 

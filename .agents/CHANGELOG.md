@@ -1,3 +1,14 @@
+## 2026-12-11 — WorkspaceTab Identity for Content Resolution
+
+### Implemented
+- Track active content requests, cancellation, and per-host cache entries by `WorkspaceTab` reference identity so a delayed removal notification cannot cancel or evict a replacement that reuses the same ID.
+- Made the reused-ID WPF regression reentrantly activate the replacement before the control handles the old removal notification.
+- Fixed the regression's success-path assertion, which eagerly waited on its failure-only task while formatting an assertion message.
+
+### Validation
+- Targeted reused-ID WPF regression passed (1/1).
+- Full WPF integration test suite passed (87/87).
+
 ## 2026-12-08 — P0 Lifecycle and Caption Reconciliation
 
 ### Implemented

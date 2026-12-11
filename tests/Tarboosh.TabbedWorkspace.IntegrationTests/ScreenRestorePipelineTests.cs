@@ -318,6 +318,12 @@ public sealed class ScreenRestorePipelineTests
 
             var oldTab = new WorkspaceTab("reused-tab-id", "Old", "old", tabKey: "old-key");
             window.TabManager.Add(oldTab);
+            var newTab = new WorkspaceTab("reused-tab-id", "New", "new", tabKey: "new-key");
+            window.TabManager.TabRemoved += (_, removedTab) =>
+            {
+                if (ReferenceEquals(removedTab, oldTab))
+                    window.TabManager.Add(newTab);
+            };
             var control = new TabbedWorkspaceControl
             {
                 WorkspaceManager = workspace,
@@ -333,8 +339,6 @@ public sealed class ScreenRestorePipelineTests
             PumpUntil(oldRestoreStarted.Task);
 
             Assert.True(window.TabManager.Remove(oldTab.Id));
-            var newTab = new WorkspaceTab("reused-tab-id", "New", "new", tabKey: "new-key");
-            window.TabManager.Add(newTab); // Activation is raised before the ID-reuse history notification.
             PumpUntil(newRestoreStarted.Task);
 
             var oldState = new DisposableState();
@@ -346,9 +350,11 @@ public sealed class ScreenRestorePipelineTests
             // or the host's explicit content-resolution failure event. Do not gate this test on
             // DependencyPropertyDescriptor notifications for the read-only SelectedContent DP.
             PumpUntil(Task.WhenAny(newViewCreated.Task, resolutionFailure.Task));
-            Assert.False(
-                resolutionFailure.Task.IsCompleted,
-                $"Content resolution failed before the new view was created: {resolutionFailure.Task.GetAwaiter().GetResult()}");
+            if (resolutionFailure.Task.IsCompleted)
+            {
+                var exception = resolutionFailure.Task.GetAwaiter().GetResult();
+                Assert.Fail($"Content resolution failed before the new view was created: {exception}");
+            }
 
             var expectedView = newViewCreated.Task.GetAwaiter().GetResult();
             // The resolver continuation completes the view factory and commits SelectedContent
