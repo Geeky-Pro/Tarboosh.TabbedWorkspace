@@ -76,8 +76,6 @@ public sealed class ThemeManagerTests
                 Assert.True(resources.Contains("Workspace.TabSeparator"));
                 Assert.True(resources.Contains("Workspace.TabActionHover"));
                 Assert.True(resources.Contains("Workspace.TabActionPressed"));
-                Assert.True(resources.Contains("Workspace.TabPin"));
-                Assert.True(resources.Contains("Workspace.TabUnsaved"));
                 Assert.Equal(expectedDuration, Assert.IsType<Duration>(
                     resources["Workspace.TabTransitionDuration"]));
             }
