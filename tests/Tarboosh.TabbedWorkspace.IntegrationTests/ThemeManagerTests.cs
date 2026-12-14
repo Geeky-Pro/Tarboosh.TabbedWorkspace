@@ -56,6 +56,35 @@ public sealed class ThemeManagerTests
     }
 
     [Fact]
+    public void CreateThemeDictionary_ProvidesTabHeaderTokensAndHonorsReducedMotion()
+    {
+        RunOnStaThread(() =>
+        {
+            var expectedDuration = new Duration(SystemParameters.ClientAreaAnimation
+                ? TimeSpan.FromMilliseconds(150)
+                : TimeSpan.Zero);
+
+            foreach (var theme in new[]
+            {
+                WorkspaceTheme.Light,
+                WorkspaceTheme.Dark,
+                WorkspaceTheme.HighContrast
+            })
+            {
+                var resources = ThemeManager.CreateThemeDictionary(theme);
+
+                Assert.Contains("Workspace.TabSeparator", resources.Keys);
+                Assert.Contains("Workspace.TabActionHover", resources.Keys);
+                Assert.Contains("Workspace.TabActionPressed", resources.Keys);
+                Assert.Contains("Workspace.TabPin", resources.Keys);
+                Assert.Contains("Workspace.TabUnsaved", resources.Keys);
+                Assert.Equal(expectedDuration, Assert.IsType<Duration>(
+                    resources["Workspace.TabTransitionDuration"]));
+            }
+        });
+    }
+
+    [Fact]
     public void ApplyLanguage_ReplacesEnglishResourcesWithArabicResources()
     {
         RunOnStaThread(() =>
