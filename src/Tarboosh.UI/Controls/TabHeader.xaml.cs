@@ -267,16 +267,35 @@ public partial class TabHeader : UserControl
     public static readonly DependencyProperty IsHeaderHoveredProperty =
         IsHeaderHoveredPropertyKey.DependencyProperty;
 
+    internal bool IsSeparatorVisible
+    {
+        get => (bool)GetValue(IsSeparatorVisibleProperty);
+        private set => SetValue(IsSeparatorVisiblePropertyKey, value);
+    }
+
+    private static readonly DependencyPropertyKey IsSeparatorVisiblePropertyKey =
+        DependencyProperty.RegisterReadOnly(nameof(IsSeparatorVisible), typeof(bool), typeof(TabHeader),
+            new PropertyMetadata(false));
+
+    public static readonly DependencyProperty IsSeparatorVisibleProperty =
+        IsSeparatorVisiblePropertyKey.DependencyProperty;
+
+    internal void SetSeparatorVisible(bool visible) => IsSeparatorVisible = visible;
+
+    public event EventHandler? HoverStateChanged;
+
     protected override void OnMouseEnter(MouseEventArgs e)
     {
         base.OnMouseEnter(e);
         IsHeaderHovered = true;
+        HoverStateChanged?.Invoke(this, EventArgs.Empty);
     }
 
     protected override void OnMouseLeave(MouseEventArgs e)
     {
         base.OnMouseLeave(e);
         IsHeaderHovered = false;
+        HoverStateChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void HeaderBorder_Loaded(object sender, RoutedEventArgs e) => UpdateHeaderClip();
