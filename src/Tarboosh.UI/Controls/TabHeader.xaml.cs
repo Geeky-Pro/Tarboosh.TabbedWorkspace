@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Linq;
 using System.Windows;
 using System.Windows.Automation;
@@ -32,6 +33,8 @@ public partial class TabHeader : UserControl
     public TabHeader()
     {
         InitializeComponent();
+        DependencyPropertyDescriptor.FromProperty(Border.CornerRadiusProperty, typeof(Border))
+            ?.AddValueChanged(HeaderBorder, OnHeaderCornerRadiusChanged);
         if (TryFindResource("Workspace.String.TabClose") is not null)
         {
             CloseButton.SetResourceReference(ToolTipProperty, "Workspace.String.TabClose");
@@ -277,6 +280,8 @@ public partial class TabHeader : UserControl
     }
 
     private void HeaderBorder_Loaded(object sender, RoutedEventArgs e) => UpdateHeaderClip();
+
+    private void OnHeaderCornerRadiusChanged(object? sender, EventArgs e) => UpdateHeaderClip();
 
     private void HeaderBorder_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateHeaderClip();
 
