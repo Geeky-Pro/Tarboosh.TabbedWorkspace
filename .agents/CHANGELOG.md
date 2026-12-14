@@ -11,7 +11,7 @@
 
 ### Validation
 - WPF regression tests added for close-button visibility, active/hover separator behavior, pin/unsaved indicators, rounded clipping, and theme/reduced-motion tokens.
-- Full Windows Build and Test and NuGet package validation are pending on the PR head. No package publishing is part of this change.
+- Full Windows Build and Test and NuGet package validation passed on PR head `bdbdc8154cd413ca68f4f6bade27c0fbaecab0da`: 0 build warnings/errors, focused regression passed, Core 82/82 and WPF integration 103/103 with no skips. NuGet pack, metadata, local-feed consumer restore/build, and startup smoke tests passed. CI preview artifacts only; no package publishing.
 
 ## 2026-12-14 — Floating-Window Presentation Inheritance
 
