@@ -56,6 +56,33 @@ public sealed class ThemeManagerTests
     }
 
     [Fact]
+    public void CreateThemeDictionary_ProvidesTabHeaderTokensAndHonorsReducedMotion()
+    {
+        RunOnStaThread(() =>
+        {
+            var expectedDuration = new Duration(SystemParameters.ClientAreaAnimation
+                ? TimeSpan.FromMilliseconds(150)
+                : TimeSpan.Zero);
+
+            foreach (var theme in new[]
+            {
+                WorkspaceTheme.Light,
+                WorkspaceTheme.Dark,
+                WorkspaceTheme.HighContrast
+            })
+            {
+                var resources = ThemeManager.CreateThemeDictionary(theme);
+
+                Assert.True(resources.Contains("Workspace.TabSeparator"));
+                Assert.True(resources.Contains("Workspace.TabActionHover"));
+                Assert.True(resources.Contains("Workspace.TabActionPressed"));
+                Assert.Equal(expectedDuration, Assert.IsType<Duration>(
+                    resources["Workspace.TabTransitionDuration"]));
+            }
+        });
+    }
+
+    [Fact]
     public void ApplyLanguage_ReplacesEnglishResourcesWithArabicResources()
     {
         RunOnStaThread(() =>
@@ -71,6 +98,8 @@ public sealed class ThemeManagerTests
             Assert.Single(resources.MergedDictionaries);
             Assert.Equal("تبويبة جديدة", resources.MergedDictionaries[0]["Workspace.String.TabNew"]);
             Assert.Equal("إغلاق التبويبة", resources.MergedDictionaries[0]["Workspace.String.TabClose"]);
+            Assert.Equal("مثبتة", resources.MergedDictionaries[0]["Workspace.String.TabStatusPinned"]);
+            Assert.Equal("تغييرات غير محفوظة", resources.MergedDictionaries[0]["Workspace.String.TabStatusUnsaved"]);
         });
     }
 

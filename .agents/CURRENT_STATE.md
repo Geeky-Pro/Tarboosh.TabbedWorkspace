@@ -1,3 +1,17 @@
+## Latest implementation — Chrome-style TabHeader redesign (2026-12-14)
+
+- Branch: `feat/chrome-tab-header-redesign`, based on main after PR #12 was merged.
+- Reworked the header into one rounded root Border with a programmatic top-corner clip so child content cannot bleed outside the tab silhouette.
+- Removed stock WPF Button chrome from activation and close actions. The close action is a circular custom template, fully Collapsed when `CanClose=false`, and shown only for closable active/hovered tabs.
+- Added a vector pin glyph while preserving the Screen Catalog icon slot beside the title.
+- Chosen unsaved-state presentation: a persistent small accent dot beside the title. It does not replace or impersonate the close action on hover.
+- Added neighbor-aware inactive-tab separators: a divider appears only between two inactive, unhovered tabs, disappears beside active/hovered tabs, omits the final trailing edge, and mirrors to the left in RTL.
+- Added 150 ms surface fades through `Workspace.TabTransitionDuration`; the duration becomes zero when Windows client-area animations are disabled at theme-application time.
+- Added theme tokens for separator, close hover/pressed, and motion across Light, Dark, and High Contrast. Pin and unsaved indicators bind directly to `Workspace.Accent`, preserving partial consumer theme overrides.
+- Preserved the insertion marker, header automation peer, activation/close event paths, drag capture release, and Screen Catalog icon resolution. Pinned/unsaved UI Automation ItemStatus labels are localized in English and Arabic.
+- Added WPF regressions for close visibility across CanClose/active/hover states, separator visibility, pin glyph, persistent unsaved marker, rounded clipping, theme tokens, and reduced-motion duration.
+- Validated on PR head `bdbdc8154cd413ca68f4f6bade27c0fbaecab0da`: Build and Test and NuGet package validation both passed. Build completed with 0 warnings and 0 errors; focused regression passed; Core tests 82/82 and WPF integration tests 103/103 passed with no skips. NuGet pack, metadata checks, local-feed consumer restore/build, and consumer startup smoke tests passed. Preview packages were uploaded only as a CI artifact; no NuGet publishing occurred.
+
 # Current Project State
 
 ## Latest implementation — floating-window presentation inheritance (2026-12-14)

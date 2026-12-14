@@ -91,7 +91,20 @@ public static class ThemeManager
                 throw new ArgumentOutOfRangeException(nameof(theme));
         }
 
+        AddTabHeaderTokens(dictionary);
         return dictionary;
+    }
+
+    private static void AddTabHeaderTokens(ResourceDictionary dictionary)
+    {
+        // These keys are stable DynamicResource hooks used by the shared tab-header template.
+        dictionary["Workspace.TabSeparator"] = dictionary["Workspace.Border"];
+        dictionary["Workspace.TabActionHover"] = dictionary["Workspace.TabHover"];
+        dictionary["Workspace.TabActionPressed"] = dictionary["Workspace.Border"];
+        dictionary["Workspace.TabTransitionDuration"] = new Duration(
+            SystemParameters.ClientAreaAnimation
+                ? TimeSpan.FromMilliseconds(150)
+                : TimeSpan.Zero);
     }
 
     private static void AddPalette(
@@ -138,7 +151,7 @@ public static class ThemeManager
     private static void AddGeometry(ResourceDictionary dictionary, double radius)
     {
         dictionary["Workspace.TabCornerRadius"] = new CornerRadius(radius, radius, 0, 0);
-        dictionary["Workspace.TabHeaderMargin"] = new Thickness(0, 0, 4, 7);
+        dictionary["Workspace.TabHeaderMargin"] = new Thickness(0, 0, 0, -1);
         dictionary["Workspace.TabHeaderPadding"] = new Thickness(12, 8, 12, 8);
         dictionary["Workspace.TabHeaderMinWidth"] = 110d;
         dictionary["Workspace.TabHeaderMaxWidth"] = 230d;

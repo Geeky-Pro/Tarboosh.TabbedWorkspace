@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Linq;
 using System.Windows;
 using System.Windows.Automation;
@@ -5,6 +6,7 @@ using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Media3D;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
@@ -32,6 +34,8 @@ public partial class TabHeader : UserControl
     public TabHeader()
     {
         InitializeComponent();
+        DependencyPropertyDescriptor.FromProperty(Border.CornerRadiusProperty, typeof(Border))
+            ?.AddValueChanged(HeaderBorder, OnHeaderCornerRadiusChanged);
         if (TryFindResource("Workspace.String.TabClose") is not null)
         {
             CloseButton.SetResourceReference(ToolTipProperty, "Workspace.String.TabClose");
@@ -112,8 +116,35 @@ public partial class TabHeader : UserControl
     private static void OnTabChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var header = (TabHeader)d;
+        if (e.OldValue is WorkspaceTab oldTab)
+            PropertyChangedEventManager.RemoveHandler(oldTab, header.OnTabPropertyChanged, nameof(WorkspaceTab.CanClose));
+        if (e.NewValue is WorkspaceTab newTab)
+            PropertyChangedEventManager.AddHandler(newTab, header.OnTabPropertyChanged, nameof(WorkspaceTab.CanClose));
+
         header.UpdateActiveState();
+        header.UpdateCloseButtonVisibility();
         header.RefreshIcon();
+    }
+
+    private void OnTabPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(WorkspaceTab.CanClose))
+            return;
+
+        if (Dispatcher.CheckAccess())
+            UpdateCloseButtonVisibility();
+        else
+            Dispatcher.BeginInvoke(new Action(UpdateCloseButtonVisibility));
+    }
+
+    private void UpdateCloseButtonVisibility()
+    {
+        if (CloseButton is null)
+            return;
+
+        CloseButton.Visibility = Tab?.CanClose == true && (IsActive || IsHeaderHovered)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
     }
 
     private void RefreshIcon()
@@ -250,6 +281,127 @@ public partial class TabHeader : UserControl
 
     public static readonly DependencyProperty IsActiveProperty = IsActivePropertyKey.DependencyProperty;
 
+    /// <summary>Whether the pointer is currently within this tab header.</summary>
+    public bool IsHeaderHovered
+    {
+        get => (bool)GetValue(IsHeaderHoveredProperty);
+        private set => SetValue(IsHeaderHoveredPropertyKey, value);
+    }
+
+    private static readonly DependencyPropertyKey IsHeaderHoveredPropertyKey =
+        DependencyProperty.RegisterReadOnly(nameof(IsHeaderHovered), typeof(bool), typeof(TabHeader),
+            new PropertyMetadata(false));
+
+    public static readonly DependencyProperty IsHeaderHoveredProperty =
+        IsHeaderHoveredPropertyKey.DependencyProperty;
+
+    internal bool IsSeparatorVisible
+    {
+        get => (bool)GetValue(IsSeparatorVisibleProperty);
+        private set => SetValue(IsSeparatorVisiblePropertyKey, value);
+    }
+
+    private static readonly DependencyPropertyKey IsSeparatorVisiblePropertyKey =
+        DependencyProperty.RegisterReadOnly(nameof(IsSeparatorVisible), typeof(bool), typeof(TabHeader),
+            new PropertyMetadata(false));
+
+    public static readonly DependencyProperty IsSeparatorVisibleProperty =
+        IsSeparatorVisiblePropertyKey.DependencyProperty;
+
+    internal void SetSeparatorVisible(bool visible) => IsSeparatorVisible = visible;
+
+    public event EventHandler? HoverStateChanged;
+
+    protected override void OnMouseEnter(MouseEventArgs e)
+    {
+        base.OnMouseEnter(e);
+        IsHeaderHovered = true;
+        UpdateCloseButtonVisibility();
+        UpdateSurfaceState();
+        HoverStateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    protected override void OnMouseLeave(MouseEventArgs e)
+    {
+        base.OnMouseLeave(e);
+        IsHeaderHovered = false;
+        UpdateCloseButtonVisibility();
+        UpdateSurfaceState();
+        HoverStateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void HeaderBorder_Loaded(object sender, RoutedEventArgs e)
+    {
+        UpdateHeaderClip();
+        UpdateSurfaceState();
+    }
+
+    private void OnHeaderCornerRadiusChanged(object? sender, EventArgs e) => UpdateHeaderClip();
+
+    private void UpdateSurfaceState()
+    {
+        var duration = TryFindResource("Workspace.TabTransitionDuration") is Duration themeDuration
+            ? themeDuration
+            : new Duration(TimeSpan.FromMilliseconds(150));
+
+        AnimateOpacity(HoverOverlay, IsHeaderHovered && !IsActive ? 1d : 0d, duration);
+        AnimateOpacity(ActiveOverlay, IsActive ? 1d : 0d, duration);
+    }
+
+    private static void AnimateOpacity(UIElement target, double opacity, Duration duration)
+    {
+        if (duration.HasTimeSpan && duration.TimeSpan == TimeSpan.Zero)
+        {
+            target.BeginAnimation(UIElement.OpacityProperty, null);
+            target.Opacity = opacity;
+            return;
+        }
+
+        var animation = new DoubleAnimation
+        {
+            To = opacity,
+            Duration = duration,
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+        };
+        target.BeginAnimation(UIElement.OpacityProperty, animation, HandoffBehavior.SnapshotAndReplace);
+    }
+
+    private void HeaderBorder_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateHeaderClip();
+
+    private void UpdateHeaderClip()
+    {
+        var width = HeaderBorder.ActualWidth;
+        var height = HeaderBorder.ActualHeight;
+        if (width <= 0 || height <= 0)
+        {
+            HeaderBorder.Clip = null;
+            return;
+        }
+
+        var radius = Math.Max(0, Math.Min(HeaderBorder.CornerRadius.TopLeft,
+            Math.Min(width / 2, height)));
+        var geometry = new StreamGeometry();
+        using (var context = geometry.Open())
+        {
+            context.BeginFigure(new Point(0, height), true, true);
+            context.LineTo(new Point(0, radius), true, false);
+            if (radius > 0)
+            {
+                context.ArcTo(new Point(radius, 0), new Size(radius, radius), 0, false, SweepDirection.Clockwise, true, false);
+                context.LineTo(new Point(width - radius, 0), true, false);
+                context.ArcTo(new Point(width, radius), new Size(radius, radius), 0, false, SweepDirection.Clockwise, true, false);
+            }
+            else
+            {
+                context.LineTo(new Point(width, 0), true, false);
+            }
+            context.LineTo(new Point(width, height), true, false);
+        }
+
+        geometry.Freeze();
+        HeaderBorder.Clip = geometry;
+    }
+
     public bool IsDropTarget
     {
         get => (bool)GetValue(IsDropTargetProperty);
@@ -290,7 +442,12 @@ public partial class TabHeader : UserControl
 
     private void OnActiveTabChanged(object? sender, WorkspaceTab? tab) => Dispatcher.Invoke(UpdateActiveState);
 
-    private void UpdateActiveState() => IsActive = Tab is not null && ReferenceEquals(Manager?.ActiveTab, Tab);
+    private void UpdateActiveState()
+    {
+        IsActive = Tab is not null && ReferenceEquals(Manager?.ActiveTab, Tab);
+        UpdateCloseButtonVisibility();
+        UpdateSurfaceState();
+    }
 
     private void Activate_Click(object sender, RoutedEventArgs e) => ActivateRequested?.Invoke(this, new RoutedEventArgs());
 
