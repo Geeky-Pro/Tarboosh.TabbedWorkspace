@@ -10,6 +10,8 @@ using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
 using Tarboosh.UI;
@@ -185,12 +187,14 @@ public partial class TabStrip : UserControl
             oldManager.TabAdded -= control.OnTabAdded;
             oldManager.TabRemoved -= control.OnTabRemoved;
             oldManager.TabOrderChanged -= control.OnTabOrderChanged;
+            oldManager.ActiveTabChanged -= control.OnActiveTabChanged;
         }
 
         control._tabs.Clear();
         if (e.NewValue is not TabManager manager)
         {
             control.UpdateCommandStates();
+            control.QueueHeaderSeparatorRefresh();
             return;
         }
 
@@ -200,7 +204,9 @@ public partial class TabStrip : UserControl
         manager.TabAdded += control.OnTabAdded;
         manager.TabRemoved += control.OnTabRemoved;
         manager.TabOrderChanged += control.OnTabOrderChanged;
+        manager.ActiveTabChanged += control.OnActiveTabChanged;
         control.UpdateCommandStates();
+        control.QueueHeaderSeparatorRefresh();
     }
 
     private static void OnEnableWindowShortcutsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -217,6 +223,7 @@ public partial class TabStrip : UserControl
         AttachToHostWindow();
         AttachCommandEvents();
         UpdateCommandStates();
+        QueueHeaderSeparatorRefresh();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -252,10 +259,57 @@ public partial class TabStrip : UserControl
         _hostWindow = null;
     }
 
-    private void OnTabAdded(object? sender, WorkspaceTab tab) => Dispatcher.Invoke(() => _tabs.Add(tab));
-    private void OnTabRemoved(object? sender, WorkspaceTab tab) => Dispatcher.Invoke(() => _tabs.Remove(tab));
+    private void OnTabAdded(object? sender, WorkspaceTab tab) => Dispatcher.Invoke(() =>
+    {
+        _tabs.Add(tab);
+        QueueHeaderSeparatorRefresh();
+    });
+
+    private void OnTabRemoved(object? sender, WorkspaceTab tab) => Dispatcher.Invoke(() =>
+    {
+        _tabs.Remove(tab);
+        QueueHeaderSeparatorRefresh();
+    });
 
     private void OnTabOrderChanged(object? sender, EventArgs e) => Dispatcher.Invoke(SynchronizeTabOrder);
+
+    private void OnActiveTabChanged(object? sender, WorkspaceTab? tab) => QueueHeaderSeparatorRefresh();
+
+    private void TabHeader_HoverStateChanged(object? sender, EventArgs e) => RefreshHeaderSeparators();
+
+    private void QueueHeaderSeparatorRefresh() =>
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(RefreshHeaderSeparators));
+
+    private void RefreshHeaderSeparators()
+    {
+        if (!IsLoaded || Manager is null)
+            return;
+
+        var headers = FindVisualChildren<TabHeader>(TabItems).ToArray();
+        for (var index = 0; index < headers.Length; index++)
+        {
+            var current = headers[index];
+            var next = index + 1 < headers.Length ? headers[index + 1] : null;
+            var showSeparator = next is not null &&
+                !current.IsActive && !current.IsHeaderHovered &&
+                !next.IsActive && !next.IsHeaderHovered;
+            current.SetSeparatorVisible(showSeparator);
+        }
+    }
+
+    private static IEnumerable<T> FindVisualChildren<T>(DependencyObject parent)
+        where T : DependencyObject
+    {
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, index);
+            if (child is T match)
+                yield return match;
+
+            foreach (var descendant in FindVisualChildren<T>(child))
+                yield return descendant;
+        }
+    }
 
     private void SynchronizeTabOrder()
     {
@@ -265,6 +319,7 @@ public partial class TabStrip : UserControl
         _tabs.Clear();
         foreach (var tab in Manager.Tabs)
             _tabs.Add(tab);
+        QueueHeaderSeparatorRefresh();
     }
 
     private void TabHeader_ActivateRequested(object sender, RoutedEventArgs e)
