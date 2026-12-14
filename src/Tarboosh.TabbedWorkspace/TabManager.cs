@@ -280,11 +280,17 @@ public sealed class TabManager
             var activeRemovedIndex = previousActive is null
                 ? -1
                 : Array.IndexOf(preparation.OriginalTabs, previousActive);
+            var removedBeforeActive = activeRemovedIndex < 0
+                ? 0
+                : preparation.OriginalTabs
+                    .Take(activeRemovedIndex)
+                    .Count(removedSet.Contains);
             _tabs.RemoveAll(removedSet.Contains);
 
             if (previousActive is not null && removedSet.Contains(previousActive))
             {
-                ActiveTab = GetReplacementActiveTab(Math.Min(activeRemovedIndex, _tabs.Count - 1));
+                var survivingActiveIndex = activeRemovedIndex - removedBeforeActive;
+                ActiveTab = GetReplacementActiveTab(Math.Min(survivingActiveIndex, _tabs.Count - 1));
                 RecordActivation(ActiveTab);
             }
         }
