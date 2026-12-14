@@ -9,6 +9,8 @@ Last reviewed against repository changes: 2026-12-11 (PR #9 merged to `main`; Sc
 - Window/workspace shutdown through `WorkspaceManager.CloseWindowAsync` and `CloseAllWindowsAsync` includes all tabs regardless of `CanClose`.
 - Dirty non-closable tabs still invoke the unsaved-change guard during shutdown; declining leaves the full workspace unchanged.
 - Added Core tests and WPF integration tests covering both operation paths and dirty-tab cancellation.
+- Fixed active-tab replacement after explicit close-all filtering by rebasing the original active index over removed predecessors; Next and Previous now select the adjacent surviving tab (A/B/C/D/E/F selects E or C when D is active).
+- Added a Recently Closed limit-boundary test that verifies batch eviction order, the retained entry, and Reopen behavior.
 - Updated ADR 0007, README, embedding guide, public API requirements, and this changelog/state record.
 - Full local/CI validation has not yet been recorded. Open a PR and verify complete Core/WPF suites before merge. Do not publish NuGet packages as part of this fix.
 
