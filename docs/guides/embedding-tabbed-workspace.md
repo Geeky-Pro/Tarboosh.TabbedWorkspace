@@ -386,6 +386,17 @@ Published token families currently include:
 | `Workspace.Success`, `Workspace.Warning`, `Workspace.Danger`, `Workspace.DangerHover` | Semantic status colors |
 | `Workspace.TabCornerRadius`, `Workspace.TabHeaderMargin`, `Workspace.TabHeaderPadding` | Tab geometry |
 | `Workspace.TabHeaderMinWidth`, `Workspace.TabHeaderMaxWidth` | Header sizing |
+| `Workspace.TabSeparator`, `Workspace.TabActionHover`, `Workspace.TabActionPressed` | Inactive-tab separators and the circular close-button hover/pressed surface |
+| `Workspace.TabPin`, `Workspace.TabUnsaved` | Pinned and unsaved-state glyphs |
+| `Workspace.TabTransitionDuration` | Header hover/active fade duration (150 ms, or zero when Windows client-area animations are disabled) |
+
+### Default tab-header presentation
+
+The built-in `TabHeader` uses one rounded, clipped root surface. Its title activation button has no stock WPF button chrome; the close action uses a small circular hover target and is `Collapsed` whenever `WorkspaceTab.CanClose` is false. For closable tabs, the close action appears while the tab is active or the pointer is over the header. Inactive tabs use a subtle trailing separator, which is hidden next to active or hovered tabs; the separator mirrors to the left in RTL.
+
+Pinned tabs use a vector pin glyph, while the Screen Catalog icon remains in its existing icon slot beside the title. The unsaved-change indicator is a small accent dot that stays beside the title whenever `HasUnsavedChanges` is true. This is intentional: dirty state remains discoverable even when the close button is visible, and the dot never changes meaning based on hover.
+
+Header surface fades use the `Workspace.TabTransitionDuration` token. It is 150 ms by default and zero when `SystemParameters.ClientAreaAnimation` is disabled at theme-application time. Reapply the theme after changing that Windows setting during a running session. Tab open/close/reorder movement animations are out of scope for this header-only change.
 
 Built-in strings are available in English and Arabic through `WorkspaceLanguage.English` and `WorkspaceLanguage.Arabic`. Language switching updates DynamicResource-based labels and context-menu commands. The host controls layout direction separately; set `FlowDirection="RightToLeft"` for Arabic layouts. Application-specific date/number formatting and translations remain the consumer's responsibility.
 
