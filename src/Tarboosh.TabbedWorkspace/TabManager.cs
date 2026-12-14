@@ -167,14 +167,18 @@ public sealed class TabManager
 
     internal sealed class ClosePreparation(
         TabManager owner,
+        WorkspaceTab[] originalTabs,
         WorkspaceTab[] tabs,
         WorkspaceTab? previousActive,
-        HashSet<string> confirmedDirtyIds)
+        HashSet<string> confirmedDirtyIds,
+        bool requireCanClose)
     {
         internal TabManager Owner { get; } = owner;
+        internal WorkspaceTab[] OriginalTabs { get; } = originalTabs;
         internal WorkspaceTab[] Tabs { get; } = tabs;
         internal WorkspaceTab? PreviousActive { get; } = previousActive;
         internal HashSet<string> ConfirmedDirtyIds { get; } = confirmedDirtyIds;
+        internal bool RequireCanClose { get; } = requireCanClose;
     }
 
     internal sealed record CloseCommit(
@@ -182,16 +186,28 @@ public sealed class TabManager
         WorkspaceTab? PreviousActive,
         WorkspaceTab[] EvictedRecentlyClosedTabs);
 
-    internal async ValueTask<ClosePreparation?> PrepareCloseAllAsync(
+    internal ValueTask<ClosePreparation?> PrepareCloseAllAsync(
         Func<WorkspaceTab, CancellationToken, ValueTask<bool>>? confirmUnsavedChanges,
+        CancellationToken cancellationToken) =>
+        PrepareCloseAsync(confirmUnsavedChanges, includeNonClosableTabs: false, cancellationToken);
+
+    internal ValueTask<ClosePreparation?> PrepareCloseForShutdownAsync(
+        Func<WorkspaceTab, CancellationToken, ValueTask<bool>>? confirmUnsavedChanges,
+        CancellationToken cancellationToken) =>
+        PrepareCloseAsync(confirmUnsavedChanges, includeNonClosableTabs: true, cancellationToken);
+
+    private async ValueTask<ClosePreparation?> PrepareCloseAsync(
+        Func<WorkspaceTab, CancellationToken, ValueTask<bool>>? confirmUnsavedChanges,
+        bool includeNonClosableTabs,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var snapshot = _tabs.ToArray();
-        if (snapshot.Any(tab => !tab.CanClose))
-            return null;
-
+        var originalSnapshot = _tabs.ToArray();
+        var snapshot = includeNonClosableTabs
+            ? originalSnapshot
+            : originalSnapshot.Where(tab => tab.CanClose).ToArray();
         var confirmedDirtyIds = new HashSet<string>(StringComparer.Ordinal);
+
         foreach (var tab in snapshot)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -206,20 +222,30 @@ public sealed class TabManager
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        return new ClosePreparation(this, snapshot, ActiveTab, confirmedDirtyIds);
+        return new ClosePreparation(
+            this,
+            originalSnapshot,
+            snapshot,
+            ActiveTab,
+            confirmedDirtyIds,
+            requireCanClose: !includeNonClosableTabs);
     }
 
     internal bool CanCommitCloseAll(ClosePreparation preparation)
     {
         if (!ReferenceEquals(preparation.Owner, this) ||
-            _tabs.Count != preparation.Tabs.Length)
+            _tabs.Count != preparation.OriginalTabs.Length)
             return false;
 
-        for (var index = 0; index < preparation.Tabs.Length; index++)
+        for (var index = 0; index < preparation.OriginalTabs.Length; index++)
         {
-            var tab = preparation.Tabs[index];
-            if (!ReferenceEquals(_tabs[index], tab) ||
-                !tab.CanClose ||
+            if (!ReferenceEquals(_tabs[index], preparation.OriginalTabs[index]))
+                return false;
+        }
+
+        foreach (var tab in preparation.Tabs)
+        {
+            if ((preparation.RequireCanClose && !tab.CanClose) ||
                 (tab.HasUnsavedChanges && !preparation.ConfirmedDirtyIds.Contains(tab.Id)))
                 return false;
         }
@@ -233,19 +259,33 @@ public sealed class TabManager
             throw new InvalidOperationException("The tab collection changed after close preparation.");
 
         var removed = preparation.Tabs;
+        var previousActive = ActiveTab;
         var evictedRecentlyClosedTabs = new List<WorkspaceTab>();
-        for (var index = removed.Length - 1; index >= 0; index--)
+        foreach (var tab in removed)
         {
-            var tab = removed[index];
+            var originalIndex = Array.IndexOf(preparation.OriginalTabs, tab);
             if (tab.HasUnsavedChanges)
                 tab.HasUnsavedChanges = false;
-            evictedRecentlyClosedTabs.AddRange(RecordRecentlyClosed(tab, index));
+            evictedRecentlyClosedTabs.AddRange(RecordRecentlyClosed(tab, originalIndex));
+            _activationHistory.RemoveAll(id => string.Equals(id, tab.Id, StringComparison.Ordinal));
         }
 
-        _tabs.Clear();
-        ActiveTab = null;
-        _activationHistory.Clear();
-        return new CloseCommit(removed, preparation.PreviousActive, evictedRecentlyClosedTabs.ToArray());
+        if (removed.Length > 0)
+        {
+            var removedSet = new HashSet<WorkspaceTab>(removed);
+            var activeRemovedIndex = previousActive is null
+                ? -1
+                : Array.IndexOf(preparation.OriginalTabs, previousActive);
+            _tabs.RemoveAll(removedSet.Contains);
+
+            if (previousActive is not null && removedSet.Contains(previousActive))
+            {
+                ActiveTab = GetReplacementActiveTab(Math.Min(activeRemovedIndex, _tabs.Count - 1));
+                RecordActivation(ActiveTab);
+            }
+        }
+
+        return new CloseCommit(removed, previousActive, evictedRecentlyClosedTabs.ToArray());
     }
 
     internal void PublishCloseAll(CloseCommit commit)
