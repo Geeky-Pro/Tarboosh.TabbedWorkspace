@@ -155,6 +155,14 @@ public static class ThemeManager
         dictionary["Workspace.TabHeaderPadding"] = new Thickness(12, 8, 12, 8);
         dictionary["Workspace.TabHeaderMinWidth"] = 110d;
         dictionary["Workspace.TabHeaderMaxWidth"] = 230d;
+        // Chrome-like caption metrics; consumers may override any of these
+        // after ApplyTheme to resize the strip and its controls.
+        dictionary["Workspace.CaptionHeight"] = 40d;
+        dictionary["Workspace.WindowButtonWidth"] = 46d;
+        dictionary["Workspace.WindowButtonHeight"] = 32d;
+        dictionary["Workspace.TabIconSize"] = 16d;
+        dictionary["Workspace.TabPinIconSize"] = 12d;
+        dictionary["Workspace.TabCloseButtonSize"] = 22d;
     }
 
     private static WorkspaceTheme ResolveSystemTheme()
