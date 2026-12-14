@@ -9,6 +9,7 @@ using System.Windows.Input;
 using System.Threading;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
+using Tarboosh.UI;
 using Tarboosh.UI.Controls;
 using Xunit;
 
@@ -202,6 +203,10 @@ public sealed class TabbedWorkspaceUiTests
             {
                 window.Show();
                 window.UpdateLayout();
+                header.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0)
+                {
+                    RoutedEvent = Mouse.MouseLeaveEvent
+                });
 
                 var close = FindVisualChildren<Button>(header)
                     .Single(button => AutomationProperties.GetName(button) == "Close tab");
