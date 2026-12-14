@@ -3,18 +3,18 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
     shell:WindowChrome.IsHitTestVisibleInChrome="True"
-    Height="{DynamicResource Workspace.WindowButtonHeight}" VerticalAlignment="Top" FlowDirection="LeftToRight">
-    <StackPanel Orientation="Horizontal">
-        <Button x:Name="CloseWindowButton" Width="{DynamicResource Workspace.WindowButtonWidth}" Content="×" FontSize="19" Foreground="{DynamicResource Workspace.Foreground}"
+    MinHeight="{DynamicResource Workspace.WindowButtonHeight}" VerticalAlignment="Stretch" FlowDirection="LeftToRight">
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Stretch">
+        <Button x:Name="CloseWindowButton" VerticalAlignment="Stretch" Width="{DynamicResource Workspace.WindowButtonWidth}" Content="×" FontSize="19" Foreground="{DynamicResource Workspace.Foreground}"
                 Background="Transparent" BorderThickness="0" Click="Close_Click"
                 AutomationProperties.Name="Close window" ToolTip="Close"
                 MouseEnter="Close_MouseEnter" MouseLeave="Close_MouseLeave"/>
         
-        <Button x:Name="MaximizeButton" Width="{DynamicResource Workspace.WindowButtonWidth}" Content="□" FontSize="14"
+        <Button x:Name="MaximizeButton" VerticalAlignment="Stretch" Width="{DynamicResource Workspace.WindowButtonWidth}" Content="□" FontSize="14"
                 Foreground="{DynamicResource Workspace.Foreground}" Background="Transparent"
                 BorderThickness="0" Click="Maximize_Click"
                 AutomationProperties.Name="Maximize or restore window" ToolTip="Maximize"/>
-        <Button x:Name="MinimizeWindowButton" Width="{DynamicResource Workspace.WindowButtonWidth}" Content="—" FontSize="15" Foreground="{DynamicResource Workspace.Foreground}"
+        <Button x:Name="MinimizeWindowButton" VerticalAlignment="Stretch" Width="{DynamicResource Workspace.WindowButtonWidth}" Content="—" FontSize="15" Foreground="{DynamicResource Workspace.Foreground}"
                 Background="Transparent" BorderThickness="0" Click="Minimize_Click"
                 AutomationProperties.Name="Minimize window" ToolTip="Minimize"/>
         
