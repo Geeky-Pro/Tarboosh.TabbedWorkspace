@@ -4,7 +4,7 @@
 - Replaced the stock activation-button visuals with a chrome-free content template and introduced a custom circular close-button template.
 - The close button is collapsed when `CanClose=false`; otherwise it appears only while the header is active or hovered. The hover target receives a neutral circular background.
 - Added a vector pin glyph, retained the Screen Catalog icon beside the title, and replaced the old text bullet with a persistent unsaved-state dot beside the title.
-- Added active/hover surface fades, an inactive-tab separator that hides beside active/hovered tabs, and a rounded top-corner clip for the full header visual.
+- Added active/hover surface fades, neighbor-aware inactive-tab separators (only between two inactive, unhovered tabs), and a rounded top-corner clip for the full header visual.
 - Added stable theme tokens for the new header states across Light, Dark, and High Contrast. The 150 ms fade duration is zero when Windows client-area animations are disabled when the theme is applied.
 - Preserved drag/reorder/tear-off event handling, insertion feedback, RTL ordering, and the TabItem automation peer. Added pinned/unsaved status to the peer's ItemStatus.
 - Documented the unsaved-indicator decision and the header motion/accessibility behavior in the embedding guide.
