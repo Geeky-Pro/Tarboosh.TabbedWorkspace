@@ -190,12 +190,12 @@ public sealed class TabManager
     internal ValueTask<ClosePreparation?> PrepareCloseAllAsync(
         Func<WorkspaceTab, CancellationToken, ValueTask<bool>>? confirmUnsavedChanges,
         CancellationToken cancellationToken) =>
-        PrepareCloseAsync(confirmUnsavedChanges, includeNonClosableTabs: false, cancellationToken);
+        PrepareCloseAsync(confirmUnsavedChanges, includeNonClosableTabs: false, cancellationToken: cancellationToken);
 
     internal ValueTask<ClosePreparation?> PrepareCloseForShutdownAsync(
         Func<WorkspaceTab, CancellationToken, ValueTask<bool>>? confirmUnsavedChanges,
         CancellationToken cancellationToken) =>
-        PrepareCloseAsync(confirmUnsavedChanges, includeNonClosableTabs: true, cancellationToken);
+        PrepareCloseAsync(confirmUnsavedChanges, includeNonClosableTabs: true, cancellationToken: cancellationToken);
 
     private async ValueTask<ClosePreparation?> PrepareCloseAsync(
         Func<WorkspaceTab, CancellationToken, ValueTask<bool>>? confirmUnsavedChanges,
@@ -298,7 +298,7 @@ public sealed class TabManager
             catch (Exception exception) { (failures ??= []).Add(exception); }
         }
 
-        if (commit.PreviousActive is not null)
+        if (!ReferenceEquals(commit.PreviousActive, commit.CurrentActive))
         {
             try { ActiveTabChanged?.Invoke(this, commit.CurrentActive); }
             catch (Exception exception) { (failures ??= []).Add(exception); }
