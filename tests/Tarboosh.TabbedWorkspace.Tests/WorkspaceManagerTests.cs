@@ -334,6 +334,72 @@ public sealed class WorkspaceManagerTests
     }
 
     [Fact]
+    public async Task CloseWindowAsync_ClosesCleanNonClosablePinnedTabDuringShutdown()
+    {
+        var workspace = new WorkspaceManager();
+        var window = workspace.CreateWindow("main");
+        var pinned = new WorkspaceTab("home", "Home", "screen.home", isPinned: true, canClose: false);
+        window.TabManager.Add(pinned);
+
+        var closed = await workspace.CloseWindowAsync(window.Id);
+
+        Assert.True(closed);
+        Assert.Empty(workspace.Windows);
+        Assert.Empty(window.TabManager.Tabs);
+    }
+
+    [Fact]
+    public async Task CloseWindowAsync_AsksBeforeDiscardingDirtyNonClosableTab()
+    {
+        var workspace = new WorkspaceManager();
+        var window = workspace.CreateWindow("main");
+        var pinned = new WorkspaceTab("home", "Home", "screen.home", isPinned: true, canClose: false)
+        {
+            HasUnsavedChanges = true
+        };
+        window.TabManager.Add(pinned);
+        WorkspaceTab? promptedTab = null;
+
+        var closed = await workspace.CloseWindowAsync(window.Id, (tab, _) =>
+        {
+            promptedTab = tab;
+            return ValueTask.FromResult(false);
+        });
+
+        Assert.False(closed);
+        Assert.Same(pinned, promptedTab);
+        Assert.Same(window, Assert.Single(workspace.Windows));
+        Assert.Same(pinned, Assert.Single(window.TabManager.Tabs));
+        Assert.True(pinned.HasUnsavedChanges);
+    }
+
+    [Fact]
+    public async Task CloseAllWindowsAsync_AsksBeforeDiscardingDirtyNonClosableTab()
+    {
+        var workspace = new WorkspaceManager();
+        var window = workspace.CreateWindow("main");
+        var pinned = new WorkspaceTab("home", "Home", "screen.home", isPinned: true, canClose: false)
+        {
+            HasUnsavedChanges = true
+        };
+        window.TabManager.Add(pinned);
+        var promptCount = 0;
+
+        var closed = await workspace.CloseAllWindowsAsync((tab, _) =>
+        {
+            Assert.Same(pinned, tab);
+            promptCount++;
+            return ValueTask.FromResult(false);
+        });
+
+        Assert.False(closed);
+        Assert.Equal(1, promptCount);
+        Assert.Same(window, Assert.Single(workspace.Windows));
+        Assert.Same(pinned, Assert.Single(window.TabManager.Tabs));
+        Assert.True(pinned.HasUnsavedChanges);
+    }
+
+    [Fact]
     public async Task CloseWindowAsync_DeclinedGuardLeavesWindowAndTabsUntouched()
     {
         var workspace = new WorkspaceManager();
