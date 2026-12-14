@@ -20,6 +20,10 @@ The primary WPF entry point is `TabbedWorkspace`, an embeddable control for an e
 
 Inject a `WorkspaceManager` through the constructor or the bindable `WorkspaceManager` property when the host belongs to an application-managed logical workspace. The façade creates a new primary logical window in that manager. The manager should represent the full workspace scope for this top-level host: closing the façade calls `CloseAllWindowsAsync` with the configured close guard, and a declined guard leaves tabs and floating hosts unchanged. `Workspace`, `WorkspaceWindow`, `TabManager`, and `FloatingWindowManager` are exposed for host-specific operations. Replace the manager only while this host has no tabs or floating windows.
 
+Closing the façade is a workspace-shutdown operation: every tab is included even when `CanClose=false`. The configured unsaved-change guard is still invoked for every dirty tab, including pinned/non-closable tabs; declining any prompt keeps the window and workspace intact.
+
+By contrast, the explicit `CloseAllTabsAsync` command uses browser-style behavior and leaves tabs with `CanClose=false` open. `CanClose` hides/disables individual tab-close affordances and blocks individual close requests; it does not prevent the host window or workspace from shutting down.
+
 The façade forwards the common ItemsSource, adapter, selection, template, resolver, close-guard, command, tear-off, and keyboard-shortcut properties. It also exposes `ApplicationHeader`, `ApplicationHeaderTemplate`, `ApplicationToolbar`, and `ApplicationToolbarTemplate`. These regions are application-owned and render below the TabStrip, before active workspace content. The Header Menu and toolbar are not duplicated in floating hosts unless the host explicitly supplies them.
 
 ```text

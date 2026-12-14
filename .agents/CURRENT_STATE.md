@@ -2,6 +2,18 @@
 
 Last reviewed against repository changes: 2026-12-11 (PR #9 merged to `main`; Screen Catalog Phase 5 Restore Pipeline & Host Integration in progress on `feature/screen-restore-host-integration`)
 
+## Latest implementation — non-closable tab shutdown fix (2026-12-14)
+
+- Branch: `fix/non-closable-tabs-window-shutdown`, based on current `main`.
+- Explicit `TabManager.CloseAllAsync` now retains tabs where `CanClose=false`, matching browser-style pinned-tab behavior. Individual close requests remain blocked for those tabs.
+- Window/workspace shutdown through `WorkspaceManager.CloseWindowAsync` and `CloseAllWindowsAsync` includes all tabs regardless of `CanClose`.
+- Dirty non-closable tabs still invoke the unsaved-change guard during shutdown; declining leaves the full workspace unchanged.
+- Added Core tests and WPF integration tests covering both operation paths and dirty-tab cancellation.
+- Fixed active-tab replacement after explicit close-all filtering by rebasing the original active index over removed predecessors; Next and Previous now select the adjacent surviving tab (A/B/C/D/E/F selects E or C when D is active).
+- Added a Recently Closed limit-boundary test that verifies batch eviction order, the retained entry, and Reopen behavior.
+- Updated ADR 0007, README, embedding guide, public API requirements, and this changelog/state record.
+- Full local/CI validation has not yet been recorded. Open a PR and verify complete Core/WPF suites before merge. Do not publish NuGet packages as part of this fix.
+
 ## Overall status
 Early development. The Core engine, browser-style WPF UI, close guards, RTL foundation, floating-window lifecycle, and live pointer-tracked tab drag are implemented. The embeddable `TabbedWorkspace` remains the canonical control, and the optional `TabbedWindow` façade composes it with a workspace manager and floating-host factory. Header customization, consumer MVVM adapters, content resolution, layout persistence, preview packaging, and consumer samples are implemented; ADR 0011 enforcement is merged through PR #5, Core G1/G5 prerequisites through PR #6, Screen Catalog registration/typed-null identity through PR #7, and state ownership/lifetime tracking through merged PR #9. Phase 5 includes the workspace-catalog identity fix. The pre-cancelled-open regression and README Screen Catalog overview were committed in code/test commit `b10cb9fc3ec9ec54ce8ad76f42cf8cbd54f9cfb1`; GitHub Actions Build and Test and NuGet package validation both passed on that exact SHA. Subsequent commits on PR #10 correct documentation status; fresh CI is running for the documentation updates.
 

@@ -27,9 +27,12 @@ The engine distinguishes tab instances by `WorkspaceTab.Id`, but applications al
 ### Atomic close orchestration
 
 - `TabManager.CloseAllAsync`, `WorkspaceManager.CloseWindowAsync`, and `WorkspaceManager.CloseAllWindowsAsync` use a prepare/validate/commit/publish sequence.
-- The intended tab/window set is snapshotted before prompting. Every required guard must approve, cancellation is observed, and membership/closability is revalidated after awaits.
+- The intended tab/window set is snapshotted before prompting. Every required unsaved-change guard must approve, cancellation is observed, and membership plus operation-specific eligibility is revalidated after awaits.
 - No collection is mutated until all guards and all revalidation checks pass. Workspace-wide close commits every manager before publishing removal events.
 - Observer exceptions are aggregated after the logical state transition; they do not roll back or partially apply the committed close.
+- `CanClose` governs tab-level close affordances and individual close requests only; it never vetoes closing a logical window or shutting down the workspace.
+- Explicit `TabManager.CloseAllAsync` follows browser-style semantics: it closes eligible tabs and leaves tabs with `CanClose=false` (including pinned tabs) open. Those retained tabs are not part of that command's dirty-change prompts because the command does not discard them.
+- `WorkspaceManager.CloseWindowAsync` and `CloseAllWindowsAsync` are shutdown operations: they include every tab regardless of `CanClose`, and run the unsaved-change guard for every dirty tab, including non-closable/pinned tabs. A declined prompt or cancellation aborts the entire shutdown without mutation.
 - `WorkspaceManager` forwards per-window tab add/remove/activation/order changes as workspace-wide events and unsubscribes those forwarders when a logical window is removed. The public events are `TabOpened`, `TabClosed`, `TabActivated`, and `TabOrderChanged`, alongside the existing window and transfer events.
 
 ## Consequences
