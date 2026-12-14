@@ -8,6 +8,7 @@
 - Documented the inheritance and non-inheritance contract in the embedding guide.
 
 ### Validation
+- Documentation wording was reviewed and corrected on the final PR head.
 - Core and WPF suites plus GitHub Actions CI are pending on the new pull-request head. No merge or NuGet publishing is part of this change.
 
 ## 2026-12-14 — Close-All Ordering and Active Selection Regressions
