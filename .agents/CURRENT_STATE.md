@@ -5,7 +5,7 @@
 - Removed stock WPF Button chrome from activation and close actions. The close action is a circular custom template, fully Collapsed when `CanClose=false`, and shown only for closable active/hovered tabs.
 - Added a vector pin glyph while preserving the Screen Catalog icon slot beside the title.
 - Chosen unsaved-state presentation: a persistent small accent dot beside the title. It does not replace or impersonate the close action on hover.
-- Added inactive-tab separators that disappear for active/hovered headers and mirror to the left in RTL.
+- Added neighbor-aware inactive-tab separators: a divider appears only between two inactive, unhovered tabs, disappears beside active/hovered tabs, omits the final trailing edge, and mirrors to the left in RTL.
 - Added 150 ms surface fades through `Workspace.TabTransitionDuration`; the duration becomes zero when Windows client-area animations are disabled at theme-application time.
 - Added theme tokens for separator, close hover/pressed, pin, unsaved, and motion across Light, Dark, and High Contrast.
 - Preserved the insertion marker, header automation peer, activation/close event paths, drag capture release, and Screen Catalog icon resolution.
