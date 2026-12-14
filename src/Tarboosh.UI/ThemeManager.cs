@@ -75,6 +75,7 @@ public static class ThemeManager
                 dictionary["Workspace.TabSurface"] = SystemColors.ControlBrush;
                 dictionary["Workspace.TabHover"] = SystemColors.HighlightBrush;
                 dictionary["Workspace.TabActive"] = SystemColors.WindowBrush;
+                dictionary["Workspace.TabActiveForeground"] = SystemColors.WindowTextBrush;
                 dictionary["Workspace.Border"] = SystemColors.WindowTextBrush;
                 dictionary["Workspace.Foreground"] = SystemColors.WindowTextBrush;
                 dictionary["Workspace.Muted"] = SystemColors.GrayTextBrush;
@@ -128,6 +129,7 @@ public static class ThemeManager
         dictionary["Workspace.TabSurface"] = Brush(tabSurface);
         dictionary["Workspace.TabHover"] = Brush(tabHover);
         dictionary["Workspace.TabActive"] = Brush(tabActive);
+        dictionary["Workspace.TabActiveForeground"] = Brush(foreground);
         dictionary["Workspace.Border"] = Brush(border);
         dictionary["Workspace.Foreground"] = Brush(foreground);
         dictionary["Workspace.Muted"] = Brush(muted);

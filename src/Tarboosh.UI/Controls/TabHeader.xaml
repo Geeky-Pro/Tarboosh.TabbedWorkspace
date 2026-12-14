@@ -13,7 +13,7 @@
         <BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
         <DataTemplate DataType="{x:Type models:WorkspaceTab}">
             <TextBlock Text="{Binding Title}" TextAlignment="Right" TextTrimming="CharacterEllipsis"
-                Foreground="{DynamicResource Workspace.Foreground}" VerticalAlignment="Center"/>
+                VerticalAlignment="Center"/>
         </DataTemplate>
 
         <!-- Activation is intentionally chrome-free; the header surface owns all hover visuals. -->
@@ -90,6 +90,7 @@
         </Style>
     </UserControl.Resources>
 
+    <Grid>
     <Border x:Name="HeaderBorder" Margin="{DynamicResource Workspace.TabHeaderMargin}"
         CornerRadius="{DynamicResource Workspace.TabCornerRadius}"
         BorderBrush="{DynamicResource Workspace.Border}" Background="{DynamicResource Workspace.TabSurface}"
@@ -98,9 +99,11 @@
             <Style TargetType="{x:Type Border}">
                 <Setter Property="BorderBrush" Value="{DynamicResource Workspace.Border}"/>
                 <Setter Property="BorderThickness" Value="1,1,1,1"/>
+                <Setter Property="TextElement.Foreground" Value="{DynamicResource Workspace.Foreground}"/>
                 <Style.Triggers>
                     <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" Value="True">
                         <Setter Property="BorderThickness" Value="1,1,1,0"/>
+                        <Setter Property="TextElement.Foreground" Value="{DynamicResource Workspace.TabActiveForeground}"/>
                     </DataTrigger>
                 </Style.Triggers>
             </Style>
@@ -187,4 +190,34 @@
             </Rectangle>
         </Grid>
     </Border>
+        <!-- Chrome-style concave bottom corners: the active tab flares into the bar below it. -->
+        <Path Width="10" Height="10" Stretch="Fill" Fill="{DynamicResource Workspace.TabActive}"
+            HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-10,0,0,0"
+            IsHitTestVisible="False" Data="M10,0 Q10,10 0,10 L10,10 Z">
+            <Path.Style>
+                <Style TargetType="{x:Type Path}">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" Value="True">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Path.Style>
+        </Path>
+        <Path Width="10" Height="10" Stretch="Fill" Fill="{DynamicResource Workspace.TabActive}"
+            HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-7,0"
+            IsHitTestVisible="False" Data="M0,0 Q0,10 10,10 L0,10 Z">
+            <Path.Style>
+                <Style TargetType="{x:Type Path}">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" Value="True">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Path.Style>
+        </Path>
+    </Grid>
 </UserControl>
