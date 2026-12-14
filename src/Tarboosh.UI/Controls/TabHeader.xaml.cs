@@ -6,6 +6,7 @@ using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Media3D;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
@@ -288,6 +289,7 @@ public partial class TabHeader : UserControl
     {
         base.OnMouseEnter(e);
         IsHeaderHovered = true;
+        UpdateSurfaceState();
         HoverStateChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -295,12 +297,45 @@ public partial class TabHeader : UserControl
     {
         base.OnMouseLeave(e);
         IsHeaderHovered = false;
+        UpdateSurfaceState();
         HoverStateChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private void HeaderBorder_Loaded(object sender, RoutedEventArgs e) => UpdateHeaderClip();
+    private void HeaderBorder_Loaded(object sender, RoutedEventArgs e)
+    {
+        UpdateHeaderClip();
+        UpdateSurfaceState();
+    }
 
     private void OnHeaderCornerRadiusChanged(object? sender, EventArgs e) => UpdateHeaderClip();
+
+    private void UpdateSurfaceState()
+    {
+        var duration = TryFindResource("Workspace.TabTransitionDuration") is Duration themeDuration
+            ? themeDuration
+            : new Duration(TimeSpan.FromMilliseconds(150));
+
+        AnimateOpacity(HoverOverlay, IsHeaderHovered && !IsActive ? 1d : 0d, duration);
+        AnimateOpacity(ActiveOverlay, IsActive ? 1d : 0d, duration);
+    }
+
+    private static void AnimateOpacity(UIElement target, double opacity, Duration duration)
+    {
+        if (duration.HasTimeSpan && duration.TimeSpan == TimeSpan.Zero)
+        {
+            target.BeginAnimation(UIElement.OpacityProperty, null);
+            target.Opacity = opacity;
+            return;
+        }
+
+        var animation = new DoubleAnimation
+        {
+            To = opacity,
+            Duration = duration,
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+        };
+        target.BeginAnimation(UIElement.OpacityProperty, animation, HandoffBehavior.SnapshotAndReplace);
+    }
 
     private void HeaderBorder_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateHeaderClip();
 
@@ -378,7 +413,11 @@ public partial class TabHeader : UserControl
 
     private void OnActiveTabChanged(object? sender, WorkspaceTab? tab) => Dispatcher.Invoke(UpdateActiveState);
 
-    private void UpdateActiveState() => IsActive = Tab is not null && ReferenceEquals(Manager?.ActiveTab, Tab);
+    private void UpdateActiveState()
+    {
+        IsActive = Tab is not null && ReferenceEquals(Manager?.ActiveTab, Tab);
+        UpdateSurfaceState();
+    }
 
     private void Activate_Click(object sender, RoutedEventArgs e) => ActivateRequested?.Invoke(this, new RoutedEventArgs());
 
