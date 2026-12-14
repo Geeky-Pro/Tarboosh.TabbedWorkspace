@@ -37,6 +37,23 @@ public sealed class WorkspaceAutomationPeerTests
     }
 
     [Fact]
+    public void TabHeaderPeer_ExposesPinnedAndUnsavedStateInItemStatus()
+    {
+        RunOnStaThread(() =>
+        {
+            var tab = new WorkspaceTab("dirty-pinned", "Dirty pinned tab", "documents.dirty",
+                isPinned: true);
+            tab.HasUnsavedChanges = true;
+            var header = new TabHeader { Tab = tab };
+
+            var peer = UIElementAutomationPeer.CreatePeerForElement(header)!;
+
+            Assert.Equal("Dirty pinned tab", peer.GetName());
+            Assert.Equal("Pinned; Unsaved changes", peer.GetItemStatus());
+        });
+    }
+
+    [Fact]
     public void TabStripPeer_ExposesTabControlRoleAndAccessibleName()
     {
         RunOnStaThread(() =>
