@@ -101,8 +101,6 @@ public static class ThemeManager
         dictionary["Workspace.TabSeparator"] = dictionary["Workspace.Border"];
         dictionary["Workspace.TabActionHover"] = dictionary["Workspace.TabHover"];
         dictionary["Workspace.TabActionPressed"] = dictionary["Workspace.Border"];
-        dictionary["Workspace.TabPin"] = dictionary["Workspace.Accent"];
-        dictionary["Workspace.TabUnsaved"] = dictionary["Workspace.Accent"];
         dictionary["Workspace.TabTransitionDuration"] = new Duration(
             SystemParameters.ClientAreaAnimation
                 ? TimeSpan.FromMilliseconds(150)
