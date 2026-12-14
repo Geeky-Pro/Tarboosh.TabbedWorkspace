@@ -392,7 +392,7 @@ Published token families currently include:
 
 ### Default tab-header presentation
 
-The built-in `TabHeader` uses one rounded, clipped root surface. Its title activation button has no stock WPF button chrome; the close action uses a small circular hover target and is `Collapsed` whenever `WorkspaceTab.CanClose` is false. For closable tabs, the close action appears while the tab is active or the pointer is over the header. Inactive tabs use a subtle trailing separator, which is hidden next to active or hovered tabs; the separator mirrors to the left in RTL.
+The built-in `TabHeader` uses one rounded, clipped root surface. Its title activation button has no stock WPF button chrome; the close action uses a small circular hover target and is `Collapsed` whenever `WorkspaceTab.CanClose` is false. For closable tabs, the close action appears while the tab is active or the pointer is over the header. An inactive tab shows a subtle trailing separator only when its next visual neighbor is also inactive and not hovered; the separator disappears at either side of an active/hovered tab, is omitted after the final tab, and mirrors to the left in RTL.
 
 Pinned tabs use a vector pin glyph, while the Screen Catalog icon remains in its existing icon slot beside the title. The unsaved-change indicator is a small accent dot that stays beside the title whenever `HasUnsavedChanges` is true. This is intentional: dirty state remains discoverable even when the close button is visible, and the dot never changes meaning based on hover.
 
