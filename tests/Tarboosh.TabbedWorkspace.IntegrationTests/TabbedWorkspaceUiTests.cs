@@ -4,6 +4,8 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Shapes;
+using System.Windows.Input;
 using System.Threading;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
@@ -168,6 +170,146 @@ public sealed class TabbedWorkspaceUiTests
                 var titleX = buttons[0].TransformToAncestor(window).Transform(new Point(0, 0)).X;
                 var closeX = buttons[1].TransformToAncestor(window).Transform(new Point(0, 0)).X;
                 Assert.True(closeX < titleX, "The close button should be on the left side of the title in RTL.");
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [Fact]
+    public void TabHeader_CloseButtonAndSeparatorFollowClosableActiveAndHoverStates()
+    {
+        RunOnStaThread(() =>
+        {
+            var manager = new TabManager();
+            var tab = CreateTab("close-state");
+            tab.CanClose = false;
+            manager.Add(tab);
+
+            var header = new TabHeader { Tab = tab, Manager = manager };
+            var window = new Window
+            {
+                Content = header,
+                Width = 260,
+                Height = 64,
+                ShowInTaskbar = false,
+                WindowStyle = WindowStyle.ToolWindow
+            };
+
+            try
+            {
+                window.Show();
+                window.UpdateLayout();
+
+                var close = FindVisualChildren<Button>(header)
+                    .Single(button => AutomationProperties.GetName(button) == "Close tab");
+                var separator = FindVisualChildren<Rectangle>(header)
+                    .Single(rectangle => rectangle.Width == 1);
+
+                Assert.True(header.IsActive);
+                Assert.False(header.IsHeaderHovered);
+                Assert.Equal(Visibility.Collapsed, close.Visibility);
+                Assert.Equal(Visibility.Collapsed, separator.Visibility);
+
+                tab.CanClose = true;
+                Assert.Equal(Visibility.Visible, close.Visibility);
+                Assert.True(close.IsEnabled);
+
+                manager.Add(CreateTab("second-close-state"));
+                Assert.False(header.IsActive);
+                Assert.Equal(Visibility.Visible, separator.Visibility);
+                Assert.Equal(Visibility.Collapsed, close.Visibility);
+
+                header.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0)
+                {
+                    RoutedEvent = Mouse.MouseEnterEvent
+                });
+                Assert.True(header.IsHeaderHovered);
+                Assert.Equal(Visibility.Visible, close.Visibility);
+                Assert.Equal(Visibility.Collapsed, separator.Visibility);
+
+                tab.CanClose = false;
+                Assert.Equal(Visibility.Collapsed, close.Visibility);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [Fact]
+    public void TabHeader_RendersPinGlyphAndKeepsUnsavedIndicatorBesideTitle()
+    {
+        RunOnStaThread(() =>
+        {
+            var manager = new TabManager();
+            var tab = new WorkspaceTab("pinned-dirty", "Pinned and dirty", "demo.pinned",
+                isPinned: true);
+            tab.HasUnsavedChanges = true;
+            manager.Add(tab);
+
+            var header = new TabHeader { Tab = tab, Manager = manager };
+            var window = new Window
+            {
+                Content = header,
+                Width = 280,
+                Height = 64,
+                ShowInTaskbar = false,
+                WindowStyle = WindowStyle.ToolWindow
+            };
+
+            try
+            {
+                window.Show();
+                window.UpdateLayout();
+
+                var pin = Assert.Single(FindVisualChildren<Path>(header));
+                var unsaved = Assert.Single(FindVisualChildren<Ellipse>(header));
+
+                Assert.Equal(Visibility.Visible, pin.Visibility);
+                Assert.NotNull(pin.Data);
+                Assert.NotEqual("●", pin.Data.ToString());
+                Assert.Equal(Visibility.Visible, unsaved.Visibility);
+                Assert.Equal("Unsaved changes", AutomationProperties.GetName(unsaved));
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [Fact]
+    public void TabHeader_ClipsItsContentToRoundedTopCorners()
+    {
+        RunOnStaThread(() =>
+        {
+            var manager = new TabManager();
+            var tab = CreateTab("rounded-clip");
+            manager.Add(tab);
+            var header = new TabHeader { Tab = tab, Manager = manager };
+            var window = new Window
+            {
+                Content = header,
+                Width = 260,
+                Height = 64,
+                ShowInTaskbar = false,
+                WindowStyle = WindowStyle.ToolWindow
+            };
+            ThemeManager.ApplyTheme(window.Resources, WorkspaceTheme.Light);
+
+            try
+            {
+                window.Show();
+                window.UpdateLayout();
+
+                var root = FindVisualChildren<Border>(header)
+                    .Single(border => border.CornerRadius == new CornerRadius(8, 8, 0, 0));
+                Assert.True(root.ClipToBounds);
+                Assert.IsAssignableFrom<Geometry>(root.Clip);
             }
             finally
             {
