@@ -318,7 +318,7 @@ public sealed class TabbedWorkspaceUiTests
     }
 
     [Fact]
-    public void TabHeader_RendersPinGlyphAndKeepsUnsavedIndicatorBesideTitle)
+    public void TabHeader_RendersPinGlyphAndKeepsUnsavedIndicatorBesideTitle()
     {
         RunOnStaThread(() =>
         {
