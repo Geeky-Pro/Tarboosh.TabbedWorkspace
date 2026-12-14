@@ -211,7 +211,7 @@ public sealed class WorkspaceManager
         if (window is null)
             return false;
 
-        var preparation = await window.TabManager.PrepareCloseAllAsync(
+        var preparation = await window.TabManager.PrepareCloseForShutdownAsync(
             confirmUnsavedChanges, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -255,7 +255,7 @@ public sealed class WorkspaceManager
 
         foreach (var window in windowSnapshot)
         {
-            var preparation = await window.TabManager.PrepareCloseAllAsync(
+            var preparation = await window.TabManager.PrepareCloseForShutdownAsync(
                 confirmUnsavedChanges, cancellationToken);
             if (preparation is null)
                 return false;
