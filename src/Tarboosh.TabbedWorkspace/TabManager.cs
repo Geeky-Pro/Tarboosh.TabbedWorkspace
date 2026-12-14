@@ -184,6 +184,7 @@ public sealed class TabManager
     internal sealed record CloseCommit(
         WorkspaceTab[] RemovedTabs,
         WorkspaceTab? PreviousActive,
+        WorkspaceTab? CurrentActive,
         WorkspaceTab[] EvictedRecentlyClosedTabs);
 
     internal ValueTask<ClosePreparation?> PrepareCloseAllAsync(
@@ -285,7 +286,7 @@ public sealed class TabManager
             }
         }
 
-        return new CloseCommit(removed, previousActive, evictedRecentlyClosedTabs.ToArray());
+        return new CloseCommit(removed, previousActive, ActiveTab, evictedRecentlyClosedTabs.ToArray());
     }
 
     internal void PublishCloseAll(CloseCommit commit)
@@ -299,7 +300,7 @@ public sealed class TabManager
 
         if (commit.PreviousActive is not null)
         {
-            try { ActiveTabChanged?.Invoke(this, null); }
+            try { ActiveTabChanged?.Invoke(this, commit.CurrentActive); }
             catch (Exception exception) { (failures ??= []).Add(exception); }
         }
 
