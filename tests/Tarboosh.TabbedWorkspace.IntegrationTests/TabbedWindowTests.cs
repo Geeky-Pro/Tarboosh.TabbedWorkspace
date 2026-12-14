@@ -128,6 +128,59 @@ public sealed class TabbedWindowTests
     }
 
     [Fact]
+    public void Window_CloseWithCleanNonClosablePinnedTabClosesWorkspace()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspaceManager = new WorkspaceManager();
+            var window = new TabbedWindow(workspaceManager);
+            var pinned = new WorkspaceTab("home", "Home", "screen.home", isPinned: true, canClose: false);
+            window.TabManager.Add(pinned);
+            var wasClosed = false;
+            window.Closed += (_, _) => wasClosed = true;
+
+            window.Close();
+            PumpDispatcher();
+
+            Assert.True(wasClosed);
+            Assert.Empty(workspaceManager.Windows);
+            Assert.Empty(window.TabManager.Tabs);
+        });
+    }
+
+    [Fact]
+    public void Window_CloseWithDirtyNonClosablePinnedTabStillRequiresConfirmation()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspaceManager = new WorkspaceManager();
+            var window = new TabbedWindow(workspaceManager);
+            var pinned = new WorkspaceTab("home", "Home", "screen.home", isPinned: true, canClose: false)
+            {
+                HasUnsavedChanges = true
+            };
+            window.TabManager.Add(pinned);
+            window.ConfirmUnsavedChangesAsync = (_, _) => ValueTask.FromResult(false);
+            var wasClosed = false;
+            window.Closed += (_, _) => wasClosed = true;
+
+            window.Close();
+            PumpDispatcher();
+
+            Assert.False(wasClosed);
+            Assert.Same(pinned, Assert.Single(window.TabManager.Tabs));
+            Assert.True(pinned.HasUnsavedChanges);
+
+            window.ConfirmUnsavedChangesAsync = (_, _) => ValueTask.FromResult(true);
+            window.Close();
+            PumpDispatcher();
+
+            Assert.True(wasClosed);
+            Assert.Empty(workspaceManager.Windows);
+        });
+    }
+
+    [Fact]
     public void Window_CloseCancellationPreservesTabsAndFloatingHosts()
     {
         RunOnStaThread(() =>
