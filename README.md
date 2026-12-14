@@ -17,6 +17,10 @@ A reusable browser-style tabbed workspace engine and WPF control library for .NE
 - Initial UI Automation roles and activation patterns for the tab strip and tab headers.
 - RTL-aware layout and pointer behavior.
 
+## Tab closing and shutdown
+
+`CanClose` controls individual tab-close affordances and requests. The explicit close-all command follows browser-style behavior and retains tabs marked `CanClose=false`. Closing a `TabbedWindow` or workspace includes every tab regardless of `CanClose`; dirty tabs still pass through the configured unsaved-change confirmation guard.
+
 ## Screen Catalog
 
 The WPF Screen Catalog registers screen definitions for `OpenScreenAsync` and supplies the metadata and factories used to resolve or restore registered tabs. It keeps those definitions separate from workspace tab state and views. See the [Screen Catalog guide](docs/guides/screen-catalog.md) for setup and usage.
