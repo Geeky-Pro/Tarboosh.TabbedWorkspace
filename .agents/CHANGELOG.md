@@ -9,7 +9,9 @@
 
 ### Validation
 - Documentation wording was reviewed and corrected on the final PR head.
-- Core and WPF suites plus GitHub Actions CI are pending on the new pull-request head. No merge or NuGet publishing is part of this change.
+- Diagnosed the focused CI regression failure: the reused-tab-ID test observed the factory signal before the asynchronous resolver continuation committed SelectedContent, so it occasionally asserted against the Loading placeholder.
+- Stabilized the test by pumping the WPF dispatcher until SelectedContent is the exact factory-created view, while still failing immediately on ContentResolutionFailed and retaining a 60-second timeout. The regression remains enabled; no assertion was removed or relaxed.
+- Full Core/WPF suites and both GitHub Actions workflows must pass on the final PR head before merge. No merge or NuGet publishing is part of this change.
 
 ## 2026-12-14 — Close-All Ordering and Active Selection Regressions
 
