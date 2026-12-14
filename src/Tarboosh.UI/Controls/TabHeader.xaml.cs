@@ -117,9 +117,9 @@ public partial class TabHeader : UserControl
     {
         var header = (TabHeader)d;
         if (e.OldValue is WorkspaceTab oldTab)
-            oldTab.PropertyChanged -= header.OnTabPropertyChanged;
+            PropertyChangedEventManager.RemoveHandler(oldTab, header.OnTabPropertyChanged, nameof(WorkspaceTab.CanClose));
         if (e.NewValue is WorkspaceTab newTab)
-            newTab.PropertyChanged += header.OnTabPropertyChanged;
+            PropertyChangedEventManager.AddHandler(newTab, header.OnTabPropertyChanged, nameof(WorkspaceTab.CanClose));
 
         header.UpdateActiveState();
         header.UpdateCloseButtonVisibility();
