@@ -104,9 +104,11 @@ public sealed class FloatingWindowManagerTests
             var floatingHost = manager.TearOffTab(primary.Id, tab.Id);
 
             // The explicit factory width remains intact, and the unmeasured source height
-            // is not converted into a synthetic 1-DIP value.
+            // is not converted into a synthetic 1-DIP value. WPF may resolve an automatic
+            // Height during Show(), so assert the observable regression rather than NaN.
             Assert.Equal(480, floatingHost.Width);
-            Assert.True(double.IsNaN(floatingHost.Height));
+            Assert.NotEqual(1d, floatingHost.Height);
+            Assert.NotEqual(1d, floatingHost.ActualHeight);
             Assert.Equal(FlowDirection.RightToLeft, floatingHost.FlowDirection);
 
             floatingHost.Close();
