@@ -374,6 +374,25 @@ public sealed class WorkspaceManagerTests
     }
 
     [Fact]
+    public async Task CloseAllWindowsAsync_ClosesCleanNonClosablePinnedTabsDuringShutdown()
+    {
+        var workspace = new WorkspaceManager();
+        var primary = workspace.CreateWindow("primary");
+        var floating = workspace.CreateWindow("floating", activate: false);
+        var primaryPinned = new WorkspaceTab("home", "Home", "screen.home", isPinned: true, canClose: false);
+        var floatingPinned = new WorkspaceTab("tools", "Tools", "screen.tools", isPinned: true, canClose: false);
+        primary.TabManager.Add(primaryPinned);
+        floating.TabManager.Add(floatingPinned);
+
+        var closed = await workspace.CloseAllWindowsAsync();
+
+        Assert.True(closed);
+        Assert.Empty(workspace.Windows);
+        Assert.Empty(primary.TabManager.Tabs);
+        Assert.Empty(floating.TabManager.Tabs);
+    }
+
+    [Fact]
     public async Task CloseAllWindowsAsync_AsksBeforeDiscardingDirtyNonClosableTab()
     {
         var workspace = new WorkspaceManager();
