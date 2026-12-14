@@ -4,6 +4,7 @@ using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
+using Tarboosh.UI;
 using Tarboosh.UI.Controls;
 using Xunit;
 
@@ -46,10 +47,14 @@ public sealed class WorkspaceAutomationPeerTests
             tab.HasUnsavedChanges = true;
             var header = new TabHeader { Tab = tab };
 
+            LocalizationManager.ApplyLanguage(header.Resources, WorkspaceLanguage.English);
             var peer = UIElementAutomationPeer.CreatePeerForElement(header)!;
 
             Assert.Equal("Dirty pinned tab", peer.GetName());
             Assert.Equal("Pinned; Unsaved changes", peer.GetItemStatus());
+
+            LocalizationManager.ApplyLanguage(header.Resources, WorkspaceLanguage.Arabic);
+            Assert.Equal("مثبتة؛ تغييرات غير محفوظة", peer.GetItemStatus());
         });
     }
 
