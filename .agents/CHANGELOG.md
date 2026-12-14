@@ -1,3 +1,13 @@
+## 2026-12-14 — Close-All Ordering and Active Selection Regressions
+
+### Implemented
+- Rebased the active tab's original index by the number of removed tabs before it before applying Next/Previous replacement behavior. This selects the adjacent surviving tab after explicit close-all filtering.
+- Added a boundary regression with a Recently Closed limit of one, asserting batch eviction order, the retained tab, and the tab restored by Reopen.
+- Added Next and Previous close-all regressions using the A/B/C/D/E/F scenario; the expected surviving selections are E and C respectively.
+
+### Validation
+- Full Build and Test and NuGet package validation are pending for the updated PR head. No merge or package publishing is part of this change.
+
 ## 2026-12-14 — Non-Closable Tabs and Workspace Shutdown
 
 ### Implemented
