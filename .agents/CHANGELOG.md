@@ -1,3 +1,15 @@
+## 2026-12-14 — Non-Closable Tabs and Workspace Shutdown
+
+### Implemented
+- Separated explicit close-all from window/workspace shutdown. `TabManager.CloseAllAsync` now leaves tabs with `CanClose=false` open (browser-style pinned-tab behavior).
+- `WorkspaceManager.CloseWindowAsync` and `CloseAllWindowsAsync` now include all tabs regardless of `CanClose`; the flag remains scoped to individual tab-close affordances and requests.
+- Unsaved-change confirmation remains mandatory for every dirty tab included in shutdown, including pinned/non-closable tabs. A declined prompt leaves the workspace unchanged.
+- Added Core and WPF regressions for explicit close-all, individual close prevention, clean pinned-tab shutdown, and dirty pinned-tab confirmation/decline.
+- Documented the distinction in ADR 0007, README, embedding guide, and public API requirements.
+
+### Validation
+- GitHub Actions validation for this branch is pending; do not treat the PR as ready to merge until full Core/WPF tests and CI checks pass.
+
 ## 2026-12-11 — Cancellation Regression and Screen Catalog README
 
 ### Implemented
