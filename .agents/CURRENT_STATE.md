@@ -1,3 +1,17 @@
+## Latest implementation — Chrome-style TabHeader redesign (2026-12-14)
+
+- Branch: `feat/chrome-tab-header-redesign`, based on main after PR #12 was merged.
+- Reworked the header into one rounded root Border with a programmatic top-corner clip so child content cannot bleed outside the tab silhouette.
+- Removed stock WPF Button chrome from activation and close actions. The close action is a circular custom template, fully Collapsed when `CanClose=false`, and shown only for closable active/hovered tabs.
+- Added a vector pin glyph while preserving the Screen Catalog icon slot beside the title.
+- Chosen unsaved-state presentation: a persistent small accent dot beside the title. It does not replace or impersonate the close action on hover.
+- Added inactive-tab separators that disappear for active/hovered headers and mirror to the left in RTL.
+- Added 150 ms surface fades through `Workspace.TabTransitionDuration`; the duration becomes zero when Windows client-area animations are disabled at theme-application time.
+- Added theme tokens for separator, close hover/pressed, pin, unsaved, and motion across Light, Dark, and High Contrast.
+- Preserved the insertion marker, header automation peer, activation/close event paths, drag capture release, and Screen Catalog icon resolution.
+- Added WPF regressions for close visibility across CanClose/active/hover states, separator visibility, pin glyph, persistent unsaved marker, rounded clipping, theme tokens, and reduced-motion duration.
+- Full Windows CI and package validation are pending on the final PR head. No merge or NuGet publishing is part of this change.
+
 # Current Project State
 
 ## Latest implementation — floating-window presentation inheritance (2026-12-14)
