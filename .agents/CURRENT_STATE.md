@@ -1,5 +1,15 @@
 # Current Project State
 
+## Latest implementation — floating-window presentation inheritance (2026-12-14)
+
+- Tear-off hosts inherit the registered source WPF window's FlowDirection.
+- Floating Width/Height inherit only positive, measured source ActualWidth/ActualHeight values when the factory leaves the corresponding dimension unset; zero/unmeasured dimensions remain untouched.
+- Inherited dimensions are capped to the work area of the monitor at the requested tear-off position, or the source host's monitor when no position is supplied; monitor DPI is accounted for.
+- Factory-specified dimensions are preserved independently. Title, MinWidth, and MinHeight are intentionally not inherited: title/document identity and minimum constraints belong to the floating host, and inherited minimums could exceed available work area.
+- Added WPF regression coverage for RTL sizing/direction, LTR, explicit factory sizing, and reattachment preserving primary RTL.
+- Fixed the CI timing race in the focused reused-tab-ID regression: the test now waits for the exact resolved view to become SelectedContent, fails immediately on resolution errors, and retains its timeout and all existing state/disposal assertions.
+- The focused regression failure was a test synchronization defect, not a production-code failure. Full Core/WPF and both CI workflows must pass on the final PR head. Do not merge or publish packages as part of this change.
+
 Last reviewed against repository changes: 2026-12-11 (PR #9 merged to `main`; Screen Catalog Phase 5 Restore Pipeline & Host Integration in progress on `feature/screen-restore-host-integration`)
 
 ## Latest implementation — non-closable tab shutdown fix (2026-12-14)

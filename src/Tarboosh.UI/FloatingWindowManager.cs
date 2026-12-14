@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
+using System.Windows.Interop;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
 
@@ -252,6 +254,9 @@ public sealed class FloatingWindowManager
             floatingWindow = _windowFactory(logicalWindow)
                 ?? throw new InvalidOperationException("The floating window factory returned null.");
 
+            if (_windows.TryGetValue(sourceWindowId, out var sourceHost))
+                InheritFloatingWindowPresentation(sourceHost, floatingWindow, screenPosition);
+
             if (!_workspace.TransferTab(sourceWindowId, logicalWindow.Id, tabId))
                 throw new InvalidOperationException("The tab could not be transferred to the floating workspace.");
 
@@ -353,6 +358,129 @@ public sealed class FloatingWindowManager
             _isShuttingDown = false;
             throw;
         }
+    }
+
+    private static void InheritFloatingWindowPresentation(Window source, Window floating, Point? screenPosition)
+    {
+        floating.FlowDirection = source.FlowDirection;
+
+        // Use the monitor at the requested tear-off position when available; otherwise use
+        // the monitor containing the source host. Monitor work areas are returned in physical
+        // pixels, so convert them to DIPs using that monitor's effective DPI.
+        var workArea = GetMonitorWorkArea(source, screenPosition);
+
+        // Respect each dimension independently when a factory explicitly configured it.
+        // An unmeasured source dimension is not inherited: leave the factory/default value alone.
+        if (double.IsNaN(floating.Width) && IsFinitePositive(source.ActualWidth))
+            floating.Width = Math.Min(source.ActualWidth, workArea.Width);
+        if (double.IsNaN(floating.Height) && IsFinitePositive(source.ActualHeight))
+            floating.Height = Math.Min(source.ActualHeight, workArea.Height);
+    }
+
+    private static bool IsFinitePositive(double value) =>
+        value > 0d && !double.IsNaN(value) && !double.IsInfinity(value);
+
+    private static Size GetMonitorWorkArea(Window source, Point? screenPosition)
+    {
+        var sourceHandle = new WindowInteropHelper(source).Handle;
+        var monitor = screenPosition is { } position
+            ? MonitorFromPoint(ToNativeScreenPoint(source, position), MonitorDefaultToNearest)
+            : sourceHandle != IntPtr.Zero
+                ? MonitorFromWindow(sourceHandle, MonitorDefaultToNearest)
+                : MonitorFromPoint(new NativePoint(0, 0), MonitorDefaultToNearest);
+
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        if (monitor == IntPtr.Zero || !GetMonitorInfo(monitor, ref info))
+        {
+            var fallback = SystemParameters.WorkArea;
+            return new Size(Math.Max(1d, fallback.Width), Math.Max(1d, fallback.Height));
+        }
+
+        var dpiX = 96u;
+        var dpiY = 96u;
+        try
+        {
+            _ = GetDpiForMonitor(monitor, MonitorDpiType.Effective, out dpiX, out dpiY);
+        }
+        catch (DllNotFoundException) { }
+        catch (EntryPointNotFoundException) { }
+
+        var scaleX = dpiX > 0 ? dpiX / 96d : 1d;
+        var scaleY = dpiY > 0 ? dpiY / 96d : 1d;
+        var width = (info.WorkArea.Right - info.WorkArea.Left) / scaleX;
+        var height = (info.WorkArea.Bottom - info.WorkArea.Top) / scaleY;
+        return new Size(Math.Max(1d, width), Math.Max(1d, height));
+    }
+
+    private static NativePoint ToNativeScreenPoint(Window source, Point screenPosition)
+    {
+        // TearOffTab's public position is expressed in WPF DIPs. Convert through the
+        // source visual when possible so MonitorFromPoint receives native screen pixels.
+        if (source.IsVisible && !double.IsNaN(source.Left) && !double.IsNaN(source.Top))
+        {
+            try
+            {
+                var sourceRelativePoint = new Point(
+                    screenPosition.X - source.Left,
+                    screenPosition.Y - source.Top);
+                var devicePoint = source.PointToScreen(sourceRelativePoint);
+                return new NativePoint(
+                    (int)Math.Round(devicePoint.X),
+                    (int)Math.Round(devicePoint.Y));
+            }
+            catch (InvalidOperationException)
+            {
+                // A source without a presentation source falls back to the supplied coordinates.
+            }
+        }
+
+        return new NativePoint((int)Math.Round(screenPosition.X), (int)Math.Round(screenPosition.Y));
+    }
+
+    private const uint MonitorDefaultToNearest = 2;
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromPoint(NativePoint point, uint flags);
+
+    [DllImport("user32.dll", CharSet = CharSet.Auto)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
+
+    [DllImport("shcore.dll")]
+    private static extern int GetDpiForMonitor(IntPtr monitor, MonitorDpiType dpiType, out uint dpiX, out uint dpiY);
+
+    private enum MonitorDpiType
+    {
+        Effective = 0
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativePoint
+    {
+        public NativePoint(int x, int y) { X = x; Y = y; }
+        public int X;
+        public int Y;
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
+    private struct MonitorInfo
+    {
+        public int Size;
+        public NativeRect MonitorArea;
+        public NativeRect WorkArea;
+        public uint Flags;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeRect
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
     }
 
     private void RegisterFloatingWindow(WorkspaceWindow logicalWindow, Window window)

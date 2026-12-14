@@ -1,3 +1,20 @@
+## 2026-12-14 — Floating-Window Presentation Inheritance
+
+### Implemented
+- Floating hosts inherit the registered source window's FlowDirection when a tab is torn off.
+- Unspecified floating Width/Height inherit only positive, measured source ActualWidth/ActualHeight values; zero/unmeasured dimensions leave factory/default sizing untouched.
+- Inherited dimensions are capped independently to the work area of the monitor containing the requested tear-off position, or the source host when no position is supplied. Monitor DPI is accounted for; explicit factory dimensions remain untouched.
+- Added a WPF regression for a not-yet-measured source to ensure no synthetic 1-DIP dimension is assigned.
+- Deliberately do not inherit Title, MinWidth, or MinHeight: titles belong to the detached host/document identity, while minimum dimensions are host-specific and can exceed available work area.
+- Added WPF regressions for RTL size/direction inheritance, LTR preservation, explicit factory dimensions, and RTL reattachment.
+- Documented the inheritance and non-inheritance contract in the embedding guide.
+
+### Validation
+- Documentation wording was reviewed and corrected on the final PR head.
+- Diagnosed the focused CI regression failure: the reused-tab-ID test observed the factory signal before the asynchronous resolver continuation committed SelectedContent, so it occasionally asserted against the Loading placeholder.
+- Stabilized the test by pumping the WPF dispatcher until SelectedContent is the exact factory-created view, while still failing immediately on ContentResolutionFailed and retaining a 60-second timeout. The regression remains enabled; no assertion was removed or relaxed.
+- Full Core/WPF suites and both GitHub Actions workflows must pass on the final PR head before merge. No merge or NuGet publishing is part of this change.
+
 ## 2026-12-14 — Close-All Ordering and Active Selection Regressions
 
 ### Implemented
