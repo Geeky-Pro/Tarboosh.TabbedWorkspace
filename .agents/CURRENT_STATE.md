@@ -3,7 +3,8 @@
 ## Latest implementation — floating-window presentation inheritance (2026-12-14)
 
 - Tear-off hosts inherit the registered source WPF window's FlowDirection.
-- Floating Width/Height inherit source ActualWidth/ActualHeight only when the factory leaves the corresponding dimension unset; inherited dimensions are capped to the desktop work area.
+- Floating Width/Height inherit only positive, measured source ActualWidth/ActualHeight values when the factory leaves the corresponding dimension unset; zero/unmeasured dimensions remain untouched.
+- Inherited dimensions are capped to the work area of the monitor at the requested tear-off position, or the source host's monitor when no position is supplied; monitor DPI is accounted for.
 - Factory-specified dimensions are preserved independently. Title, MinWidth, and MinHeight are intentionally not inherited: title/document identity and minimum constraints belong to the floating host, and inherited minimums could exceed available work area.
 - Added WPF regression coverage for RTL sizing/direction, LTR, explicit factory sizing, and reattachment preserving primary RTL.
 - Fixed the CI timing race in the focused reused-tab-ID regression: the test now waits for the exact resolved view to become SelectedContent, fails immediately on resolution errors, and retains its timeout and all existing state/disposal assertions.
