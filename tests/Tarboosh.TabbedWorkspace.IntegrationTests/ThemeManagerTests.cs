@@ -98,6 +98,8 @@ public sealed class ThemeManagerTests
             Assert.Single(resources.MergedDictionaries);
             Assert.Equal("تبويبة جديدة", resources.MergedDictionaries[0]["Workspace.String.TabNew"]);
             Assert.Equal("إغلاق التبويبة", resources.MergedDictionaries[0]["Workspace.String.TabClose"]);
+            Assert.Equal("مثبتة", resources.MergedDictionaries[0]["Workspace.String.TabStatusPinned"]);
+            Assert.Equal("تغييرات غير محفوظة", resources.MergedDictionaries[0]["Workspace.String.TabStatusUnsaved"]);
         });
     }
 
