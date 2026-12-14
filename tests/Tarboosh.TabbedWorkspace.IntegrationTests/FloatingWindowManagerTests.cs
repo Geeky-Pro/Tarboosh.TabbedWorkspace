@@ -69,13 +69,9 @@ public sealed class FloatingWindowManagerTests
 
             var floatingHost = manager.TearOffTab(primary.Id, tab.Id);
             floatingHost.UpdateLayout();
-            var workArea = SystemParameters.WorkArea;
-
             Assert.Equal(FlowDirection.RightToLeft, floatingHost.FlowDirection);
-            Assert.InRange(Math.Abs(floatingHost.ActualWidth -
-                Math.Min(primaryHost.ActualWidth, workArea.Width)), 0, 2);
-            Assert.InRange(Math.Abs(floatingHost.ActualHeight -
-                Math.Min(primaryHost.ActualHeight, workArea.Height)), 0, 2);
+            Assert.InRange(Math.Abs(floatingHost.ActualWidth - primaryHost.ActualWidth), 0, 2);
+            Assert.InRange(Math.Abs(floatingHost.ActualHeight - primaryHost.ActualHeight), 0, 2);
 
             floatingHost.Close();
             primaryHost.Close();
