@@ -86,22 +86,6 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
-            <Style.Triggers>
-                <MultiDataTrigger>
-                    <MultiDataTrigger.Conditions>
-                        <Condition Binding="{Binding Tab.CanClose, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" Value="True"/>
-                        <Condition Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" Value="True"/>
-                    </MultiDataTrigger.Conditions>
-                    <Setter Property="Visibility" Value="Visible"/>
-                </MultiDataTrigger>
-                <MultiDataTrigger>
-                    <MultiDataTrigger.Conditions>
-                        <Condition Binding="{Binding Tab.CanClose, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" Value="True"/>
-                        <Condition Binding="{Binding IsHeaderHovered, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" Value="True"/>
-                    </MultiDataTrigger.Conditions>
-                    <Setter Property="Visibility" Value="Visible"/>
-                </MultiDataTrigger>
-            </Style.Triggers>
         </Style>
     </UserControl.Resources>
 
