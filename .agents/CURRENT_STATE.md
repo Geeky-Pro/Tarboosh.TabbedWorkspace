@@ -10,7 +10,7 @@
 - Added theme tokens for separator, close hover/pressed, and motion across Light, Dark, and High Contrast. Pin and unsaved indicators bind directly to `Workspace.Accent`, preserving partial consumer theme overrides.
 - Preserved the insertion marker, header automation peer, activation/close event paths, drag capture release, and Screen Catalog icon resolution. Pinned/unsaved UI Automation ItemStatus labels are localized in English and Arabic.
 - Added WPF regressions for close visibility across CanClose/active/hover states, separator visibility, pin glyph, persistent unsaved marker, rounded clipping, theme tokens, and reduced-motion duration.
-- Full Windows CI and package validation are pending on the final PR head. No merge or NuGet publishing is part of this change.
+- Validated on PR head `bdbdc8154cd413ca68f4f6bade27c0fbaecab0da`: Build and Test and NuGet package validation both passed. Build completed with 0 warnings and 0 errors; focused regression passed; Core tests 82/82 and WPF integration tests 103/103 passed with no skips. NuGet pack, metadata checks, local-feed consumer restore/build, and consumer startup smoke tests passed. Preview packages were uploaded only as a CI artifact; no NuGet publishing occurred.
 
 # Current Project State
 
