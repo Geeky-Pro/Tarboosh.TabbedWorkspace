@@ -357,8 +357,12 @@ public sealed class ScreenRestorePipelineTests
             }
 
             var expectedView = newViewCreated.Task.GetAwaiter().GetResult();
-            // The resolver continuation completes the view factory and commits SelectedContent
-            // before the dispatcher processes the queued frame-exit callback.
+            // The factory signal is raised before the resolver continuation commits the
+            // resolved view to SelectedContent. Wait for that observable host state rather
+            // than assuming the asynchronous continuation has already run.
+            PumpUntil(
+                () => ReferenceEquals(expectedView, control.SelectedContent),
+                resolutionFailure.Task);
             Assert.Same(expectedView, control.SelectedContent);
             PumpUntil(oldState.Disposed.Task);
 
@@ -652,6 +656,60 @@ public sealed class ScreenRestorePipelineTests
             FloatingWindowManager = floatingWindowManager,
             Manager = window.TabManager
         };
+    }
+
+    private static void PumpUntil(Func<bool> condition, Task<Exception> failureTask)
+    {
+        if (condition())
+            return;
+
+        if (failureTask.IsCompleted)
+            throw new InvalidOperationException(
+                "Content resolution failed before the expected host state was reached.",
+                failureTask.GetAwaiter().GetResult());
+
+        var dispatcher = Dispatcher.CurrentDispatcher;
+        var frame = new DispatcherFrame();
+        var timedOut = false;
+        var poll = new DispatcherTimer(DispatcherPriority.Background, dispatcher)
+        {
+            Interval = TimeSpan.FromMilliseconds(10)
+        };
+        var timeout = new DispatcherTimer(DispatcherPriority.Background, dispatcher)
+        {
+            Interval = TimeSpan.FromSeconds(60)
+        };
+
+        void StopWaiting()
+        {
+            poll.Stop();
+            timeout.Stop();
+            frame.Continue = false;
+        }
+
+        poll.Tick += (_, _) =>
+        {
+            if (condition() || failureTask.IsCompleted)
+                StopWaiting();
+        };
+        timeout.Tick += (_, _) =>
+        {
+            timedOut = true;
+            StopWaiting();
+        };
+
+        poll.Start();
+        timeout.Start();
+        Dispatcher.PushFrame(frame);
+
+        if (failureTask.IsCompleted)
+            throw new InvalidOperationException(
+                "Content resolution failed before the expected host state was reached.",
+                failureTask.GetAwaiter().GetResult());
+
+        if (timedOut && !condition())
+            throw new TimeoutException(
+                "The WPF host did not reach the expected state before the integration-test timeout.");
     }
 
     private static void PumpUntil(Task task)
