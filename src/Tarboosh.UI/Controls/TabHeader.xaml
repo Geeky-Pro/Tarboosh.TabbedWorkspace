@@ -121,7 +121,7 @@
                             Visibility="{Binding IconVisibility, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
                             VerticalAlignment="Center" Margin="0,0,6,0"/>
                         <Path x:Name="PinGlyph" Data="M16,9 L16,4 L17,3 L17,2 L7,2 L7,3 L8,4 L8,9 L6,11 L6,12 L11,12 L11,19 L12,20 L13,19 L13,12 L18,12 L18,11 Z"
-                            Width="12" Height="12" Stretch="Uniform" Fill="{DynamicResource Workspace.TabPin}"
+                            Width="12" Height="12" Stretch="Uniform" Fill="{DynamicResource Workspace.Accent}"
                             VerticalAlignment="Center" Margin="0,0,7,0"
                             Visibility="{Binding Tab.IsPinned, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}, Converter={StaticResource BoolToVisibility}}"
                             AutomationProperties.Name="Pinned tab"/>
@@ -130,7 +130,7 @@
                             ContentTemplateSelector="{Binding ItemTemplateSelector, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"/>
                         <!-- Unsaved state remains visible beside the title; it never impersonates the close action. -->
                         <Ellipse x:Name="UnsavedIndicator" Width="6" Height="6" Margin="6,0,0,0"
-                            Fill="{DynamicResource Workspace.TabUnsaved}" VerticalAlignment="Center"
+                            Fill="{DynamicResource Workspace.Accent}" VerticalAlignment="Center"
                             Visibility="{Binding Tab.HasUnsavedChanges, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}, Converter={StaticResource BoolToVisibility}}"
                             AutomationProperties.Name="Unsaved changes"/>
                     </StackPanel>
