@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Input;
+using System.Windows.Threading;
 using System.Threading;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
@@ -270,6 +271,14 @@ public sealed class TabbedWorkspaceUiTests
 
                 var headers = FindVisualChildren<TabHeader>(strip).ToArray();
                 Assert.Equal(3, headers.Length);
+                foreach (var header in headers)
+                {
+                    header.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0)
+                    {
+                        RoutedEvent = Mouse.MouseLeaveEvent
+                    });
+                }
+                PumpDispatcher();
                 var separators = headers.Select(header =>
                     FindVisualChildren<Rectangle>(header).Single(rectangle => rectangle.Width == 1)).ToArray();
 
@@ -279,11 +288,13 @@ public sealed class TabbedWorkspaceUiTests
                 Assert.Equal(Visibility.Visible, separators[1].Visibility);
 
                 Assert.True(manager.Activate(second.Id));
+                PumpDispatcher();
                 window.UpdateLayout();
                 Assert.False(headers[0].IsSeparatorVisible);
                 Assert.False(headers[1].IsSeparatorVisible);
 
                 Assert.True(manager.Activate(first.Id));
+                PumpDispatcher();
                 window.UpdateLayout();
                 Assert.True(headers[1].IsSeparatorVisible);
 
@@ -307,7 +318,7 @@ public sealed class TabbedWorkspaceUiTests
     }
 
     [Fact]
-    public void TabHeader_RendersPinGlyphAndKeepsUnsavedIndicatorBesideTitle()
+    public void TabHeader_RendersPinGlyphAndKeepsUnsavedIndicatorBesideTitle)
     {
         RunOnStaThread(() =>
         {
@@ -383,6 +394,9 @@ public sealed class TabbedWorkspaceUiTests
             }
         });
     }
+
+    private static void PumpDispatcher() =>
+        Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
 
     private static IEnumerable<T> FindVisualChildren<T>(DependencyObject parent) where T : DependencyObject
     {
