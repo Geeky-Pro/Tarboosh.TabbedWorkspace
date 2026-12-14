@@ -122,62 +122,10 @@
         </Border.Style>
         <Grid>
             <!-- Overlay opacity transitions keep the root surface clipped to the rounded tab silhouette. -->
-            <Grid Background="{DynamicResource Workspace.TabHover}" IsHitTestVisible="False" Opacity="0">
-                <Grid.Style>
-                    <Style TargetType="{x:Type Grid}">
-                        <Style.Triggers>
-                            <MultiDataTrigger>
-                                <MultiDataTrigger.Conditions>
-                                    <Condition Binding="{Binding IsHeaderHovered, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" Value="True"/>
-                                    <Condition Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" Value="False"/>
-                                </MultiDataTrigger.Conditions>
-                                <MultiDataTrigger.EnterActions>
-                                    <BeginStoryboard>
-                                        <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetProperty="Opacity" To="1"
-                                                Duration="{DynamicResource Workspace.TabTransitionDuration}"/>
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </MultiDataTrigger.EnterActions>
-                                <MultiDataTrigger.ExitActions>
-                                    <BeginStoryboard>
-                                        <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetProperty="Opacity" To="0"
-                                                Duration="{DynamicResource Workspace.TabTransitionDuration}"/>
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </MultiDataTrigger.ExitActions>
-                            </MultiDataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Grid.Style>
-            </Grid>
-            <Grid Background="{DynamicResource Workspace.TabActive}" IsHitTestVisible="False" Opacity="0">
-                <Grid.Style>
-                    <Style TargetType="{x:Type Grid}">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" Value="True">
-                                <DataTrigger.EnterActions>
-                                    <BeginStoryboard>
-                                        <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetProperty="Opacity" To="1"
-                                                Duration="{DynamicResource Workspace.TabTransitionDuration}"/>
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </DataTrigger.EnterActions>
-                                <DataTrigger.ExitActions>
-                                    <BeginStoryboard>
-                                        <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetProperty="Opacity" To="0"
-                                                Duration="{DynamicResource Workspace.TabTransitionDuration}"/>
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </DataTrigger.ExitActions>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Grid.Style>
-            </Grid>
+            <Grid x:Name="HoverOverlay" Background="{DynamicResource Workspace.TabHover}"
+                IsHitTestVisible="False" Opacity="0"/>
+            <Grid x:Name="ActiveOverlay" Background="{DynamicResource Workspace.TabActive}"
+                IsHitTestVisible="False" Opacity="0"/>
 
             <StackPanel Orientation="Horizontal">
                 <Button Click="Activate_Click" Style="{StaticResource TabHeaderActivationButtonStyle}"
