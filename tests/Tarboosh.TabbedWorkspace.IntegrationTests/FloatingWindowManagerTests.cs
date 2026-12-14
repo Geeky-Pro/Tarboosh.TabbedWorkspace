@@ -83,6 +83,41 @@ public sealed class FloatingWindowManagerTests
     }
 
     [Fact]
+    public void TearOffTab_DoesNotInheritUnmeasuredSourceDimensions()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspace = new WorkspaceManager();
+            var primary = workspace.CreateWindow("main");
+            var tab = new WorkspaceTab("unmeasured-document", "Unmeasured Document", "document");
+            primary.TabManager.Add(tab);
+            var primaryHost = new Window
+            {
+                FlowDirection = FlowDirection.RightToLeft
+            };
+
+            Assert.Equal(0, primaryHost.ActualWidth);
+            Assert.Equal(0, primaryHost.ActualHeight);
+
+            var manager = new FloatingWindowManager(workspace, _ => new Window
+            {
+                Width = 480
+            });
+            manager.RegisterPrimaryWindow(primary.Id, primaryHost);
+
+            var floatingHost = manager.TearOffTab(primary.Id, tab.Id);
+
+            // The explicit factory width remains intact, and the unmeasured source height
+            // is not converted into a synthetic 1-DIP value.
+            Assert.Equal(480, floatingHost.Width);
+            Assert.True(double.IsNaN(floatingHost.Height));
+            Assert.Equal(FlowDirection.RightToLeft, floatingHost.FlowDirection);
+
+            floatingHost.Close();
+        });
+    }
+
+    [Fact]
     public void TearOffTab_InheritsLeftToRightDirection()
     {
         RunOnStaThread(() =>
