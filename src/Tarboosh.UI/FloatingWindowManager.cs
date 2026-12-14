@@ -384,7 +384,7 @@ public sealed class FloatingWindowManager
     {
         var sourceHandle = new WindowInteropHelper(source).Handle;
         var monitor = screenPosition is { } position
-            ? MonitorFromPoint(new NativePoint((int)Math.Round(position.X), (int)Math.Round(position.Y)), MonitorDefaultToNearest)
+            ? MonitorFromPoint(ToNativeScreenPoint(source, position), MonitorDefaultToNearest)
             : sourceHandle != IntPtr.Zero
                 ? MonitorFromWindow(sourceHandle, MonitorDefaultToNearest)
                 : MonitorFromPoint(new NativePoint(0, 0), MonitorDefaultToNearest);
@@ -410,6 +410,31 @@ public sealed class FloatingWindowManager
         var width = (info.WorkArea.Right - info.WorkArea.Left) / scaleX;
         var height = (info.WorkArea.Bottom - info.WorkArea.Top) / scaleY;
         return new Size(Math.Max(1d, width), Math.Max(1d, height));
+    }
+
+    private static NativePoint ToNativeScreenPoint(Window source, Point screenPosition)
+    {
+        // TearOffTab's public position is expressed in WPF DIPs. Convert through the
+        // source visual when possible so MonitorFromPoint receives native screen pixels.
+        if (source.IsVisible && !double.IsNaN(source.Left) && !double.IsNaN(source.Top))
+        {
+            try
+            {
+                var sourceRelativePoint = new Point(
+                    screenPosition.X - source.Left,
+                    screenPosition.Y - source.Top);
+                var devicePoint = source.PointToScreen(sourceRelativePoint);
+                return new NativePoint(
+                    (int)Math.Round(devicePoint.X),
+                    (int)Math.Round(devicePoint.Y));
+            }
+            catch (InvalidOperationException)
+            {
+                // A source without a presentation source falls back to the supplied coordinates.
+            }
+        }
+
+        return new NativePoint((int)Math.Round(screenPosition.X), (int)Math.Round(screenPosition.Y));
     }
 
     private const uint MonitorDefaultToNearest = 2;
