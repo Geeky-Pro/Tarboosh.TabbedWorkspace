@@ -2,7 +2,9 @@
 
 ### Implemented
 - Floating hosts inherit the registered source window's FlowDirection when a tab is torn off.
-- Unspecified floating Width/Height inherit the source's rendered ActualWidth/ActualHeight, capped independently at the desktop work-area dimensions. Explicit factory dimensions remain untouched.
+- Unspecified floating Width/Height inherit only positive, measured source ActualWidth/ActualHeight values; zero/unmeasured dimensions leave factory/default sizing untouched.
+- Inherited dimensions are capped independently to the work area of the monitor containing the requested tear-off position, or the source host when no position is supplied. Monitor DPI is accounted for; explicit factory dimensions remain untouched.
+- Added a WPF regression for a not-yet-measured source to ensure no synthetic 1-DIP dimension is assigned.
 - Deliberately do not inherit Title, MinWidth, or MinHeight: titles belong to the detached host/document identity, while minimum dimensions are host-specific and can exceed available work area.
 - Added WPF regressions for RTL size/direction inheritance, LTR preservation, explicit factory dimensions, and RTL reattachment.
 - Documented the inheritance and non-inheritance contract in the embedding guide.
