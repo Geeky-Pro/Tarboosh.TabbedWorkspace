@@ -450,6 +450,56 @@ public sealed class TabManagerTests
     }
 
     [Fact]
+    public async Task CloseAllAsync_PreservesBatchOrderWhenRecentlyClosedLimitIsReached()
+    {
+        var manager = new TabManager { RecentlyClosedLimit = 1 };
+        var first = CreateTab("first-close-all");
+        var second = CreateTab("second-close-all");
+        var third = CreateTab("third-close-all");
+        manager.Add(first);
+        manager.Add(second, activate: false);
+        manager.Add(third, activate: false);
+        RecentlyClosedTabsChangedEventArgs? change = null;
+        manager.RecentlyClosedTabsChanged += (_, args) => change = args;
+
+        Assert.True(await manager.CloseAllAsync());
+
+        Assert.NotNull(change);
+        Assert.Equal(RecentlyClosedTabsChangeReason.EvictedByLimit, change.Reason);
+        Assert.Equal(new[] { third, second }, change.AffectedTabs);
+        Assert.Same(first, Assert.Single(manager.RecentlyClosedTabs));
+        Assert.Same(first, manager.ReopenLastClosed());
+    }
+
+    [Theory]
+    [InlineData(ActiveTabRemovalBehavior.Next, "E")]
+    [InlineData(ActiveTabRemovalBehavior.Previous, "C")]
+    public async Task CloseAllAsync_SelectsAdjacentSurvivingTabAfterFiltering(
+        ActiveTabRemovalBehavior behavior,
+        string expectedActiveTabId)
+    {
+        var manager = new TabManager { ActiveTabRemovalBehavior = behavior };
+        var tabs = new[]
+        {
+            new WorkspaceTab("A", "A", "demo.A", canClose: false),
+            CreateTab("B"),
+            new WorkspaceTab("C", "C", "demo.C", canClose: false),
+            CreateTab("D"),
+            new WorkspaceTab("E", "E", "demo.E", canClose: false),
+            new WorkspaceTab("F", "F", "demo.F", canClose: false)
+        };
+
+        foreach (var tab in tabs)
+            manager.Add(tab, activate: false);
+        manager.Activate("D");
+
+        Assert.True(await manager.CloseAllAsync());
+
+        Assert.Equal(new[] { "A", "C", "E", "F" }, manager.Tabs.Select(tab => tab.Id));
+        Assert.Equal(expectedActiveTabId, manager.ActiveTab?.Id);
+    }
+
+    [Fact]
     public async Task CloseAllAsync_PublishesHistoryEvictionsAfterTheTabCollectionIsCommitted()
     {
         var manager = new TabManager { RecentlyClosedLimit = 1 };
