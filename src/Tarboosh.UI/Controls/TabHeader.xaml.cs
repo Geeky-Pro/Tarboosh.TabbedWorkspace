@@ -295,21 +295,19 @@ public partial class TabHeader : UserControl
         var geometry = new StreamGeometry();
         using (var context = geometry.Open())
         {
-            context.BeginFigure(new Point(0, height), isFilled: true, isClosed: true);
-            context.LineTo(new Point(0, radius), isStroked: true, isSmoothJoin: false);
+            context.BeginFigure(new Point(0, height), true, true);
+            context.LineTo(new Point(0, radius), true, false);
             if (radius > 0)
             {
-                context.ArcTo(new Point(radius, 0), new Size(radius, radius), 0,
-                    isLargeArc: false, SweepDirection.Clockwise, isStroked: true, isSmoothJoin: false);
-                context.LineTo(new Point(width - radius, 0), isStroked: true, isSmoothJoin: false);
-                context.ArcTo(new Point(width, radius), new Size(radius, radius), 0,
-                    isLargeArc: false, SweepDirection.Clockwise, isStroked: true, isSmoothJoin: false);
+                context.ArcTo(new Point(radius, 0), new Size(radius, radius), 0, false, SweepDirection.Clockwise, true, false);
+                context.LineTo(new Point(width - radius, 0), true, false);
+                context.ArcTo(new Point(width, radius), new Size(radius, radius), 0, false, SweepDirection.Clockwise, true, false);
             }
             else
             {
-                context.LineTo(new Point(width, 0), isStroked: true, isSmoothJoin: false);
+                context.LineTo(new Point(width, 0), true, false);
             }
-            context.LineTo(new Point(width, height), isStroked: true, isSmoothJoin: false);
+            context.LineTo(new Point(width, height), true, false);
         }
 
         geometry.Freeze();
