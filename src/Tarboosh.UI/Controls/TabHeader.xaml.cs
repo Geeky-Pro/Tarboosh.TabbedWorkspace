@@ -116,8 +116,35 @@ public partial class TabHeader : UserControl
     private static void OnTabChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var header = (TabHeader)d;
+        if (e.OldValue is WorkspaceTab oldTab)
+            oldTab.PropertyChanged -= header.OnTabPropertyChanged;
+        if (e.NewValue is WorkspaceTab newTab)
+            newTab.PropertyChanged += header.OnTabPropertyChanged;
+
         header.UpdateActiveState();
+        header.UpdateCloseButtonVisibility();
         header.RefreshIcon();
+    }
+
+    private void OnTabPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(WorkspaceTab.CanClose))
+            return;
+
+        if (Dispatcher.CheckAccess())
+            UpdateCloseButtonVisibility();
+        else
+            Dispatcher.BeginInvoke(new Action(UpdateCloseButtonVisibility));
+    }
+
+    private void UpdateCloseButtonVisibility()
+    {
+        if (CloseButton is null)
+            return;
+
+        CloseButton.Visibility = Tab?.CanClose == true && (IsActive || IsHeaderHovered)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
     }
 
     private void RefreshIcon()
@@ -289,6 +316,7 @@ public partial class TabHeader : UserControl
     {
         base.OnMouseEnter(e);
         IsHeaderHovered = true;
+        UpdateCloseButtonVisibility();
         UpdateSurfaceState();
         HoverStateChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -297,6 +325,7 @@ public partial class TabHeader : UserControl
     {
         base.OnMouseLeave(e);
         IsHeaderHovered = false;
+        UpdateCloseButtonVisibility();
         UpdateSurfaceState();
         HoverStateChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -416,6 +445,7 @@ public partial class TabHeader : UserControl
     private void UpdateActiveState()
     {
         IsActive = Tab is not null && ReferenceEquals(Manager?.ActiveTab, Tab);
+        UpdateCloseButtonVisibility();
         UpdateSurfaceState();
     }
 
