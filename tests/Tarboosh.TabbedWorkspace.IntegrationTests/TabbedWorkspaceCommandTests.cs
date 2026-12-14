@@ -89,6 +89,26 @@ public sealed class TabbedWorkspaceCommandTests
         });
     }
 
+    [Fact]
+    public void CloseAllTabsAsync_LeavesPinnedNonClosableTabOpen()
+    {
+        RunOnStaThread(() =>
+        {
+            var manager = new TabManager();
+            var pinned = new WorkspaceTab("home", "Home", "screen.home", isPinned: true, canClose: false);
+            var regular = new WorkspaceTab("document", "Document", "screen.document");
+            manager.Add(pinned);
+            manager.Add(regular, activate: false);
+            var control = new Tarboosh.UI.Controls.TabbedWorkspace { Manager = manager };
+
+            var closed = control.CloseAllTabsAsync().AsTask().GetAwaiter().GetResult();
+
+            Assert.True(closed);
+            Assert.Same(pinned, Assert.Single(manager.Tabs));
+            Assert.DoesNotContain(regular, manager.Tabs);
+        });
+    }
+
     private sealed class RecordingCommand : ICommand
     {
         public int ExecutionCount { get; private set; }
