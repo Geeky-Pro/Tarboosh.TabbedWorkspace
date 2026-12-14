@@ -252,6 +252,9 @@ public sealed class FloatingWindowManager
             floatingWindow = _windowFactory(logicalWindow)
                 ?? throw new InvalidOperationException("The floating window factory returned null.");
 
+            if (_windows.TryGetValue(sourceWindowId, out var sourceHost))
+                InheritFloatingWindowPresentation(sourceHost, floatingWindow);
+
             if (!_workspace.TransferTab(sourceWindowId, logicalWindow.Id, tabId))
                 throw new InvalidOperationException("The tab could not be transferred to the floating workspace.");
 
@@ -353,6 +356,20 @@ public sealed class FloatingWindowManager
             _isShuttingDown = false;
             throw;
         }
+    }
+
+    private static void InheritFloatingWindowPresentation(Window source, Window floating)
+    {
+        floating.FlowDirection = source.FlowDirection;
+
+        // Respect each dimension independently when a factory explicitly configured it.
+        // Otherwise, carry the source's rendered size into the detached host and keep it
+        // within the desktop work area so a tear-off cannot create an off-screen window.
+        var workArea = SystemParameters.WorkArea;
+        if (double.IsNaN(floating.Width))
+            floating.Width = Math.Clamp(source.ActualWidth, 1d, Math.Max(1d, workArea.Width));
+        if (double.IsNaN(floating.Height))
+            floating.Height = Math.Clamp(source.ActualHeight, 1d, Math.Max(1d, workArea.Height));
     }
 
     private void RegisterFloatingWindow(WorkspaceWindow logicalWindow, Window window)

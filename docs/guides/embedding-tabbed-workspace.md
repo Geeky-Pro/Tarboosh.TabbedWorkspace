@@ -35,6 +35,12 @@ Active Workspace Content
 
 Existing application shells can continue to use `TabbedWorkspace` directly and supply their own shared floating-window coordinator.
 
+### Floating-window presentation inheritance
+
+When a tab is torn off from a registered WPF host, the floating host inherits the source window's `FlowDirection` and rendered `ActualWidth`/`ActualHeight`. Each size dimension is inherited only when the floating-window factory leaves that dimension unset (`double.NaN)); an explicit factory `Width` or `Height` is preserved independently. Inherited dimensions are capped at the desktop work-area bounds.
+
+The source window's `Title`, `MinWidth`, and `MinHeight` are intentionally not copied. A floating host may represent a different document/window identity, so its title remains under the host/factory's control. Minimum dimensions are also host-specific constraints; copying them could force a detached window larger than the available work area. Reattaching a tab does not modify the primary host's direction or sizing.
+
 ### Empty workspace, loading, and error presentation
 
 The control exposes separate presentation states so an application can customize each case without replacing the content host:

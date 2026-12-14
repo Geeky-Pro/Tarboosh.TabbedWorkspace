@@ -1,3 +1,15 @@
+## 2026-12-14 — Floating-Window Presentation Inheritance
+
+### Implemented
+- Floating hosts inherit the registered source window's FlowDirection when a tab is torn off.
+- Unspecified floating Width/Height inherit the source's rendered ActualWidth/ActualHeight, capped independently at the desktop work-area dimensions. Explicit factory dimensions remain untouched.
+- Deliberately do not inherit Title, MinWidth, or MinHeight: titles belong to the detached host/document identity, while minimum dimensions are host-specific and can exceed available work area.
+- Added WPF regressions for RTL size/direction inheritance, LTR preservation, explicit factory dimensions, and RTL reattachment.
+- Documented the inheritance and non-inheritance contract in the embedding guide.
+
+### Validation
+- Core and WPF suites plus GitHub Actions CI are pending on the new pull-request head. No merge or NuGet publishing is part of this change.
+
 ## 2026-12-14 — Close-All Ordering and Active Selection Regressions
 
 ### Implemented

@@ -47,6 +47,139 @@ public sealed class FloatingWindowManagerTests
 
 
     [Fact]
+    public void TearOffTab_InheritsRtlDirectionAndRenderedSourceSize()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspace = new WorkspaceManager();
+            var primary = workspace.CreateWindow("main");
+            var tab = new WorkspaceTab("rtl-document", "RTL Document", "document");
+            primary.TabManager.Add(tab);
+            var primaryHost = new Window
+            {
+                Width = 960,
+                Height = 680,
+                FlowDirection = FlowDirection.RightToLeft
+            };
+            primaryHost.Show();
+            primaryHost.UpdateLayout();
+
+            var manager = new FloatingWindowManager(workspace, _ => new Window());
+            manager.RegisterPrimaryWindow(primary.Id, primaryHost);
+
+            var floatingHost = manager.TearOffTab(primary.Id, tab.Id);
+            floatingHost.UpdateLayout();
+            var workArea = SystemParameters.WorkArea;
+
+            Assert.Equal(FlowDirection.RightToLeft, floatingHost.FlowDirection);
+            Assert.InRange(Math.Abs(floatingHost.ActualWidth -
+                Math.Min(primaryHost.ActualWidth, workArea.Width)), 0, 2);
+            Assert.InRange(Math.Abs(floatingHost.ActualHeight -
+                Math.Min(primaryHost.ActualHeight, workArea.Height)), 0, 2);
+
+            floatingHost.Close();
+            primaryHost.Close();
+        });
+    }
+
+    [Fact]
+    public void TearOffTab_InheritsLeftToRightDirection()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspace = new WorkspaceManager();
+            var primary = workspace.CreateWindow("main");
+            var tab = new WorkspaceTab("ltr-document", "LTR Document", "document");
+            primary.TabManager.Add(tab);
+            var primaryHost = new Window
+            {
+                Width = 900,
+                Height = 620,
+                FlowDirection = FlowDirection.LeftToRight
+            };
+            primaryHost.Show();
+            primaryHost.UpdateLayout();
+
+            var manager = new FloatingWindowManager(workspace, _ => new Window());
+            manager.RegisterPrimaryWindow(primary.Id, primaryHost);
+
+            var floatingHost = manager.TearOffTab(primary.Id, tab.Id);
+
+            Assert.Equal(FlowDirection.LeftToRight, floatingHost.FlowDirection);
+            floatingHost.Close();
+            primaryHost.Close();
+        });
+    }
+
+    [Fact]
+    public void TearOffTab_DoesNotOverrideFactoryConfiguredWidthOrHeight()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspace = new WorkspaceManager();
+            var primary = workspace.CreateWindow("main");
+            var tab = new WorkspaceTab("sized-document", "Sized Document", "document");
+            primary.TabManager.Add(tab);
+            var primaryHost = new Window
+            {
+                Width = 1000,
+                Height = 720,
+                FlowDirection = FlowDirection.RightToLeft
+            };
+            primaryHost.Show();
+            primaryHost.UpdateLayout();
+
+            var manager = new FloatingWindowManager(workspace, _ => new Window
+            {
+                Width = 480,
+                Height = 320
+            });
+            manager.RegisterPrimaryWindow(primary.Id, primaryHost);
+
+            var floatingHost = manager.TearOffTab(primary.Id, tab.Id);
+
+            Assert.Equal(480, floatingHost.Width);
+            Assert.Equal(320, floatingHost.Height);
+            Assert.Equal(FlowDirection.RightToLeft, floatingHost.FlowDirection);
+            floatingHost.Close();
+            primaryHost.Close();
+        });
+    }
+
+    [Fact]
+    public void ReattachTab_PreservesPrimaryRtlDirection()
+    {
+        RunOnStaThread(() =>
+        {
+            var workspace = new WorkspaceManager();
+            var primary = workspace.CreateWindow("main");
+            var tab = new WorkspaceTab("rtl-reattach", "RTL Reattach", "document");
+            primary.TabManager.Add(tab);
+            var primaryHost = new Window
+            {
+                Width = 900,
+                Height = 620,
+                FlowDirection = FlowDirection.RightToLeft
+            };
+            primaryHost.Show();
+            primaryHost.UpdateLayout();
+
+            var manager = new FloatingWindowManager(workspace, _ => new Window());
+            manager.RegisterPrimaryWindow(primary.Id, primaryHost);
+            var floatingHost = manager.TearOffTab(primary.Id, tab.Id);
+
+            Assert.Equal(FlowDirection.RightToLeft, floatingHost.FlowDirection);
+            var floatingWorkspace = Assert.Single(workspace.Windows, item => item.Id != primary.Id);
+            Assert.True(manager.ReattachTab(floatingWorkspace.Id, tab.Id));
+
+            Assert.Equal(FlowDirection.RightToLeft, primaryHost.FlowDirection);
+            Assert.Same(tab, Assert.Single(primary.TabManager.Tabs));
+            Assert.False(floatingHost.IsVisible);
+            primaryHost.Close();
+        });
+    }
+
+    [Fact]
     public void RegisterPrimaryWindow_RejectsAnotherCoordinatorForTheSameWorkspace()
     {
         RunOnStaThread(() =>
