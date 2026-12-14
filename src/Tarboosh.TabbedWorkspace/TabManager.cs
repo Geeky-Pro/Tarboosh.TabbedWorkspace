@@ -262,8 +262,9 @@ public sealed class TabManager
         var removed = preparation.Tabs;
         var previousActive = ActiveTab;
         var evictedRecentlyClosedTabs = new List<WorkspaceTab>();
-        foreach (var tab in removed)
+        for (var index = removed.Length - 1; index >= 0; index--)
         {
+            var tab = removed[index];
             var originalIndex = Array.IndexOf(preparation.OriginalTabs, tab);
             if (tab.HasUnsavedChanges)
                 tab.HasUnsavedChanges = false;
