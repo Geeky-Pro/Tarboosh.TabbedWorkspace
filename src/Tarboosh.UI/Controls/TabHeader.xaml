@@ -106,7 +106,7 @@
     </UserControl.Resources>
 
     <Border x:Name="HeaderBorder" Margin="{DynamicResource Workspace.TabHeaderMargin}"
-        CornerRadius="{DynamicResource Workspace.TabCornerRadius}" BorderThickness="1,1,1,1"
+        CornerRadius="{DynamicResource Workspace.TabCornerRadius}"
         BorderBrush="{DynamicResource Workspace.Border}" Background="{DynamicResource Workspace.TabSurface}"
         ClipToBounds="True" SizeChanged="HeaderBorder_SizeChanged" Loaded="HeaderBorder_Loaded">
         <Border.Style>
@@ -207,8 +207,7 @@
                     Content="×" FontSize="15" ToolTip="Close tab" AutomationProperties.Name="Close tab"/>
             </StackPanel>
 
-            <Rectangle Width="1" Margin="0,5,0,12" Fill="{DynamicResource Workspace.TabSeparator}"
-                HorizontalAlignment="Right" IsHitTestVisible="False">
+            <Rectangle Width="1" Margin="0,5,0,12" Fill="{DynamicResource Workspace.TabSeparator}" IsHitTestVisible="False">
                 <Rectangle.Style>
                     <Style TargetType="{x:Type Rectangle}">
                         <Setter Property="Visibility" Value="Visible"/>
@@ -229,7 +228,7 @@
             </Rectangle>
 
             <Rectangle Width="3" Margin="0,0,0,0" Fill="{DynamicResource Workspace.Accent}"
-                VerticalAlignment="Stretch" HorizontalAlignment="Left" IsHitTestVisible="False">
+                VerticalAlignment="Stretch" IsHitTestVisible="False">
                 <Rectangle.Style>
                     <Style TargetType="{x:Type Rectangle}">
                         <Setter Property="Visibility" Value="Collapsed"/>
