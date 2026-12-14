@@ -210,14 +210,11 @@
             <Rectangle Width="1" Margin="0,5,0,12" Fill="{DynamicResource Workspace.TabSeparator}" IsHitTestVisible="False">
                 <Rectangle.Style>
                     <Style TargetType="{x:Type Rectangle}">
-                        <Setter Property="Visibility" Value="Visible"/>
+                        <Setter Property="Visibility" Value="Collapsed"/>
                         <Setter Property="HorizontalAlignment" Value="Right"/>
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" Value="True">
-                                <Setter Property="Visibility" Value="Collapsed"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding IsHeaderHovered, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" Value="True">
-                                <Setter Property="Visibility" Value="Collapsed"/>
+                            <DataTrigger Binding="{Binding IsSeparatorVisible, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" Value="True">
+                                <Setter Property="Visibility" Value="Visible"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" Value="RightToLeft">
                                 <Setter Property="HorizontalAlignment" Value="Left"/>
