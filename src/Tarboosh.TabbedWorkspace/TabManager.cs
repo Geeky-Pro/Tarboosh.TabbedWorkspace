@@ -149,8 +149,10 @@ public sealed class TabManager
     }
 
     /// <summary>
-    /// Closes every tab as one two-phase operation. All close guards must pass and the original
-    /// tab snapshot must remain unchanged before any tab is removed.
+    /// Closes every tab that allows individual closing as one two-phase operation. Tabs with
+    /// <see cref="WorkspaceTab.CanClose"/> set to <see langword="false"/> remain open.
+    /// All required unsaved-change guards must pass and the original tab snapshot must remain
+    /// unchanged before any tab is removed.
     /// </summary>
     public async ValueTask<bool> CloseAllAsync(
         Func<WorkspaceTab, CancellationToken, ValueTask<bool>>? confirmUnsavedChanges = null,
