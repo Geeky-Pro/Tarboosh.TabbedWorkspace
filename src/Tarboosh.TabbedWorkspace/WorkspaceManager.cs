@@ -200,7 +200,7 @@ public sealed class WorkspaceManager
         return true;
     }
 
-    /// <summary>Closes one logical window after every tab passes its close guard.</summary>
+    /// <summary>Shuts down one logical window, including non-closable tabs, after every dirty tab passes its unsaved-change guard.</summary>
     public async ValueTask<bool> CloseWindowAsync(
         string windowId,
         Func<WorkspaceTab, CancellationToken, ValueTask<bool>>? confirmUnsavedChanges = null,
@@ -242,8 +242,8 @@ public sealed class WorkspaceManager
     }
 
     /// <summary>
-    /// Closes every logical window as one two-phase operation. No window is mutated unless all
-    /// tab guards pass and every original tab/window snapshot is still current.
+    /// Shuts down every logical window as one two-phase operation, including non-closable tabs.
+    /// No window is mutated unless all dirty-tab guards pass and every original tab/window snapshot is still current.
     /// </summary>
     public async ValueTask<bool> CloseAllWindowsAsync(
         Func<WorkspaceTab, CancellationToken, ValueTask<bool>>? confirmUnsavedChanges = null,
