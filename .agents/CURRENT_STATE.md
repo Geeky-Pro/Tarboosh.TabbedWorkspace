@@ -7,8 +7,8 @@
 - Chosen unsaved-state presentation: a persistent small accent dot beside the title. It does not replace or impersonate the close action on hover.
 - Added neighbor-aware inactive-tab separators: a divider appears only between two inactive, unhovered tabs, disappears beside active/hovered tabs, omits the final trailing edge, and mirrors to the left in RTL.
 - Added 150 ms surface fades through `Workspace.TabTransitionDuration`; the duration becomes zero when Windows client-area animations are disabled at theme-application time.
-- Added theme tokens for separator, close hover/pressed, pin, unsaved, and motion across Light, Dark, and High Contrast.
-- Preserved the insertion marker, header automation peer, activation/close event paths, drag capture release, and Screen Catalog icon resolution.
+- Added theme tokens for separator, close hover/pressed, and motion across Light, Dark, and High Contrast. Pin and unsaved indicators bind directly to `Workspace.Accent`, preserving partial consumer theme overrides.
+- Preserved the insertion marker, header automation peer, activation/close event paths, drag capture release, and Screen Catalog icon resolution. Pinned/unsaved UI Automation ItemStatus labels are localized in English and Arabic.
 - Added WPF regressions for close visibility across CanClose/active/hover states, separator visibility, pin glyph, persistent unsaved marker, rounded clipping, theme tokens, and reduced-motion duration.
 - Full Windows CI and package validation are pending on the final PR head. No merge or NuGet publishing is part of this change.
 
