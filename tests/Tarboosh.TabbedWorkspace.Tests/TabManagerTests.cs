@@ -425,16 +425,26 @@ public sealed class TabManagerTests
     public async Task CloseAllAsync_LeavesPinnedNonClosableTabsOpenLikeABrowser()
     {
         var manager = new TabManager();
-        var pinned = new WorkspaceTab("pinned", "Home", "screen.home", isPinned: true, canClose: false);
+        var pinned = new WorkspaceTab("pinned", "Home", "screen.home", isPinned: true, canClose: false)
+        {
+            HasUnsavedChanges = true
+        };
         var regular = CreateTab("regular");
         manager.Add(pinned);
         manager.Add(regular);
+        var promptCount = 0;
 
-        Assert.True(await manager.CloseAllAsync());
+        Assert.True(await manager.CloseAllAsync((_, _) =>
+        {
+            promptCount++;
+            return ValueTask.FromResult(true);
+        }));
 
+        Assert.Equal(0, promptCount);
         Assert.Same(pinned, Assert.Single(manager.Tabs));
         Assert.Same(pinned, manager.ActiveTab);
         Assert.DoesNotContain(regular, manager.Tabs);
+        Assert.True(pinned.HasUnsavedChanges);
         Assert.False(await manager.CloseAsync(pinned.Id));
         Assert.False(manager.Remove(pinned.Id));
     }
