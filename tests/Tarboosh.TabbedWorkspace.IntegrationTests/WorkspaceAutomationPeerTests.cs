@@ -53,6 +53,7 @@ public sealed class WorkspaceAutomationPeerTests
             Assert.Equal("Dirty pinned tab", peer.GetName());
             Assert.Equal("Pinned; Unsaved changes", peer.GetItemStatus());
 
+            header.FlowDirection = System.Windows.FlowDirection.RightToLeft;
             LocalizationManager.ApplyLanguage(header.Resources, WorkspaceLanguage.Arabic);
             Assert.Equal("مثبتة؛ تغييرات غير محفوظة", peer.GetItemStatus());
         });
