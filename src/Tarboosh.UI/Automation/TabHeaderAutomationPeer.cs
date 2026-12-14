@@ -23,10 +23,12 @@ internal sealed class TabHeaderAutomationPeer(TabHeader owner)
     {
         var statuses = new List<string>(2);
         if (owner.Tab?.IsPinned == true)
-            statuses.Add("Pinned");
+            statuses.Add(owner.TryFindResource("Workspace.String.TabStatusPinned") as string ?? "Pinned");
         if (owner.Tab?.HasUnsavedChanges == true)
-            statuses.Add("Unsaved changes");
-        return string.Join("; ", statuses);
+            statuses.Add(owner.TryFindResource("Workspace.String.TabStatusUnsaved") as string ?? "Unsaved changes");
+
+        var separator = owner.FlowDirection == FlowDirection.RightToLeft ? "؛ " : "; ";
+        return string.Join(separator, statuses);
     }
 
     protected override bool IsControlElementCore() => true;
