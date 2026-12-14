@@ -57,10 +57,12 @@ public static class ThemeManager
         switch (theme)
         {
             case WorkspaceTheme.Light:
+                // Chrome-like light strip: mid-grey surface, transparent inactive
+                // tabs, soft hover, white active tab merging into the content.
                 AddPalette(dictionary,
-                    "#FFF7F8FC", "#FFE9EBF2", "#FFF0E8FF", "#FFFFFFFF",
-                    "#FFDDE0E9", "#FF242333", "#FF777B8C", "#FF6B09EA", "#FFFFE9E9",
-                    "#FF6B09EA", "#FFB8BAC5", "#FF16834A", "#FFB76A00", "#FFC62828");
+                    "#FFDEE1E6", "#00000000", "#FFE8EAED", "#FFFFFFFF",
+                    "#FFBDC1C6", "#FF202124", "#FF5F6368", "#FF1A73E8", "#FFFCE8E6",
+                    "#FF1A73E8", "#FFBDC1C6", "#FF16834A", "#FFB76A00", "#FFC62828");
                 AddGeometry(dictionary, 8);
                 break;
             case WorkspaceTheme.Dark:
@@ -153,8 +155,8 @@ public static class ThemeManager
     private static void AddGeometry(ResourceDictionary dictionary, double radius)
     {
         dictionary["Workspace.TabCornerRadius"] = new CornerRadius(radius, radius, 0, 0);
-        dictionary["Workspace.TabHeaderMargin"] = new Thickness(0, 0, 0, -1);
-        dictionary["Workspace.TabHeaderPadding"] = new Thickness(12, 8, 12, 8);
+        dictionary["Workspace.TabHeaderMargin"] = new Thickness(0, 6, 2, 0);
+        dictionary["Workspace.TabHeaderPadding"] = new Thickness(12, 7, 12, 7);
         dictionary["Workspace.TabHeaderMinWidth"] = 110d;
         dictionary["Workspace.TabHeaderMaxWidth"] = 230d;
         // Chrome-like caption metrics; consumers may override any of these
