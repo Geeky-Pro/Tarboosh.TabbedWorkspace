@@ -23,11 +23,11 @@
         SelectedTab="{Binding ActiveTab, Mode=TwoWay}"
         ShowWindowChromeControls="True">
         <controls:TabbedWorkspace.ApplicationHeader>
-            <Border Height="50" Background="#CF4A20">
+            <Border Height="40" Background="#FF35363A">
                 <DockPanel FlowDirection="LeftToRight" LastChildFill="False">
                     <Button
-                        Width="50"
-                        Height="50"
+                        Width="40"
+                        Height="40"
                         Padding="0"
                         Background="Transparent"
                         BorderThickness="0"
@@ -39,14 +39,14 @@
                         Foreground="White" />
 
                     <Menu
-                        Height="50"
+                        Height="40"
                         VerticalAlignment="Top"
-                        Background="#CF4A20"
+                        Background="#FF35363A"
                         BorderThickness="0"
                         DockPanel.Dock="Right"
                         FlowDirection="RightToLeft">
                         <MenuItem
-                            Height="50"
+                            Height="40"
                             Padding="10,0"
                             FontSize="16"
                             Foreground="White"
@@ -88,49 +88,49 @@
                         </MenuItem>
 
                         <MenuItem
-                            Height="50"
+                            Height="40"
                             Padding="12,0"
                             FontSize="16"
                             Foreground="White"
                             Header="الفهرس" />
                         <MenuItem
-                            Height="50"
+                            Height="40"
                             Padding="12,0"
                             FontSize="16"
                             Foreground="White"
                             Header="المبيعات" />
                         <MenuItem
-                            Height="50"
+                            Height="40"
                             Padding="12,0"
                             FontSize="16"
                             Foreground="White"
                             Header="المشتريات" />
                         <MenuItem
-                            Height="50"
+                            Height="40"
                             Padding="12,0"
                             FontSize="16"
                             Foreground="White"
                             Header="المخازن" />
                         <MenuItem
-                            Height="50"
+                            Height="40"
                             Padding="12,0"
                             FontSize="16"
                             Foreground="White"
                             Header="الحسابات" />
                         <MenuItem
-                            Height="50"
+                            Height="40"
                             Padding="12,0"
                             FontSize="16"
                             Foreground="White"
                             Header="العملاء والموردين" />
                         <MenuItem
-                            Height="50"
+                            Height="40"
                             Padding="12,0"
                             FontSize="16"
                             Foreground="White"
                             Header="الموظفين" />
                         <MenuItem
-                            Height="50"
+                            Height="40"
                             Padding="12,0"
                             FontSize="16"
                             Foreground="White"

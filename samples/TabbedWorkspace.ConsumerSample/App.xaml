@@ -31,14 +31,14 @@
             </DataTemplate>
 
             <DataTemplate x:Key="CompanyInfoContentTemplate" DataType="{x:Type local:DocumentTabViewModel}">
-                <Grid Background="White" FlowDirection="RightToLeft">
+                <Grid Background="#FF35363A" FlowDirection="RightToLeft">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="58"/>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="72"/>
                     </Grid.RowDefinitions>
 
-                    <Border Grid.Row="0" BorderBrush="#E1E6EB" BorderThickness="0,0,0,1" Background="#FFFFFF">
+                    <Border Grid.Row="0" BorderBrush="#E1E6EB" BorderThickness="0,0,0,1" Background="#FF35363A">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="44"/>
@@ -87,7 +87,7 @@
                                        FontSize="15" FontWeight="Bold"
                                        Foreground="#0F1F34"
                                        HorizontalAlignment="Right"/>
-                            <Separator Margin="0,8,0,12" Background="#DDE3EA"/>
+                            <Separator Margin="0,8,0,12" Background="#FF3C4043"/>
 
                             <Grid HorizontalAlignment="Center" MaxWidth="760">
                                 <Grid.ColumnDefinitions>
@@ -131,7 +131,7 @@
                                        Foreground="#0F1F34"
                                        HorizontalAlignment="Right"
                                        Margin="0,24,0,0"/>
-                            <Separator Margin="0,8,0,12" Background="#DDE3EA"/>
+                            <Separator Margin="0,8,0,12" Background="#FF3C4043"/>
 
                             <Grid HorizontalAlignment="Center" MaxWidth="760">
                                 <Grid.ColumnDefinitions>
@@ -172,7 +172,7 @@
                         </StackPanel>
                     </ScrollViewer>
 
-                    <Border Grid.Row="2" BorderBrush="#E1E6EB" BorderThickness="0,1,0,0" Background="#F6F6F6">
+                    <Border Grid.Row="2" BorderBrush="#E1E6EB" BorderThickness="0,1,0,0" Background="#FF202124">
                         <DockPanel LastChildFill="False" VerticalAlignment="Center">
                             <Button DockPanel.Dock="Left"
                                     Command="{Binding SaveCompanyCommand}"

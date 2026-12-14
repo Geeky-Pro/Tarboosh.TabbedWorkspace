@@ -23,6 +23,7 @@ public partial class MainWindow : ChromelessWindow
         _mainWorkspaceWindow = _workspaceManager.CreateWindow("main");
         _floatingWindowManager = new FloatingWindowManager(_workspaceManager, CreateFloatingWindow);
 
+        ThemeManager.ApplyTheme(Application.Current.Resources, WorkspaceTheme.Dark);
         InitializeComponent();
         _viewModel = new MainWindowViewModel(_mainWorkspaceWindow);
         DataContext = _viewModel;

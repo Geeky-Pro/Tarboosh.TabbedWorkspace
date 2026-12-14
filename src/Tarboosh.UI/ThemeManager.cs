@@ -66,10 +66,12 @@ public static class ThemeManager
                 AddGeometry(dictionary, 8);
                 break;
             case WorkspaceTheme.Dark:
+                // Chrome dark: #202124 frame/strip, transparent inactive tabs,
+                // #35363A toolbar/active tab, #E8EAED text.
                 AddPalette(dictionary,
-                    "#FF171820", "#FF252631", "#FF342746", "#FF20212B",
-                    "#FF353744", "#FFF1F0F7", "#FFA4A6B5", "#FFB58AFF", "#FF482B34",
-                    "#FFB58AFF", "#FF5B5D6A", "#FF58C98A", "#FFFFB454", "#FFFF7777");
+                    "#FF202124", "#00000000", "#FF3C4043", "#FF35363A",
+                    "#FF5F6368", "#FFE8EAED", "#FF9AA0A6", "#FF8AB4F8", "#FF5F2120",
+                    "#FF8AB4F8", "#FF5F6368", "#FF81C995", "#FFFDD663", "#FFF28B82");
                 AddGeometry(dictionary, 8);
                 break;
             case WorkspaceTheme.HighContrast:
