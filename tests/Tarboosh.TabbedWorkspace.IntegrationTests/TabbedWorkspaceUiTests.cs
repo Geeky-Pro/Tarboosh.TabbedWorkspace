@@ -337,6 +337,9 @@ public sealed class TabbedWorkspaceUiTests
                 ShowInTaskbar = false,
                 WindowStyle = WindowStyle.ToolWindow
             };
+            ThemeManager.ApplyCustomTheme(window.Resources,
+                new ResourceDictionary { ["Workspace.Accent"] = Brushes.Orange },
+                WorkspaceTheme.Light);
 
             try
             {
@@ -349,7 +352,9 @@ public sealed class TabbedWorkspaceUiTests
                 Assert.Equal(Visibility.Visible, pin.Visibility);
                 Assert.NotNull(pin.Data);
                 Assert.NotEqual("●", pin.Data.ToString());
+                Assert.Same(Brushes.Orange, pin.Fill);
                 Assert.Equal(Visibility.Visible, unsaved.Visibility);
+                Assert.Same(Brushes.Orange, unsaved.Fill);
                 Assert.Equal("Unsaved changes", AutomationProperties.GetName(unsaved));
             }
             finally
