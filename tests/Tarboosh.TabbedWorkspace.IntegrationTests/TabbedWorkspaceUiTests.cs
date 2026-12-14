@@ -210,13 +210,9 @@ public sealed class TabbedWorkspaceUiTests
 
                 var close = FindVisualChildren<Button>(header)
                     .Single(button => AutomationProperties.GetName(button) == "Close tab");
-                var separator = FindVisualChildren<Rectangle>(header)
-                    .Single(rectangle => rectangle.Width == 1);
-
                 Assert.True(header.IsActive);
                 Assert.False(header.IsHeaderHovered);
                 Assert.Equal(Visibility.Collapsed, close.Visibility);
-                Assert.Equal(Visibility.Collapsed, separator.Visibility);
 
                 tab.CanClose = true;
                 Assert.Equal(Visibility.Visible, close.Visibility);
@@ -224,7 +220,6 @@ public sealed class TabbedWorkspaceUiTests
 
                 manager.Add(CreateTab("second-close-state"));
                 Assert.False(header.IsActive);
-                Assert.Equal(Visibility.Visible, separator.Visibility);
                 Assert.Equal(Visibility.Collapsed, close.Visibility);
 
                 header.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0)
@@ -233,10 +228,76 @@ public sealed class TabbedWorkspaceUiTests
                 });
                 Assert.True(header.IsHeaderHovered);
                 Assert.Equal(Visibility.Visible, close.Visibility);
-                Assert.Equal(Visibility.Collapsed, separator.Visibility);
 
                 tab.CanClose = false;
                 Assert.Equal(Visibility.Collapsed, close.Visibility);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [Fact]
+    public void TabStrip_ShowsSeparatorsOnlyBetweenInactiveUnhoveredNeighbors()
+    {
+        RunOnStaThread(() =>
+        {
+            var manager = new TabManager();
+            var first = CreateTab("separator-first");
+            var second = CreateTab("separator-second");
+            var third = CreateTab("separator-third");
+            manager.Add(first);
+            manager.Add(second, activate: false);
+            manager.Add(third, activate: false);
+
+            var strip = new TabStrip { Manager = manager, Width = 520, Height = 48 };
+            var window = new Window
+            {
+                Content = strip,
+                Width = 560,
+                Height = 100,
+                ShowInTaskbar = false,
+                WindowStyle = WindowStyle.ToolWindow
+            };
+            ThemeManager.ApplyTheme(window.Resources, WorkspaceTheme.Light);
+
+            try
+            {
+                window.Show();
+                window.UpdateLayout();
+
+                var headers = FindVisualChildren<TabHeader>(strip).ToArray();
+                Assert.Equal(3, headers.Length);
+                var separators = headers.Select(header =>
+                    FindVisualChildren<Rectangle>(header).Single(rectangle => rectangle.Width == 1)).ToArray();
+
+                Assert.False(headers[0].IsSeparatorVisible);
+                Assert.True(headers[1].IsSeparatorVisible);
+                Assert.False(headers[2].IsSeparatorVisible);
+                Assert.Equal(Visibility.Visible, separators[1].Visibility);
+
+                Assert.True(manager.Activate(second.Id));
+                window.UpdateLayout();
+                Assert.False(headers[0].IsSeparatorVisible);
+                Assert.False(headers[1].IsSeparatorVisible);
+
+                Assert.True(manager.Activate(first.Id));
+                window.UpdateLayout();
+                Assert.True(headers[1].IsSeparatorVisible);
+
+                headers[2].RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0)
+                {
+                    RoutedEvent = Mouse.MouseEnterEvent
+                });
+                Assert.False(headers[1].IsSeparatorVisible);
+
+                headers[2].RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0)
+                {
+                    RoutedEvent = Mouse.MouseLeaveEvent
+                });
+                Assert.True(headers[1].IsSeparatorVisible);
             }
             finally
             {
