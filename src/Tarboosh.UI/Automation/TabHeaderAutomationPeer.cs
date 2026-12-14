@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
@@ -17,6 +18,16 @@ internal sealed class TabHeaderAutomationPeer(TabHeader owner)
 
     protected override string GetNameCore() =>
         owner.Tab?.Title ?? base.GetNameCore();
+
+    protected override string GetItemStatusCore()
+    {
+        var statuses = new List<string>(2);
+        if (owner.Tab?.IsPinned == true)
+            statuses.Add("Pinned");
+        if (owner.Tab?.HasUnsavedChanges == true)
+            statuses.Add("Unsaved changes");
+        return string.Join("; ", statuses);
+    }
 
     protected override bool IsControlElementCore() => true;
     protected override bool IsContentElementCore() => true;
