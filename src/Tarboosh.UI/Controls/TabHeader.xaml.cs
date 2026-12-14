@@ -250,6 +250,72 @@ public partial class TabHeader : UserControl
 
     public static readonly DependencyProperty IsActiveProperty = IsActivePropertyKey.DependencyProperty;
 
+    /// <summary>Whether the pointer is currently within this tab header.</summary>
+    public bool IsHeaderHovered
+    {
+        get => (bool)GetValue(IsHeaderHoveredProperty);
+        private set => SetValue(IsHeaderHoveredPropertyKey, value);
+    }
+
+    private static readonly DependencyPropertyKey IsHeaderHoveredPropertyKey =
+        DependencyProperty.RegisterReadOnly(nameof(IsHeaderHovered), typeof(bool), typeof(TabHeader),
+            new PropertyMetadata(false));
+
+    public static readonly DependencyProperty IsHeaderHoveredProperty =
+        IsHeaderHoveredPropertyKey.DependencyProperty;
+
+    protected override void OnMouseEnter(MouseEventArgs e)
+    {
+        base.OnMouseEnter(e);
+        IsHeaderHovered = true;
+    }
+
+    protected override void OnMouseLeave(MouseEventArgs e)
+    {
+        base.OnMouseLeave(e);
+        IsHeaderHovered = false;
+    }
+
+    private void HeaderBorder_Loaded(object sender, RoutedEventArgs e) => UpdateHeaderClip();
+
+    private void HeaderBorder_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateHeaderClip();
+
+    private void UpdateHeaderClip()
+    {
+        var width = HeaderBorder.ActualWidth;
+        var height = HeaderBorder.ActualHeight;
+        if (width <= 0 || height <= 0)
+        {
+            HeaderBorder.Clip = null;
+            return;
+        }
+
+        var radius = Math.Max(0, Math.Min(HeaderBorder.CornerRadius.TopLeft,
+            Math.Min(width / 2, height)));
+        var geometry = new StreamGeometry();
+        using (var context = geometry.Open())
+        {
+            context.BeginFigure(new Point(0, height), isFilled: true, isClosed: true);
+            context.LineTo(new Point(0, radius), isStroked: true, isSmoothJoin: false);
+            if (radius > 0)
+            {
+                context.ArcTo(new Point(radius, 0), new Size(radius, radius), 0,
+                    isLargeArc: false, SweepDirection.Clockwise, isStroked: true, isSmoothJoin: false);
+                context.LineTo(new Point(width - radius, 0), isStroked: true, isSmoothJoin: false);
+                context.ArcTo(new Point(width, radius), new Size(radius, radius), 0,
+                    isLargeArc: false, SweepDirection.Clockwise, isStroked: true, isSmoothJoin: false);
+            }
+            else
+            {
+                context.LineTo(new Point(width, 0), isStroked: true, isSmoothJoin: false);
+            }
+            context.LineTo(new Point(width, height), isStroked: true, isSmoothJoin: false);
+        }
+
+        geometry.Freeze();
+        HeaderBorder.Clip = geometry;
+    }
+
     public bool IsDropTarget
     {
         get => (bool)GetValue(IsDropTargetProperty);
