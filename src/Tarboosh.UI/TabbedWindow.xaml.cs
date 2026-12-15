@@ -222,6 +222,14 @@ public class TabbedWindow : ChromelessWindow
     public static readonly DependencyProperty ApplicationHeaderProperty =
         RegisterProperty(nameof(ApplicationHeader), typeof(object));
 
+    /// <summary>
+    /// Optional factory creating a fresh application header for each floating
+    /// window, with its event handlers wired. Takes precedence over cloning
+    /// <see cref="ApplicationHeader"/>; use it when the header relies on
+    /// code-behind Click handlers instead of MVVM commands.
+    /// </summary>
+    public Func<object?>? FloatingHeaderFactory { get; set; }
+
     public DataTemplate? ApplicationHeaderTemplate
     {
         get => (DataTemplate?)GetValue(ApplicationHeaderTemplateProperty);
@@ -433,7 +441,7 @@ public class TabbedWindow : ChromelessWindow
                 floating.NewTabCommand = primaryHost.NewTabCommand;
                 floating.ConfirmUnsavedChangesAsync = primaryHost.ConfirmUnsavedChangesAsync;
                 floating.ApplicationHeaderTemplate = primaryHost.ApplicationHeaderTemplate;
-                floating.ApplicationHeader = CloneHeader(primaryHost.ApplicationHeader);
+                floating.ApplicationHeader = primaryHost.FloatingHeaderFactory?.Invoke() ?? CloneHeader(primaryHost.ApplicationHeader);
                 floating.ApplicationToolbarTemplate = primaryHost.ApplicationToolbarTemplate;
                 floating.ApplicationToolbar = CloneHeader(primaryHost.ApplicationToolbar);
                 return floating;
