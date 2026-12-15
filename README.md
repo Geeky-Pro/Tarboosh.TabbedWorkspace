@@ -4,6 +4,11 @@ A reusable browser-style tabbed workspace engine and WPF control library for .NE
 
 **Current status:** productization preview. Core tab lifecycle, embeddable WPF control, floating-window workflows, consumer-owned MVVM collection adapters, content resolution, themes/localization, workspace persistence, and the initial UI Automation contract are implemented. Preview NuGet packages are built by CI but are not published to NuGet.org.
 
+
+![Consumer sample — dark theme](docs/assets/consumer-dark.png)
+
+![Consumer sample — light theme](docs/assets/consumer-light.png)
+
 ## Product scope
 
 - Horizontal browser-style tabs; vertical tabs, docking panels, and split layouts are out of scope.
