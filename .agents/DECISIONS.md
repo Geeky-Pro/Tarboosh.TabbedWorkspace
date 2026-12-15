@@ -35,3 +35,6 @@ This file indexes durable project decisions. Full rationale belongs in numbered 
 4. Add the next sequential ADR under `docs/architecture/decisions/`.
 5. Update this register and the project context if the decision changes scope or architecture.
 6. Do not silently rewrite an accepted ADR; supersede it with a new ADR and link both.
+
+
+> License update (2026-12-15, maintainer decision): dual license — GPL-3.0-only for open-source use, paid commercial license for proprietary products (see `LICENSE.md` / `COMMERCIAL-LICENSE.md`). Replaces MIT for future releases; already-released MIT copies stay MIT.
