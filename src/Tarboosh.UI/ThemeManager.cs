@@ -1,6 +1,7 @@
 using System;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Markup;
 
 namespace Tarboosh.UI;
 
@@ -47,16 +48,36 @@ public static class ThemeManager
         resources.MergedDictionaries.Add(wrapper);
     }
 
+
+    private static ResourceDictionary LoadChromeMenus()
+    {
+        var uri = new Uri(
+            "pack://application:,,,/Tarboosh.UI;component/Themes/ChromeMenus.xaml",
+            UriKind.Absolute);
+        try
+        {
+            return new ResourceDictionary { Source = uri };
+        }
+        catch (NotSupportedException)
+        {
+            // No WPF Application exists yet (e.g. unit tests), so the pack
+            // scheme is unregistered; load the compiled BAML directly.
+            var assembly = typeof(ThemeManager).Assembly;
+            using var stream = assembly.GetManifestResourceStream(
+                    "Tarboosh.UI.Themes.ChromeMenus.baml")
+                ?? throw new InvalidOperationException("ChromeMenus.xaml resource not found.");
+            using var reader = new System.Xaml.Baml2006Reader(stream);
+            return (ResourceDictionary)XamlReader.Load(reader);
+        }
+    }
+
     internal static ResourceDictionary CreateThemeDictionary(WorkspaceTheme theme)
     {
         var dictionary = new ResourceDictionary
         {
             [BuiltInThemeMarker] = true
         };
-        dictionary.MergedDictionaries.Add(new ResourceDictionary
-        {
-            Source = new Uri("/Tarboosh.UI;component/Themes/ChromeMenus.xaml", UriKind.Relative)
-        });
+        dictionary.MergedDictionaries.Add(LoadChromeMenus());
 
         switch (theme)
         {
