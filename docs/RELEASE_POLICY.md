@@ -24,7 +24,7 @@ the matching Core version.
 3. Merge to `main` with green CI (build, tests, package validation).
 4. Tag the release commit as `v<version>` (for example
    `v0.2.0-preview.1`) and push the tag.
-5. The publish workflow (planned — not yet checked in; see the PR notes) will verify the tag matches the project version,
+5. The publish workflow verifies the tag matches the project version,
    builds, tests, packs both projects, and publishes to NuGet.org using
    Trusted Publishing (OIDC) — no long-lived API key is stored.
 6. Verify a clean install from NuGet.org in the package consumer sample
