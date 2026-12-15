@@ -456,9 +456,10 @@ public class TabbedWindow : ChromelessWindow
         try
         {
             // A visual element cannot live in two windows; clone it through
-            // XAML so the floating host shows the same header. Commands and
-            // bindings survive; code-behind Click handlers do not, so
-            // consumers needing handlers should use ApplicationHeaderTemplate.
+            // XAML so the floating host shows the same header. The clone is
+            // a snapshot: bindings freeze to current values and code-behind
+            // Click handlers do not transfer. Prefer FloatingHeaderFactory
+            // or ApplicationHeaderTemplate with MVVM commands.
             var xaml = System.Windows.Markup.XamlWriter.Save(header);
             return System.Windows.Markup.XamlReader.Parse(xaml);
         }
@@ -727,6 +728,8 @@ public class TabbedWindow : ChromelessWindow
                     _workspaceWindow.Id, ConfirmUnsavedChangesAsync);
                 if (closed)
                     ScheduleClose();
+                else
+                    _floatingWindowManager.ClearClosingMarker(_workspaceWindow.Id);
             }
             catch (Exception exception)
             {

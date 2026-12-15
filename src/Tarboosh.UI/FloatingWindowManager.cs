@@ -24,6 +24,7 @@ public sealed class FloatingWindowManager
     private readonly Dictionary<string, Window> _windows = new(StringComparer.Ordinal);
     private readonly HashSet<string> _floatingWindowIds = new(StringComparer.Ordinal);
     private readonly HashSet<string> _windowsClosing = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, WorkspaceWindow> _closingLogicalWindows = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> _dragHoldCounts = new(StringComparer.Ordinal);
     private readonly Dictionary<string, WorkspaceWindowPlacementTracker> _placementTrackers = new(StringComparer.Ordinal);
     private bool _isShuttingDown;
@@ -513,6 +514,10 @@ public sealed class FloatingWindowManager
         // handler runs the unsaved-changes guard); tabs are no longer
         // returned to the primary window automatically.
         _windowsClosing.Add(id);
+        var logical = _workspace.Windows.FirstOrDefault(item =>
+            string.Equals(item.Id, id, StringComparison.Ordinal));
+        if (logical is not null)
+            _closingLogicalWindows[id] = logical;
     }
 
     private void OnFloatingWindowClosed(object? sender, EventArgs e)
@@ -528,13 +533,26 @@ public sealed class FloatingWindowManager
         _windowsClosing.Remove(id);
         _windows.Remove(id);
         _floatingWindowIds.Remove(id);
+        _closingLogicalWindows.TryGetValue(id, out var closingLogical);
+        _closingLogicalWindows.Remove(id);
 
         var logicalWindow = _workspace.Windows.FirstOrDefault(item =>
             string.Equals(item.Id, id, StringComparison.Ordinal));
         if (logicalWindow is not null)
         {
-            _workspace.RemoveWindow(id);
+            // A custom host factory may not close tabs itself; close them
+            // here so they are never orphaned without a window.
+            if (logicalWindow.TabManager.Tabs.Count > 0)
+                _ = _workspace.CloseWindowAsync(id);
+            else
+                _workspace.RemoveWindow(id);
             FloatingWindowClosed?.Invoke(this, logicalWindow);
+        }
+        else if (closingLogical is not null)
+        {
+            // TabbedWindow already closed the logical window during its
+            // closing handler; still raise the closed notification.
+            FloatingWindowClosed?.Invoke(this, closingLogical);
         }
     }
 
@@ -552,6 +570,12 @@ public sealed class FloatingWindowManager
 
         if (_windows.TryGetValue(logicalWindow.Id, out var window))
             window.Close();
+    }
+
+    internal void ClearClosingMarker(string windowId)
+    {
+        _windowsClosing.Remove(windowId);
+        _closingLogicalWindows.Remove(windowId);
     }
 
     private bool ReattachAllTabs(string floatingWindowId)
