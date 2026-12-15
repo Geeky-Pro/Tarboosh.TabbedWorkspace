@@ -1,0 +1,82 @@
+name: Publish NuGet packages
+
+# Publishes both packages to NuGet.org when a version tag is pushed,
+# using Trusted Publishing (OIDC) — no long-lived API key is stored.
+# One-time setup on nuget.org: username menu -> Trusted Publishing ->
+# add a policy for owner Geeky-Pro, repository Tarboosh.TabbedWorkspace,
+# workflow file publish-nuget.yml, environment nuget.
+# Also add a NUGET_USER secret with the nuget.org profile name.
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    environment: nuget
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Verify tag matches project version
+        shell: pwsh
+        run: |
+          $tagVersion = "${{ github.ref_name }}".TrimStart("v")
+          foreach ($project in @(
+              "src/Tarboosh.TabbedWorkspace/Tarboosh.TabbedWorkspace.csproj",
+              "src/Tarboosh.UI/Tarboosh.UI.csproj")) {
+            [xml]$xml = Get-Content $project
+            $version = $xml.Project.PropertyGroup.Version
+            if ($version -ne $tagVersion) {
+              throw "$project version $version does not match tag $tagVersion"
+            }
+          }
+          Write-Host "Publishing version $tagVersion"
+
+      - name: Restore
+        run: dotnet restore Tarboosh.TabbedWorkspace.sln
+
+      - name: Build
+        run: dotnet build Tarboosh.TabbedWorkspace.sln --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test Tarboosh.TabbedWorkspace.sln --configuration Release --no-build
+
+      - name: Pack Core
+        run: dotnet pack src/Tarboosh.TabbedWorkspace/Tarboosh.TabbedWorkspace.csproj --configuration Release --no-build --no-restore --output artifacts
+
+      - name: Pack WPF UI
+        run: dotnet pack src/Tarboosh.UI/Tarboosh.UI.csproj --configuration Release --no-build --no-restore --output artifacts
+
+      - name: NuGet login (OIDC to temporary API key)
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      - name: Push Core (symbols alongside)
+        run: >
+          dotnet nuget push artifacts/Tarboosh.TabbedWorkspace.*.nupkg
+          --api-key ${{ steps.login.outputs.NUGET_API_KEY }}
+          --source https://api.nuget.org/v3/index.json
+          --skip-duplicate
+
+      - name: Push WPF UI (symbols alongside)
+        run: >
+          dotnet nuget push artifacts/Tarboosh.UI.*.nupkg
+          --api-key ${{ steps.login.outputs.NUGET_API_KEY }}
+          --source https://api.nuget.org/v3/index.json
+          --skip-duplicate

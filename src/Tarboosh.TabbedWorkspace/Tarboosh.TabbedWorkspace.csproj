@@ -5,15 +5,20 @@
     <AssemblyName>Tarboosh.TabbedWorkspace</AssemblyName>
     <IsPackable>true</IsPackable>
     <PackageId>Tarboosh.TabbedWorkspace</PackageId>
-    <Version>0.1.0-preview.1</Version>
-    <Authors>Geeky-Pro</Authors>
+    <Version>0.2.0-preview.1</Version>
+    <Authors>Hussein Tarboosh</Authors>
+    <Copyright>Copyright (c) 2026 Hussein Tarboosh</Copyright>
     <Description>Framework-independent tab and workspace lifecycle engine for reusable WPF tabbed workspaces.</Description>
     <PackageTags>wpf;tabs;workspace;tab-manager;mvvm</PackageTags>
     <PackageProjectUrl>https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Geeky-Pro/Tarboosh.TabbedWorkspace</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+    <PackageLicenseFile>LICENSE.md</PackageLicenseFile>
+    <PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
+    <PackageReleaseNotes>First public preview. Dual licensed: GPL-3.0-only for open-source use, commercial license for proprietary products. See CHANGELOG.md in the repository for details and known limitations.</PackageReleaseNotes>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
     <IncludeSymbols>true</IncludeSymbols>
@@ -21,5 +26,6 @@
   </PropertyGroup>
   <ItemGroup>
     <None Include="../../README.md" Pack="true" PackagePath="\" />
+    <None Include="../../LICENSE.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 </Project>
