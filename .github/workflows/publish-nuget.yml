@@ -69,14 +69,14 @@ jobs:
 
       - name: Push Core (symbols alongside)
         run: >
-          dotnet nuget push artifacts/Tarboosh.TabbedWorkspace.*.nupkg
+          dotnet nuget push "artifacts/Tarboosh.TabbedWorkspace.*.nupkg"
           --api-key ${{ steps.login.outputs.NUGET_API_KEY }}
           --source https://api.nuget.org/v3/index.json
           --skip-duplicate
 
       - name: Push WPF UI (symbols alongside)
         run: >
-          dotnet nuget push artifacts/Tarboosh.UI.*.nupkg
+          dotnet nuget push "artifacts/Tarboosh.UI.*.nupkg"
           --api-key ${{ steps.login.outputs.NUGET_API_KEY }}
           --source https://api.nuget.org/v3/index.json
           --skip-duplicate
