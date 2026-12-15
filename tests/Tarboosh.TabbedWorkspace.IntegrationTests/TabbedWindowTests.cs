@@ -42,8 +42,10 @@ public sealed class TabbedWindowTests
             Assert.Same(floatingLogicalWindow.TabManager, floatingWindow.Workspace.Manager);
 
             floatingWindow.Close();
+            PumpDispatcher();
 
-            Assert.Same(tab, Assert.Single(window.TabManager.Tabs));
+            // Chrome-like: closing the floating window closes its tabs.
+            Assert.Empty(window.TabManager.Tabs);
             Assert.Single(window.WorkspaceManager.Windows);
 
             window.Close();
