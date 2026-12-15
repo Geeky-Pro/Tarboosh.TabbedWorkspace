@@ -66,7 +66,7 @@ public static class ThemeManager
             using var stream = assembly.GetManifestResourceStream(
                     "Tarboosh.UI.Themes.ChromeMenus.baml")
                 ?? throw new InvalidOperationException("ChromeMenus.xaml resource not found.");
-            using var reader = new System.Xaml.Baml2006Reader(stream);
+            using var reader = new System.Windows.Baml2006.Baml2006Reader(stream);
             return (ResourceDictionary)XamlReader.Load(reader);
         }
     }
