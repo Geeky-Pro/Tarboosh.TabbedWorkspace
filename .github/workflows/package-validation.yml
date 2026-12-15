@@ -45,10 +45,10 @@ jobs:
       - name: Verify package outputs and dependency metadata
         shell: pwsh
         run: |
-          $corePackage = "artifacts/Tarboosh.TabbedWorkspace.0.1.0-preview.1.nupkg"
-          $uiPackage = "artifacts/Tarboosh.UI.0.1.0-preview.1.nupkg"
-          $coreSymbols = "artifacts/Tarboosh.TabbedWorkspace.0.1.0-preview.1.snupkg"
-          $uiSymbols = "artifacts/Tarboosh.UI.0.1.0-preview.1.snupkg"
+          $corePackage = "artifacts/Tarboosh.TabbedWorkspace.0.2.0-preview.1.nupkg"
+          $uiPackage = "artifacts/Tarboosh.UI.0.2.0-preview.1.nupkg"
+          $coreSymbols = "artifacts/Tarboosh.TabbedWorkspace.0.2.0-preview.1.snupkg"
+          $uiSymbols = "artifacts/Tarboosh.UI.0.2.0-preview.1.snupkg"
 
           foreach ($path in @($corePackage, $uiPackage, $coreSymbols, $uiSymbols)) {
             if (-not (Test-Path $path)) {
