@@ -16,13 +16,27 @@ public class ChromelessWindow : Window
 
         WindowChrome.SetWindowChrome(this, new WindowChrome
         {
-            CaptionHeight = 44,
+            CaptionHeight = ResolveCaptionHeight(),
             ResizeBorderThickness = new Thickness(6),
             GlassFrameThickness = new Thickness(0),
             CornerRadius = new CornerRadius(8),
             UseAeroCaptionButtons = false
         });
+
+        // The consumer may override Workspace.CaptionHeight after the window
+        // is constructed (theme application order), so re-read it once loaded.
+        Loaded += (_, _) =>
+        {
+            var chrome = WindowChrome.GetWindowChrome(this);
+            if (chrome is not null)
+                chrome.CaptionHeight = ResolveCaptionHeight();
+        };
     }
+
+    private static double ResolveCaptionHeight()
+        => Application.Current?.Resources["Workspace.CaptionHeight"] is double height && height > 0
+            ? height
+            : 40d;
 
     /// <summary>Toggles the window between normal and maximized state for caption double-click.</summary>
     public void ToggleCaptionWindowState()

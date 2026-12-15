@@ -53,21 +53,29 @@ public static class ThemeManager
         {
             [BuiltInThemeMarker] = true
         };
+        dictionary.MergedDictionaries.Add(new ResourceDictionary
+        {
+            Source = new Uri("/Tarboosh.UI;component/Themes/ChromeMenus.xaml", UriKind.Relative)
+        });
 
         switch (theme)
         {
             case WorkspaceTheme.Light:
+                // Chrome-like light strip: mid-grey surface, transparent inactive
+                // tabs, soft hover, white active tab merging into the content.
                 AddPalette(dictionary,
-                    "#FFF7F8FC", "#FFE9EBF2", "#FFF0E8FF", "#FFFFFFFF",
-                    "#FFDDE0E9", "#FF242333", "#FF777B8C", "#FF6B09EA", "#FFFFE9E9",
-                    "#FF6B09EA", "#FFB8BAC5", "#FF16834A", "#FFB76A00", "#FFC62828");
+                    "#FFDEE1E6", "#00000000", "#FFE8EAED", "#FFFFFFFF",
+                    "#FFBDC1C6", "#FF202124", "#FF5F6368", "#FF1A73E8", "#FFFCE8E6",
+                    "#FF1A73E8", "#FFBDC1C6", "#FF16834A", "#FFB76A00", "#FFC62828");
                 AddGeometry(dictionary, 8);
                 break;
             case WorkspaceTheme.Dark:
+                // Chrome dark: #202124 frame/strip, transparent inactive tabs,
+                // #35363A toolbar/active tab, #E8EAED text.
                 AddPalette(dictionary,
-                    "#FF171820", "#FF252631", "#FF342746", "#FF20212B",
-                    "#FF353744", "#FFF1F0F7", "#FFA4A6B5", "#FFB58AFF", "#FF482B34",
-                    "#FFB58AFF", "#FF5B5D6A", "#FF58C98A", "#FFFFB454", "#FFFF7777");
+                    "#FF202124", "#00000000", "#FF3C4043", "#FF35363A",
+                    "#FF5F6368", "#FFE8EAED", "#FF9AA0A6", "#FF8AB4F8", "#FF5F2120",
+                    "#FF8AB4F8", "#FF5F6368", "#FF81C995", "#FFFDD663", "#FFF28B82");
                 AddGeometry(dictionary, 8);
                 break;
             case WorkspaceTheme.HighContrast:
@@ -75,6 +83,7 @@ public static class ThemeManager
                 dictionary["Workspace.TabSurface"] = SystemColors.ControlBrush;
                 dictionary["Workspace.TabHover"] = SystemColors.HighlightBrush;
                 dictionary["Workspace.TabActive"] = SystemColors.WindowBrush;
+                dictionary["Workspace.TabActiveForeground"] = SystemColors.WindowTextBrush;
                 dictionary["Workspace.Border"] = SystemColors.WindowTextBrush;
                 dictionary["Workspace.Foreground"] = SystemColors.WindowTextBrush;
                 dictionary["Workspace.Muted"] = SystemColors.GrayTextBrush;
@@ -128,6 +137,7 @@ public static class ThemeManager
         dictionary["Workspace.TabSurface"] = Brush(tabSurface);
         dictionary["Workspace.TabHover"] = Brush(tabHover);
         dictionary["Workspace.TabActive"] = Brush(tabActive);
+        dictionary["Workspace.TabActiveForeground"] = Brush(foreground);
         dictionary["Workspace.Border"] = Brush(border);
         dictionary["Workspace.Foreground"] = Brush(foreground);
         dictionary["Workspace.Muted"] = Brush(muted);
@@ -151,10 +161,18 @@ public static class ThemeManager
     private static void AddGeometry(ResourceDictionary dictionary, double radius)
     {
         dictionary["Workspace.TabCornerRadius"] = new CornerRadius(radius, radius, 0, 0);
-        dictionary["Workspace.TabHeaderMargin"] = new Thickness(0, 0, 0, -1);
-        dictionary["Workspace.TabHeaderPadding"] = new Thickness(12, 8, 12, 8);
+        dictionary["Workspace.TabHeaderMargin"] = new Thickness(0, 6, 2, 0);
+        dictionary["Workspace.TabHeaderPadding"] = new Thickness(12, 7, 12, 7);
         dictionary["Workspace.TabHeaderMinWidth"] = 110d;
         dictionary["Workspace.TabHeaderMaxWidth"] = 230d;
+        // Chrome-like caption metrics; consumers may override any of these
+        // after ApplyTheme to resize the strip and its controls.
+        dictionary["Workspace.CaptionHeight"] = 40d;
+        dictionary["Workspace.WindowButtonWidth"] = 46d;
+        dictionary["Workspace.WindowButtonHeight"] = 32d;
+        dictionary["Workspace.TabIconSize"] = 16d;
+        dictionary["Workspace.TabPinIconSize"] = 12d;
+        dictionary["Workspace.TabCloseButtonSize"] = 22d;
     }
 
     private static WorkspaceTheme ResolveSystemTheme()

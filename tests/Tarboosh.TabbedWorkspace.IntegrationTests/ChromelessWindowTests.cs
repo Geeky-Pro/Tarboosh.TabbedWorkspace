@@ -20,7 +20,7 @@ public sealed class ChromelessWindowTests
             Assert.Equal(WindowStyle.None, window.WindowStyle);
             Assert.Equal(ResizeMode.CanResize, window.ResizeMode);
             Assert.NotNull(chrome);
-            Assert.Equal(44, chrome.CaptionHeight);
+            Assert.Equal(40, chrome.CaptionHeight);
             Assert.Equal(new Thickness(6), chrome.ResizeBorderThickness);
             Assert.Equal(new Thickness(0), chrome.GlassFrameThickness);
             Assert.False(chrome.UseAeroCaptionButtons);

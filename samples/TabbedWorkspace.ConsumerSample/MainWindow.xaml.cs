@@ -23,6 +23,7 @@ public partial class MainWindow : ChromelessWindow
         _mainWorkspaceWindow = _workspaceManager.CreateWindow("main");
         _floatingWindowManager = new FloatingWindowManager(_workspaceManager, CreateFloatingWindow);
 
+        ThemeManager.ApplyTheme(Application.Current.Resources, WorkspaceTheme.Dark);
         InitializeComponent();
         _viewModel = new MainWindowViewModel(_mainWorkspaceWindow);
         DataContext = _viewModel;
@@ -42,6 +43,18 @@ public partial class MainWindow : ChromelessWindow
     private void OpenCompanyInfo_Click(object sender, RoutedEventArgs e)
     {
         _viewModel.OpenCompanyInfo();
+    }
+
+    private bool _isDarkTheme = true;
+
+    private void ThemeToggle_Click(object sender, RoutedEventArgs e)
+    {
+        _isDarkTheme = !_isDarkTheme;
+        ThemeManager.ApplyTheme(
+            Application.Current.Resources,
+            _isDarkTheme ? WorkspaceTheme.Dark : WorkspaceTheme.Light);
+        if (sender is Button button)
+            button.Content = _isDarkTheme ? "☀" : "🌙";
     }
 
     private void MenuToggle_Click(object sender, RoutedEventArgs e)
