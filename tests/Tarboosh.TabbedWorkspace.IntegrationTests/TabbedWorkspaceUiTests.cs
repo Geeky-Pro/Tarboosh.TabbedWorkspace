@@ -346,7 +346,7 @@ public sealed class TabbedWorkspaceUiTests
                 window.Show();
                 window.UpdateLayout();
 
-                var pin = Assert.Single(FindVisualChildren<Path>(header));
+                var pin = FindVisualChildren<Path>(header).Single(path => AutomationProperties.GetName(path) == "Pinned tab");
                 var unsaved = Assert.Single(FindVisualChildren<Ellipse>(header));
 
                 Assert.Equal(Visibility.Visible, pin.Visibility);
