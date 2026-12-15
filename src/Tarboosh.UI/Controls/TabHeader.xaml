@@ -102,10 +102,6 @@
                     <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" Value="True">
                         <Setter Property="TextElement.Foreground" Value="{DynamicResource Workspace.TabActiveForeground}"/>
                     </DataTrigger>
-                    <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                        <Setter Property="BorderThickness" Value="1"/>
-                        <Setter Property="BorderBrush" Value="{DynamicResource Workspace.Focus}"/>
-                    </Trigger>
                 </Style.Triggers>
             </Style>
         </Border.Style>
@@ -117,7 +113,7 @@
                 IsHitTestVisible="False" Opacity="0"/>
 
             <StackPanel Orientation="Horizontal">
-                <Button Click="Activate_Click" Style="{StaticResource TabHeaderActivationButtonStyle}"
+                <Button Click="Activate_Click" Style="{StaticResource TabHeaderActivationButtonStyle}" Foreground="{DynamicResource Workspace.Foreground}"
                     Padding="{DynamicResource Workspace.TabHeaderPadding}" MinWidth="80" MaxWidth="185"
                     HorizontalContentAlignment="Right"
                     ToolTip="{Binding Tab.Title, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}">
