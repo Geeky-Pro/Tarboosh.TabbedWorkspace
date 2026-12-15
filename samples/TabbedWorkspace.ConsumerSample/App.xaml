@@ -9,14 +9,14 @@
             <DataTemplate x:Key="DocumentHeaderTemplate">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="{Binding Title}" />
-                    <TextBlock Text=" •" Foreground="DarkOrange"
+                    <TextBlock Text=" •" Foreground="{DynamicResource Workspace.Accent}"
                                Visibility="{Binding HasUnsavedChanges, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>
             </DataTemplate>
             <local:DocumentContentTemplateSelector x:Key="DocumentContentTemplateSelector"/>
 
             <DataTemplate x:Key="DocumentContentTemplate" DataType="{x:Type local:DocumentTabViewModel}">
-                <Border Padding="28" Margin="18" CornerRadius="10" BorderThickness="1"
+                <Border Padding="28" Margin="0" CornerRadius="0" BorderThickness="0"
                         BorderBrush="{DynamicResource Workspace.Border}" Background="{DynamicResource Workspace.TabActive}">
                     <StackPanel>
                         <TextBlock Text="{Binding Kind}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource Workspace.Accent}"/>

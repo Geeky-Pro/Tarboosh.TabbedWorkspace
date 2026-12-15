@@ -6,7 +6,7 @@
     Background="Transparent" Focusable="True" PreviewMouseWheel="TabStrip_MouseWheel"
     PreviewMouseMove="TabStrip_PreviewMouseMove" PreviewMouseLeftButtonUp="TabStrip_PreviewMouseLeftButtonUp"
     LostMouseCapture="TabStrip_LostMouseCapture">
-    <Border Background="{DynamicResource Workspace.Surface}" BorderBrush="{DynamicResource Workspace.Border}" BorderThickness="0,0,0,1" Padding="8,0,8,0">
+    <Border Background="{DynamicResource Workspace.Surface}" BorderBrush="{DynamicResource Workspace.Border}" BorderThickness="0" Padding="8,0,8,0">
         <Grid>
         <DockPanel LastChildFill="True" FlowDirection="LeftToRight">
             <Button shell:WindowChrome.IsHitTestVisibleInChrome="True" DockPanel.Dock="Left" x:Name="OverflowButton" Width="30" Height="30" Margin="0,6,5,0" Padding="0"

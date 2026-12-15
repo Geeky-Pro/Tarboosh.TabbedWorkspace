@@ -35,9 +35,7 @@
                                 Margin="{TemplateBinding Padding}" RecognizesAccessKey="True"/>
                         </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="FocusChrome" Property="BorderBrush" Value="{DynamicResource Workspace.Focus}"/>
-                            </Trigger>
+
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.55"/>
                             </Trigger>
@@ -98,13 +96,16 @@
         <Border.Style>
             <Style TargetType="{x:Type Border}">
                 <Setter Property="BorderBrush" Value="{DynamicResource Workspace.Border}"/>
-                <Setter Property="BorderThickness" Value="1,1,1,1"/>
-                <Setter Property="TextElement.Foreground" Value="{DynamicResource Workspace.Foreground}"/>
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="TextElement.Foreground" Value="{DynamicResource Workspace.Muted}"/>
                 <Style.Triggers>
                     <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" Value="True">
-                        <Setter Property="BorderThickness" Value="1,1,1,0"/>
                         <Setter Property="TextElement.Foreground" Value="{DynamicResource Workspace.TabActiveForeground}"/>
                     </DataTrigger>
+                    <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                        <Setter Property="BorderThickness" Value="1"/>
+                        <Setter Property="BorderBrush" Value="{DynamicResource Workspace.Focus}"/>
+                    </Trigger>
                 </Style.Triggers>
             </Style>
         </Border.Style>
@@ -144,7 +145,7 @@
                     Content="×" FontSize="15" ToolTip="Close tab" AutomationProperties.Name="Close tab"/>
             </StackPanel>
 
-            <Rectangle Width="1" Margin="0,5,0,12" Fill="{DynamicResource Workspace.TabSeparator}" IsHitTestVisible="False">
+            <Rectangle Width="1" Height="16" VerticalAlignment="Center" Margin="0" Fill="{DynamicResource Workspace.TabSeparator}" IsHitTestVisible="False">
                 <Rectangle.Style>
                     <Style TargetType="{x:Type Rectangle}">
                         <Setter Property="Visibility" Value="Collapsed"/>
