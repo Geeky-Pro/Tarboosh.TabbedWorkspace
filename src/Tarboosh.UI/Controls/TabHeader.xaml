@@ -145,14 +145,11 @@
             <Rectangle Width="1" Height="16" VerticalAlignment="Center" Margin="0" Fill="{DynamicResource Workspace.TabSeparator}" IsHitTestVisible="False">
                 <Rectangle.Style>
                     <Style TargetType="{x:Type Rectangle}">
-                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Setter Property="Visibility" Value="Visible"/>
                         <Setter Property="HorizontalAlignment" Value="Right"/>
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsSeparatorVisible, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" Value="True">
-                                <Setter Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" Value="RightToLeft">
-                                <Setter Property="HorizontalAlignment" Value="Left"/>
+                            <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed"/>
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
