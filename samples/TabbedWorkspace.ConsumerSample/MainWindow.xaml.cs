@@ -45,6 +45,17 @@ public partial class MainWindow : ChromelessWindow
         _viewModel.OpenCompanyInfo();
     }
 
+    private bool _isDarkTheme = true;
+
+    private void ThemeToggle_Click(object sender, RoutedEventArgs e)
+    {
+        _isDarkTheme = !_isDarkTheme;
+        ThemeManager.ApplyTheme(
+            Application.Current.Resources,
+            _isDarkTheme ? WorkspaceTheme.Dark : WorkspaceTheme.Light);
+        ThemeToggleButton.Content = _isDarkTheme ? "☀" : "🌙";
+    }
+
     private void MenuToggle_Click(object sender, RoutedEventArgs e)
     {
         var fileMenu = FindFileMenu();

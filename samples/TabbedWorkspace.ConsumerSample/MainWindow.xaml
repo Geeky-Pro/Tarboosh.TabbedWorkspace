@@ -23,7 +23,7 @@
         SelectedTab="{Binding ActiveTab, Mode=TwoWay}"
         ShowWindowChromeControls="True">
         <controls:TabbedWorkspace.ApplicationHeader>
-            <Border Height="40" Background="#FF35363A">
+            <Border Height="40" Background="{DynamicResource Workspace.TabActive}">
                 <DockPanel FlowDirection="LeftToRight" LastChildFill="False">
                     <Button
                         Width="40"
@@ -36,12 +36,26 @@
                         DockPanel.Dock="Right"
                         FontFamily="Segoe UI Symbol"
                         FontSize="24"
-                        Foreground="White" />
+                        Foreground="{DynamicResource Workspace.Foreground}" />
+
+                    <Button
+                        x:Name="ThemeToggleButton"
+                        Width="40"
+                        Height="40"
+                        Padding="0"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Click="ThemeToggle_Click"
+                        Content="☀"
+                        DockPanel.Dock="Right"
+                        FontSize="18"
+                        Foreground="{DynamicResource Workspace.Foreground}"
+                        ToolTip="تبديل الثيم" />
 
                     <Menu
                         Height="40"
                         VerticalAlignment="Top"
-                        Background="#FF35363A"
+                        Background="{DynamicResource Workspace.TabActive}"
                         BorderThickness="0"
                         DockPanel.Dock="Right"
                         FlowDirection="RightToLeft">
@@ -49,7 +63,7 @@
                             Height="40"
                             Padding="10,0"
                             FontSize="16"
-                            Foreground="White"
+                            Foreground="{DynamicResource Workspace.Foreground}"
                             Header="ملف"
                             StaysOpenOnClick="False">
                             <MenuItem Click="OpenCompanyInfo_Click" Header="بيانات الشركة" />
@@ -91,49 +105,49 @@
                             Height="40"
                             Padding="12,0"
                             FontSize="16"
-                            Foreground="White"
+                            Foreground="{DynamicResource Workspace.Foreground}"
                             Header="الفهرس" />
                         <MenuItem
                             Height="40"
                             Padding="12,0"
                             FontSize="16"
-                            Foreground="White"
+                            Foreground="{DynamicResource Workspace.Foreground}"
                             Header="المبيعات" />
                         <MenuItem
                             Height="40"
                             Padding="12,0"
                             FontSize="16"
-                            Foreground="White"
+                            Foreground="{DynamicResource Workspace.Foreground}"
                             Header="المشتريات" />
                         <MenuItem
                             Height="40"
                             Padding="12,0"
                             FontSize="16"
-                            Foreground="White"
+                            Foreground="{DynamicResource Workspace.Foreground}"
                             Header="المخازن" />
                         <MenuItem
                             Height="40"
                             Padding="12,0"
                             FontSize="16"
-                            Foreground="White"
+                            Foreground="{DynamicResource Workspace.Foreground}"
                             Header="الحسابات" />
                         <MenuItem
                             Height="40"
                             Padding="12,0"
                             FontSize="16"
-                            Foreground="White"
+                            Foreground="{DynamicResource Workspace.Foreground}"
                             Header="العملاء والموردين" />
                         <MenuItem
                             Height="40"
                             Padding="12,0"
                             FontSize="16"
-                            Foreground="White"
+                            Foreground="{DynamicResource Workspace.Foreground}"
                             Header="الموظفين" />
                         <MenuItem
                             Height="40"
                             Padding="12,0"
                             FontSize="16"
-                            Foreground="White"
+                            Foreground="{DynamicResource Workspace.Foreground}"
                             Header="التقارير" />
                     </Menu>
                 </DockPanel>
