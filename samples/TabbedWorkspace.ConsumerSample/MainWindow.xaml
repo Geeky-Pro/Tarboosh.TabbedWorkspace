@@ -39,7 +39,6 @@
                         Foreground="{DynamicResource Workspace.Foreground}" />
 
                     <Button
-                        x:Name="ThemeToggleButton"
                         Width="40"
                         Height="40"
                         Padding="0"

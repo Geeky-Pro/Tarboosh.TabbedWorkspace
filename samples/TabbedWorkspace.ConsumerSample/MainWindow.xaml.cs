@@ -53,7 +53,8 @@ public partial class MainWindow : ChromelessWindow
         ThemeManager.ApplyTheme(
             Application.Current.Resources,
             _isDarkTheme ? WorkspaceTheme.Dark : WorkspaceTheme.Light);
-        ThemeToggleButton.Content = _isDarkTheme ? "☀" : "🌙";
+        if (sender is Button button)
+            button.Content = _isDarkTheme ? "☀" : "🌙";
     }
 
     private void MenuToggle_Click(object sender, RoutedEventArgs e)
