@@ -509,12 +509,10 @@ public sealed class FloatingWindowManager
             return;
         }
 
+        // Closing a floating window closes its tabs (the host's own closing
+        // handler runs the unsaved-changes guard); tabs are no longer
+        // returned to the primary window automatically.
         _windowsClosing.Add(id);
-        if (!ReattachAllTabs(id))
-        {
-            _windowsClosing.Remove(id);
-            e.Cancel = true;
-        }
     }
 
     private void OnFloatingWindowClosed(object? sender, EventArgs e)
@@ -533,7 +531,7 @@ public sealed class FloatingWindowManager
 
         var logicalWindow = _workspace.Windows.FirstOrDefault(item =>
             string.Equals(item.Id, id, StringComparison.Ordinal));
-        if (logicalWindow is not null && logicalWindow.TabManager.Tabs.Count == 0)
+        if (logicalWindow is not null)
         {
             _workspace.RemoveWindow(id);
             FloatingWindowClosed?.Invoke(this, logicalWindow);
