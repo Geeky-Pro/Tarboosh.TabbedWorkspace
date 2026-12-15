@@ -53,6 +53,10 @@ public static class ThemeManager
         {
             [BuiltInThemeMarker] = true
         };
+        dictionary.MergedDictionaries.Add(new ResourceDictionary
+        {
+            Source = new Uri("/Tarboosh.UI;component/Themes/ChromeMenus.xaml", UriKind.Relative)
+        });
 
         switch (theme)
         {
