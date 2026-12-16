@@ -1,3 +1,30 @@
+## 2026-12-16 — Guarded ConsumerSample Window Closure
+
+### Implemented
+- Added asynchronous close guards to floating and primary hosts, using workspace-level close APIs so dirty tabs are confirmed before logical windows or native WPF windows are removed.
+- A declined floating-window guard clears the pending close marker and keeps the host/tabs alive; empty-host closure is deferred while the logical close is being committed.
+- Company edits are reverted only after the tab is actually closed. If a stale consumer item remains after its logical tab closes, reopening it re-adds it through the adapter and creates a fresh workspace tab.
+- Fixed cascading shutdown: floating hosts allow their native WPF close to proceed when the parent has already removed their logical workspace windows, rather than starting a second close guard against a missing window.
+
+### Validation
+- ConsumerSample Debug build succeeded; focused Core close-guard tests passed (2/2); all 11 `TabbedWindowTests` and 17 `FloatingWindowManagerTests` passed.
+- UI Automation verified that declining a floating close preserves its dirty company tab; confirming after transferring the dirty company tab from primary closes the host and allows a clean reopen in primary. Primary-window close was also verified for both decline and confirm paths.
+
+## 2026-12-16 — Consumer Sample Header in Floating Hosts
+
+### Implemented
+- Extracted the ConsumerSample application menu and theme toggle into a reusable `ConsumerApplicationHeader` WPF control.
+- Created a fresh header instance for each floating host so the shared menu remains visible without moving a live visual between windows.
+- Routed company-screen opening to the host where the menu was selected, while preserving workspace-wide single-tab behavior and locating the owning host when the company tab is closed.
+- Synchronized the theme-toggle icon across all registered hosts.
+- Company view-model changes are tracked independently of the primary consumer collection, so its tab title/dirty state continue synchronizing after transfer to any floating host. The subscription is detached when the tab is finally closed, not when it moves between windows.
+- Replaced the sample's text bullet with a small accent ellipse, visible only while the tab has unsaved changes.
+
+### Validation
+- ConsumerSample Debug build succeeded; both consumer samples passed the startup smoke script.
+- End-to-end UI Automation dragged a tab out of the primary window and verified the floating window exposed the `ملف` menu.
+- UI Automation edited company data directly in a floating host and after transferring the company tab from the primary host; the tab reported unsaved changes in both cases. Cancel and Save each cleared the unsaved status.
+
 ## 2026-12-14 — Chrome-Style TabHeader Redesign
 
 ### Implemented

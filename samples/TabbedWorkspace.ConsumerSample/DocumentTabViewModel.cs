@@ -138,6 +138,8 @@ public sealed class DocumentTabViewModel : INotifyPropertyChanged
         HasUnsavedChanges = false;
     }
 
+    public void DiscardCompanyChanges() => CancelCompany();
+
     private void CancelCompany()
     {
         CompanyName = _savedCompanyName;

@@ -712,6 +712,12 @@ public class TabbedWindow : ChromelessWindow
         if (_allowClose)
             return;
 
+        if (!_workspaceManager.Windows.Contains(_workspaceWindow))
+        {
+            _allowClose = true;
+            return;
+        }
+
         if (!_isPrimaryHost)
         {
             // Chrome-like: closing a floating window closes its tabs (with

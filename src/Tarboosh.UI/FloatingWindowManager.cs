@@ -141,7 +141,8 @@ public sealed class FloatingWindowManager
         return new DragHoldLease(this, workspaceWindowId);
     }
 
-    internal IDisposable DeferEmptyFloatingWindowClosure()
+    /// <summary>Temporarily prevents floating hosts from closing automatically when their final tab is removed.</summary>
+    public IDisposable DeferEmptyFloatingWindowClosure()
     {
         _emptyFloatingWindowClosureDeferrals++;
         return new EmptyFloatingWindowClosureDeferral(this);
@@ -572,8 +573,10 @@ public sealed class FloatingWindowManager
             window.Close();
     }
 
-    internal void ClearClosingMarker(string windowId)
+    /// <summary>Clears the pending-close state when a host cancels its asynchronous window-close workflow.</summary>
+    public void ClearClosingMarker(string windowId)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(windowId);
         _windowsClosing.Remove(windowId);
         _closingLogicalWindows.Remove(windowId);
     }
