@@ -337,6 +337,8 @@ public sealed class FloatingWindowManager
 
                 ReattachAllTabs(id);
                 DetachFloatingWindowHandlers(window);
+                if (window is TabbedWindow tabbedWindow)
+                    tabbedWindow.AllowClose();
                 _windows.Remove(id);
                 _floatingWindowIds.Remove(id);
                 window.Close();

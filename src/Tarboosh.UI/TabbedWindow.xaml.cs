@@ -793,6 +793,8 @@ public class TabbedWindow : ChromelessWindow
         }
     }
 
+    internal void AllowClose() => _allowClose = true;
+
     private void ScheduleClose()
     {
         _allowClose = true;
