@@ -1,3 +1,13 @@
+## 2026-12-16 — Coordinated Caption-Button Hover Colors
+
+### Implemented
+- Replaced hard-coded and mouse-event-driven caption-button hover colors with theme tokens for normal-button hover/pressed states and close-button hover/pressed background/foreground.
+- Increased the light-theme minimize/maximize hover contrast and gave the close button a light red surface with a readable dark-red glyph; preserved the existing dark close hover/pressed appearance and used system brushes for High Contrast.
+- Added regression coverage for the new resource tokens across all built-in themes.
+
+### Validation
+- `Tarboosh.UI` build succeeded, and the focused caption color-token test passed.
+
 ## 2026-12-16 — Guarded ConsumerSample Window Closure
 
 ### Implemented

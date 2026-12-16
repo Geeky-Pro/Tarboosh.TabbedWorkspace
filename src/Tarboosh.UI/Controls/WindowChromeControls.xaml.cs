@@ -1,8 +1,6 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Media;
 
 namespace Tarboosh.UI.Controls;
 
@@ -68,18 +66,6 @@ public partial class WindowChromeControls : UserControl
     }
 
     private void Close_Click(object sender, RoutedEventArgs e) => Window.GetWindow(this)?.Close();
-
-    private void Close_MouseEnter(object sender, MouseEventArgs e)
-    {
-        if (sender is Button button)
-            button.Background = (System.Windows.Media.Brush)FindResource("Workspace.DangerHover");
-    }
-
-    private void Close_MouseLeave(object sender, MouseEventArgs e)
-    {
-        if (sender is Button button)
-            button.Background = Brushes.Transparent;
-    }
 
     private void UpdateMaximizeGlyph()
     {

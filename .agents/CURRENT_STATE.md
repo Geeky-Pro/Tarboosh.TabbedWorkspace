@@ -1,6 +1,13 @@
+## Latest implementation — Caption-button hover colors (2026-12-16)
+
+- Window caption controls now use theme resource tokens for hover and pressed states instead of a mouse-enter handler overriding the close-button template.
+- Light-theme minimize/maximize hover is more visible; the close button uses a pale danger hover with a dark red glyph and a red pressed state. Existing dark close colors are preserved; high contrast uses system brushes.
+- Added regression coverage for caption color tokens in Light, Dark, and High Contrast themes.
+- Validation: `Tarboosh.UI` builds successfully and the new theme-token regression passes.
+
 ## Latest implementation — Guarded primary and floating host closure (2026-12-16)
 
-- ConsumerSample now runs workspace close guards before closing floating hosts or the primary window. Declining confirmation leaves the affected host and its tabs open; confirmation removes the logical workspace window before the WPF host closes.
+- ConsumerSample now runs workspace close guards before closing floating hosts or the primary window.
 - Floating-host close handling defers automatic empty-host closure during async tab removal and clears pending-close markers when the user declines or an error occurs.
 - Company edits are discarded only after the tab is actually removed, so a later declined guard cannot discard edits prematurely. Reopening the company page recreates its logical tab when the consumer item remains but its workspace tab is gone.
 - Parent-driven shutdown now lets a floating WPF host close if its logical window has already been removed, avoiding a second close-guard attempt after `CloseAllWindowsAsync` succeeds.

@@ -83,6 +83,37 @@ public sealed class ThemeManagerTests
     }
 
     [Fact]
+    public void CreateThemeDictionary_ProvidesCoordinatedWindowChromeHoverColors()
+    {
+        RunOnStaThread(() =>
+        {
+            var light = ThemeManager.CreateThemeDictionary(WorkspaceTheme.Light);
+            Assert.Equal(Color.FromRgb(0xD2, 0xD5, 0xDA),
+                Assert.IsType<SolidColorBrush>(light["Workspace.WindowButtonHover"]).Color);
+            Assert.Equal(Color.FromRgb(0xC4, 0xC8, 0xCE),
+                Assert.IsType<SolidColorBrush>(light["Workspace.WindowButtonPressed"]).Color);
+            Assert.Equal(Color.FromRgb(0xFC, 0xE8, 0xE6),
+                Assert.IsType<SolidColorBrush>(light["Workspace.WindowCloseHover"]).Color);
+            Assert.Equal(Color.FromRgb(0xC6, 0x28, 0x28),
+                Assert.IsType<SolidColorBrush>(light["Workspace.WindowCloseHoverForeground"]).Color);
+            Assert.Equal(Color.FromRgb(0xC6, 0x28, 0x28),
+                Assert.IsType<SolidColorBrush>(light["Workspace.WindowClosePressed"]).Color);
+            Assert.Equal(Colors.White,
+                Assert.IsType<SolidColorBrush>(light["Workspace.WindowClosePressedForeground"]).Color);
+
+            var dark = ThemeManager.CreateThemeDictionary(WorkspaceTheme.Dark);
+            Assert.Equal(Color.FromRgb(0x5F, 0x21, 0x20),
+                Assert.IsType<SolidColorBrush>(dark["Workspace.WindowCloseHover"]).Color);
+            Assert.Equal(Color.FromRgb(0xF1, 0x70, 0x7A),
+                Assert.IsType<SolidColorBrush>(dark["Workspace.WindowClosePressed"]).Color);
+
+            var highContrast = ThemeManager.CreateThemeDictionary(WorkspaceTheme.HighContrast);
+            Assert.Same(SystemColors.HighlightBrush, highContrast["Workspace.WindowButtonHover"]);
+            Assert.Same(SystemColors.HighlightTextBrush, highContrast["Workspace.WindowCloseHoverForeground"]);
+        });
+    }
+
+    [Fact]
     public void ApplyLanguage_ReplacesEnglishResourcesWithArabicResources()
     {
         RunOnStaThread(() =>

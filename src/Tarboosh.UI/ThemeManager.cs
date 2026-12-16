@@ -103,6 +103,8 @@ public static class ThemeManager
                     "#FFDEE1E6", "#00000000", "#FFE8EAED", "#FFFFFFFF",
                     "#FFBDC1C6", "#FF202124", "#FF5F6368", "#FF1A73E8", "#FFFCE8E6",
                     "#FF1A73E8", "#FFBDC1C6", "#FF16834A", "#FFB76A00", "#FFC62828");
+                AddWindowChromeTokens(dictionary,
+                    "#FFD2D5DA", "#FFC4C8CE", "#FFFCE8E6", "#FFC62828", "#FFC62828", "#FFFFFFFF");
                 AddGeometry(dictionary, 8);
                 break;
             case WorkspaceTheme.Dark:
@@ -112,6 +114,8 @@ public static class ThemeManager
                     "#FF202124", "#00000000", "#FF3C4043", "#FF35363A",
                     "#FF5F6368", "#FFE8EAED", "#FF9AA0A6", "#FF8AB4F8", "#FF5F2120",
                     "#FF8AB4F8", "#FF5F6368", "#FF81C995", "#FFFDD663", "#FFF28B82");
+                AddWindowChromeTokens(dictionary,
+                    "#FF3C4043", "#FF5F6368", "#FF5F2120", "#FFFFFFFF", "#FFF1707A", "#FFFFFFFF");
                 AddGeometry(dictionary, 8);
                 break;
             case WorkspaceTheme.HighContrast:
@@ -130,6 +134,10 @@ public static class ThemeManager
                 dictionary["Workspace.Success"] = SystemColors.HighlightBrush;
                 dictionary["Workspace.Warning"] = SystemColors.HighlightBrush;
                 dictionary["Workspace.Danger"] = SystemColors.HighlightBrush;
+                AddWindowChromeTokens(dictionary,
+                    SystemColors.HighlightBrush, SystemColors.ControlDarkBrush,
+                    SystemColors.HighlightBrush, SystemColors.HighlightTextBrush,
+                    SystemColors.ControlDarkBrush, SystemColors.HighlightTextBrush);
                 AddGeometry(dictionary, 4);
                 break;
             default:
@@ -139,6 +147,26 @@ public static class ThemeManager
         AddTabHeaderTokens(dictionary);
         return dictionary;
     }
+
+    private static void AddWindowChromeTokens(
+        ResourceDictionary dictionary,
+        object buttonHover,
+        object buttonPressed,
+        object closeHover,
+        object closeHoverForeground,
+        object closePressed,
+        object closePressedForeground)
+    {
+        dictionary["Workspace.WindowButtonHover"] = WindowChromeBrush(buttonHover);
+        dictionary["Workspace.WindowButtonPressed"] = WindowChromeBrush(buttonPressed);
+        dictionary["Workspace.WindowCloseHover"] = WindowChromeBrush(closeHover);
+        dictionary["Workspace.WindowCloseHoverForeground"] = WindowChromeBrush(closeHoverForeground);
+        dictionary["Workspace.WindowClosePressed"] = WindowChromeBrush(closePressed);
+        dictionary["Workspace.WindowClosePressedForeground"] = WindowChromeBrush(closePressedForeground);
+    }
+
+    private static object WindowChromeBrush(object value) =>
+        value is string color ? Brush(color) : value;
 
     private static void AddTabHeaderTokens(ResourceDictionary dictionary)
     {
