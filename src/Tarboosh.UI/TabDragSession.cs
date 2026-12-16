@@ -212,7 +212,6 @@ internal sealed class TabDragSession : IDisposable
 
     private void ClearPreview()
     {
-        _originStrip.ClearDragMotion();
         _previewStrip?.ClearDragPreview();
         if (_floatingHost is { IsVisible: true })
             _floatingHost.Opacity = 1;
@@ -277,6 +276,7 @@ internal sealed class TabDragSession : IDisposable
 
     public void Dispose()
     {
+        _originStrip.ClearDragMotion();
         if (_disposed)
             return;
 

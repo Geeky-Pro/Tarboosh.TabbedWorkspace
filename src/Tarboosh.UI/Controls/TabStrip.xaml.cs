@@ -780,8 +780,14 @@ public partial class TabStrip : UserControl
 
     // Chrome-like drag motion: the dragged header follows the cursor and
     // siblings slide aside to open the insertion gap.
+    private int _lastDragInsertionIndex = -1;
+    private string? _lastDraggedTabId;
+
     internal void UpdateDragMotion(string draggedTabId, int insertionIndex, Point pointerInStrip, double grabOffsetX)
     {
+        var insertionChanged = insertionIndex != _lastDragInsertionIndex || draggedTabId != _lastDraggedTabId;
+        _lastDragInsertionIndex = insertionIndex;
+        _lastDraggedTabId = draggedTabId;
         if (Manager is null)
             return;
         var headers = FindVisualChildren<TabHeader>(TabItems)
@@ -818,6 +824,8 @@ public partial class TabStrip : UserControl
                 shift = -draggedWidth;
             else if (draggedIndex > insertionIndex && i >= insertionIndex && i < draggedIndex)
                 shift = draggedWidth;
+            if (!insertionChanged)
+                continue;
             target = rtl ? -shift : shift;
             var animation = new DoubleAnimation(target, TimeSpan.FromMilliseconds(180))
             {
@@ -829,6 +837,8 @@ public partial class TabStrip : UserControl
 
     internal void ClearDragMotion()
     {
+        _lastDragInsertionIndex = -1;
+        _lastDraggedTabId = null;
         foreach (var header in FindVisualChildren<TabHeader>(TabItems))
         {
             if (header.RenderTransform is TranslateTransform transform)
