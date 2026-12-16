@@ -9,8 +9,11 @@
             <DataTemplate x:Key="DocumentHeaderTemplate">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Workspace.Foreground}" />
-                    <TextBlock Text=" •" Foreground="{DynamicResource Workspace.Accent}"
-                               Visibility="{Binding HasUnsavedChanges, Converter={StaticResource BoolToVisibility}}" />
+                    <Ellipse Width="7" Height="7" Margin="7,0,0,0"
+                             Fill="{DynamicResource Workspace.Accent}"
+                             VerticalAlignment="Center"
+                             AutomationProperties.Name="Unsaved changes"
+                             Visibility="{Binding HasUnsavedChanges, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>
             </DataTemplate>
             <local:DocumentContentTemplateSelector x:Key="DocumentContentTemplateSelector"/>

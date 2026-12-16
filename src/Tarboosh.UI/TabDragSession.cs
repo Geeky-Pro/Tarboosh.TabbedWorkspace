@@ -148,15 +148,23 @@ internal sealed class TabDragSession : IDisposable
         if (_floatingHost is null || !_floatingHost.IsVisible)
             return;
 
-        var pointer = TabStrip.ConvertDeviceToDips(_floatingHost, deviceScreenPosition);
         _floatingHost.UpdateLayout();
         var header = FindTabHeader(_floatingHost, _tabId);
-        var headerOrigin = header is null
-            ? new Point(0, 0)
-            : header.TransformToAncestor(_floatingHost).Transform(new Point(0, 0));
+        if (header is null)
+            return;
 
-        _floatingHost.Left = pointer.X - headerOrigin.X - _pointerOffsetInHeader.X;
-        _floatingHost.Top = pointer.Y - headerOrigin.Y - _pointerOffsetInHeader.Y;
+        // Anchor by the grab point's real screen position instead of layout
+        // math: RTL mirroring and DPI scaling made the window flee left of
+        // the cursor. PointToScreen and the cursor are both device pixels,
+        // so their delta is exact; convert only the delta to DIPs.
+        var grabScreen = header.PointToScreen(_pointerOffsetInHeader);
+        var deltaDevice = new Point(
+            deviceScreenPosition.X - grabScreen.X,
+            deviceScreenPosition.Y - grabScreen.Y);
+        var transform = PresentationSource.FromVisual(_floatingHost)?.CompositionTarget?.TransformFromDevice
+            ?? Matrix.Identity;
+        _floatingHost.Left += deltaDevice.X * transform.M11;
+        _floatingHost.Top += deltaDevice.Y * transform.M22;
     }
 
     private void UpdatePreview(Point deviceScreenPosition)

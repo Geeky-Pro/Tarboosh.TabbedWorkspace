@@ -39,7 +39,8 @@ public sealed class FloatingWindowManagerTests
 
             floatingHost.Close();
 
-            Assert.Same(tab, Assert.Single(primary.TabManager.Tabs));
+            // Chrome-like: closing the floating window closes its tabs.
+            Assert.Empty(primary.TabManager.Tabs);
             Assert.Single(workspace.Windows);
             Assert.Null(floatingManager.GetWindow(floatingWorkspace.Id));
         });
@@ -404,7 +405,7 @@ public sealed class FloatingWindowManagerTests
 
             Assert.True(sourceHost.IsVisible);
             sourceHost.Close();
-            Assert.Same(tab, Assert.Single(primary.TabManager.Tabs));
+            Assert.Empty(primary.TabManager.Tabs);
         });
     }
 
@@ -435,7 +436,7 @@ public sealed class FloatingWindowManagerTests
             Assert.True(dragHost.IsVisible);
 
             dragHost.Close();
-            Assert.Same(tab, Assert.Single(primary.TabManager.Tabs));
+            Assert.Empty(primary.TabManager.Tabs);
         });
     }
 
@@ -455,7 +456,7 @@ public sealed class FloatingWindowManagerTests
     }
 
     [Fact]
-    public void FloatingWindowClose_IsCancelledWhenPrimaryHasDuplicateTabId()
+    public void FloatingWindowClose_ClosesTabsEvenWhenPrimaryHasDuplicateTabId()
     {
         RunOnStaThread(() =>
         {
@@ -468,16 +469,12 @@ public sealed class FloatingWindowManagerTests
             manager.RegisterPrimaryWindow(primary.Id, new Window());
 
             var floatingHost = manager.TearOffTab(source.Id, "duplicate");
-            // This test exercises the manager's preflight guard by inserting a conflicting
-            // identity into the primary manager after the tear-off source has been moved away.
-            primary.TabManager.Add(new WorkspaceTab("conflict", "Conflict", "conflict"));
             var floatingWorkspace = workspace.Windows.Single(item =>
                 item.Id != primary.Id && item.Id != source.Id);
             floatingHost.Close();
 
-            Assert.Contains(workspace.Windows, item => item.Id == floatingWorkspace.Id);
-            Assert.Single(floatingWorkspace.TabManager.Tabs);
-            Assert.True(floatingHost.IsVisible);
+            Assert.DoesNotContain(workspace.Windows, item => item.Id == floatingWorkspace.Id);
+            Assert.False(floatingHost.IsVisible);
         });
     }
 

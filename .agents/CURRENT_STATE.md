@@ -1,3 +1,23 @@
+## Latest implementation — Guarded primary and floating host closure (2026-12-16)
+
+- ConsumerSample now runs workspace close guards before closing floating hosts or the primary window. Declining confirmation leaves the affected host and its tabs open; confirmation removes the logical workspace window before the WPF host closes.
+- Floating-host close handling defers automatic empty-host closure during async tab removal and clears pending-close markers when the user declines or an error occurs.
+- Company edits are discarded only after the tab is actually removed, so a later declined guard cannot discard edits prematurely. Reopening the company page recreates its logical tab when the consumer item remains but its workspace tab is gone.
+- Parent-driven shutdown now lets a floating WPF host close if its logical window has already been removed, avoiding a second close-guard attempt after `CloseAllWindowsAsync` succeeds.
+- Validation: ConsumerSample Debug build succeeded; two focused Core close-guard tests passed; all 11 `TabbedWindowTests` and 17 `FloatingWindowManagerTests` passed. UI Automation verified floating No/Yes close paths, transferring a dirty company tab to floating then discarding/reopening it in primary, and primary-window No/Yes close paths.
+
+## Latest implementation — Consumer sample header in floating hosts (2026-12-16)
+
+- Extracted the sample's Arabic application menu/theme bar into a reusable `ConsumerApplicationHeader` control.
+- The primary and each floating host receive distinct header instances; no WPF visual is reparented between windows.
+- Header menu actions operate across the shared workspace. Opening company information activates the existing tab/window or creates it in the host where the menu was used; closing finds its current owner.
+- Toggling the theme updates every currently registered host's theme icon.
+- The ConsumerSample project builds successfully, and both consumer samples pass startup smoke checks.
+- End-to-end UI Automation verification dragged a tab out of the primary window, observed the new floating host, and confirmed its `ملف` menu is present.
+- Company form edits now propagate `HasUnsavedChanges` and title changes into the owning `WorkspaceTab` across primary/floating hosts. The consumer-item collection bridge may detach after transfer, so the sample tracks company view-model changes workspace-wide and releases the subscription after final tab removal.
+- The sample header uses a visible accent ellipse for modified tabs.
+- UI Automation verified direct floating-host edits and edits after transferring the company tab from primary to floating both set the tab's unsaved state; Save and Cancel clear it.
+
 ## Latest implementation — Chrome-style TabHeader redesign (2026-12-14)
 
 - Branch: `feat/chrome-tab-header-redesign`, based on main after PR #12 was merged.

@@ -75,20 +75,36 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     }
 
     public event EventHandler? CompanyCloseRequested;
+    public event EventHandler<DocumentTabViewModel>? CompanyTabCreated;
 
     public void OpenCompanyInfo()
     {
         var existing = OpenTabs.FirstOrDefault(item => item.TabKey == "company.info");
-        if (existing is not null)
+        var existingTab = TabManager.Tabs.FirstOrDefault(tab => tab.TabKey == "company.info");
+        if (existingTab is not null)
         {
-            var existingTab = TabManager.Tabs.FirstOrDefault(tab => tab.TabKey == "company.info");
-            if (existingTab is not null)
-                TabManager.Activate(existingTab.Id);
-
-            ActiveItem = existing;
+            TabManager.Activate(existingTab.Id);
+            ActiveItem = existing ?? existingTab.State as DocumentTabViewModel;
             return;
         }
 
+        var companyTab = existing ?? CreateCompanyInfoTab();
+        if (existing is not null)
+        {
+            CompanyTabCreated?.Invoke(this, existing);
+            OpenTabs.Remove(existing);
+        }
+
+        OpenTabs.Add(companyTab);
+        var companyTabDescriptor = TabManager.Tabs.FirstOrDefault(tab => tab.TabKey == "company.info");
+        if (companyTabDescriptor is not null)
+            TabManager.Activate(companyTabDescriptor.Id);
+
+        ActiveItem = companyTab;
+    }
+
+    public DocumentTabViewModel CreateCompanyInfoTab()
+    {
         var companyTab = new DocumentTabViewModel(
             "company-info",
             "بيانات الشركة",
@@ -96,13 +112,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
             "البيانات الأساسية ومعلومات الاتصال الخاصة بالمؤسسة.",
             tabKey: "company.info");
         companyTab.CloseCompanyRequested += (_, _) => CompanyCloseRequested?.Invoke(this, EventArgs.Empty);
-
-        OpenTabs.Add(companyTab);
-
-        var companyTabDescriptor = TabManager.Tabs.FirstOrDefault(tab => tab.TabKey == "company.info");
-        if (companyTabDescriptor is not null)
-            TabManager.Activate(companyTabDescriptor.Id);
-
-        ActiveItem = companyTab;
+        CompanyTabCreated?.Invoke(this, companyTab);
+        return companyTab;
     }
 }

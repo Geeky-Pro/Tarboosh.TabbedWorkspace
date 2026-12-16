@@ -474,9 +474,16 @@ public partial class TabStrip : UserControl
 
     private void TabHeader_DragRequested(object? sender, WorkspaceTab tab)
     {
-        if (sender is not TabHeader header || Manager is null ||
-            !Manager.Tabs.Any(current => ReferenceEquals(current, tab)))
+        if (sender is not TabHeader header || Manager is null)
             return;
+
+        // Adapter-backed tabs may surface a different WorkspaceTab instance
+        // than the manager holds; resolve by identity of the tab id.
+        var resolvedTab = Manager.Tabs.FirstOrDefault(current =>
+            string.Equals(current.Id, tab.Id, StringComparison.Ordinal));
+        if (resolvedTab is null)
+            return;
+        tab = resolvedTab;
 
         if (EnableTearOff && FloatingWindowManager is not null &&
             !string.IsNullOrWhiteSpace(WorkspaceWindowId))

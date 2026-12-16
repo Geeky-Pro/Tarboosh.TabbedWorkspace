@@ -1,0 +1,134 @@
+<UserControl x:Class="TabbedWorkspace.ConsumerSample.ConsumerApplicationHeader"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Height="40">
+    <Border Height="40" Background="{DynamicResource Workspace.TabActive}">
+        <DockPanel FlowDirection="LeftToRight" LastChildFill="False">
+            <Button
+                Width="40"
+                Height="40"
+                Padding="0"
+                Background="Transparent"
+                BorderThickness="0"
+                Click="MenuToggle_Click"
+                Content="☰"
+                DockPanel.Dock="Right"
+                FontFamily="Segoe UI Symbol"
+                FontSize="24"
+                Foreground="{DynamicResource Workspace.Foreground}" />
+
+            <Button
+                x:Name="ThemeToggleButton"
+                Width="40"
+                Height="40"
+                Padding="0"
+                Background="Transparent"
+                BorderThickness="0"
+                Click="ThemeToggle_Click"
+                Content="☀"
+                DockPanel.Dock="Right"
+                FontSize="18"
+                Foreground="{DynamicResource Workspace.Foreground}"
+                ToolTip="تبديل الثيم" />
+
+            <Menu
+                Height="40"
+                VerticalAlignment="Top"
+                Background="{DynamicResource Workspace.TabActive}"
+                BorderThickness="0"
+                DockPanel.Dock="Right"
+                FlowDirection="RightToLeft">
+                <MenuItem
+                    Height="40"
+                    Padding="10,0"
+                    FontSize="16"
+                    Foreground="{DynamicResource Workspace.Foreground}"
+                    Header="ملف"
+                    StaysOpenOnClick="False">
+                    <MenuItem Click="OpenCompanyInfo_Click" Header="بيانات الشركة" />
+                    <Separator />
+                    <MenuItem Header="قاعدة البيانات">
+                        <MenuItem Header="حفظ نسخة احتياطية" />
+                        <MenuItem Header="إسترجاع نسخة احتياطية" />
+                        <MenuItem Header="الحفظ التلقائي لقاعدة البيانات" />
+                        <MenuItem Header="محو محتويات البرنامج" />
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="الشركات">
+                        <MenuItem Header="إضافة شركة" />
+                        <MenuItem Header="فتح شركة" />
+                        <MenuItem Header="حذف شركة" />
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="الفروع">
+                        <MenuItem Header="إضافة فرع" />
+                        <MenuItem Header="مراجعة الفروع" />
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="الخصائص" />
+                    <Separator />
+                    <MenuItem Header="إعدادات الجهاز الحالي" />
+                    <Separator />
+                    <MenuItem Header="استيراد من إكسل">
+                        <MenuItem Header="استيراد الأصناف" />
+                        <MenuItem Header="استيراد العملاء" />
+                        <MenuItem Header="استيراد الموردين" />
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="شريط الاخبار" />
+                    <Separator />
+                    <MenuItem Header="خروج" />
+                </MenuItem>
+
+                <MenuItem
+                    Height="40"
+                    Padding="12,0"
+                    FontSize="16"
+                    Foreground="{DynamicResource Workspace.Foreground}"
+                    Header="الفهرس" />
+                <MenuItem
+                    Height="40"
+                    Padding="12,0"
+                    FontSize="16"
+                    Foreground="{DynamicResource Workspace.Foreground}"
+                    Header="المبيعات" />
+                <MenuItem
+                    Height="40"
+                    Padding="12,0"
+                    FontSize="16"
+                    Foreground="{DynamicResource Workspace.Foreground}"
+                    Header="المشتريات" />
+                <MenuItem
+                    Height="40"
+                    Padding="12,0"
+                    FontSize="16"
+                    Foreground="{DynamicResource Workspace.Foreground}"
+                    Header="المخازن" />
+                <MenuItem
+                    Height="40"
+                    Padding="12,0"
+                    FontSize="16"
+                    Foreground="{DynamicResource Workspace.Foreground}"
+                    Header="الحسابات" />
+                <MenuItem
+                    Height="40"
+                    Padding="12,0"
+                    FontSize="16"
+                    Foreground="{DynamicResource Workspace.Foreground}"
+                    Header="العملاء والموردين" />
+                <MenuItem
+                    Height="40"
+                    Padding="12,0"
+                    FontSize="16"
+                    Foreground="{DynamicResource Workspace.Foreground}"
+                    Header="الموظفين" />
+                <MenuItem
+                    Height="40"
+                    Padding="12,0"
+                    FontSize="16"
+                    Foreground="{DynamicResource Workspace.Foreground}"
+                    Header="التقارير" />
+            </Menu>
+        </DockPanel>
+    </Border>
+</UserControl>

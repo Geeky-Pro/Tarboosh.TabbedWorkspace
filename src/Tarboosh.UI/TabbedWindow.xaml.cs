@@ -43,7 +43,7 @@ public class TabbedWindow : ChromelessWindow
 
         ScreenCatalog = new ScreenCatalog();
         var workspaceManager = new WorkspaceManager();
-        var floatingWindowManager = CreateFloatingWindowManager(workspaceManager, () => ScreenCatalog);
+        var floatingWindowManager = CreateFloatingWindowManager(workspaceManager, this);
         floatingWindowManager.ReservePrimaryOwnership();
         WorkspaceWindow? workspaceWindow = null;
         try
@@ -69,7 +69,7 @@ public class TabbedWindow : ChromelessWindow
         Closing += OnClosing;
 
         ScreenCatalog = new ScreenCatalog();
-        var floatingWindowManager = CreateFloatingWindowManager(workspaceManager, () => ScreenCatalog);
+        var floatingWindowManager = CreateFloatingWindowManager(workspaceManager, this);
         floatingWindowManager.ReservePrimaryOwnership();
         WorkspaceWindow? workspaceWindow = null;
         try
@@ -221,6 +221,14 @@ public class TabbedWindow : ChromelessWindow
 
     public static readonly DependencyProperty ApplicationHeaderProperty =
         RegisterProperty(nameof(ApplicationHeader), typeof(object));
+
+    /// <summary>
+    /// Optional factory creating a fresh application header for each floating
+    /// window, with its event handlers wired. Takes precedence over cloning
+    /// <see cref="ApplicationHeader"/>; use it when the header relies on
+    /// code-behind Click handlers instead of MVVM commands.
+    /// </summary>
+    public Func<object?>? FloatingHeaderFactory { get; set; }
 
     public DataTemplate? ApplicationHeaderTemplate
     {
@@ -419,13 +427,46 @@ public class TabbedWindow : ChromelessWindow
 
     private static FloatingWindowManager CreateFloatingWindowManager(
         WorkspaceManager workspaceManager,
-        Func<ScreenCatalog> catalogProvider)
+        TabbedWindow primaryHost)
     {
         FloatingWindowManager? floatingWindowManager = null;
         floatingWindowManager = new FloatingWindowManager(workspaceManager,
-            workspaceWindow => new TabbedWindow(
-                workspaceManager, workspaceWindow, floatingWindowManager!, catalogProvider()));
+            workspaceWindow =>
+            {
+                var floating = new TabbedWindow(
+                    workspaceManager, workspaceWindow, floatingWindowManager!, primaryHost.ScreenCatalog);
+                // Floating hosts inherit the primary host's behaviour so the
+                // new-tab button, unsaved-changes guard and application header
+                // work in every window, not only the primary one.
+                floating.NewTabCommand = primaryHost.NewTabCommand;
+                floating.ConfirmUnsavedChangesAsync = primaryHost.ConfirmUnsavedChangesAsync;
+                floating.ApplicationHeaderTemplate = primaryHost.ApplicationHeaderTemplate;
+                floating.ApplicationHeader = primaryHost.FloatingHeaderFactory?.Invoke() ?? CloneHeader(primaryHost.ApplicationHeader);
+                floating.ApplicationToolbarTemplate = primaryHost.ApplicationToolbarTemplate;
+                floating.ApplicationToolbar = CloneHeader(primaryHost.ApplicationToolbar);
+                return floating;
+            });
         return floatingWindowManager;
+    }
+
+    private static object? CloneHeader(object? header)
+    {
+        if (header is null or not FrameworkElement)
+            return header;
+        try
+        {
+            // A visual element cannot live in two windows; clone it through
+            // XAML so the floating host shows the same header. The clone is
+            // a snapshot: bindings freeze to current values and code-behind
+            // Click handlers do not transfer. Prefer FloatingHeaderFactory
+            // or ApplicationHeaderTemplate with MVVM commands.
+            var xaml = System.Windows.Markup.XamlWriter.Save(header);
+            return System.Windows.Markup.XamlReader.Parse(xaml);
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private TabbedWindow(
@@ -623,7 +664,7 @@ public class TabbedWindow : ChromelessWindow
         }
 
         var nextManager = e.NewValue as WorkspaceManager ?? new WorkspaceManager();
-        var nextFloatingWindowManager = CreateFloatingWindowManager(nextManager, () => window.ScreenCatalog);
+        var nextFloatingWindowManager = CreateFloatingWindowManager(nextManager, window);
         try
         {
             // Reserve before tearing down the current workspace so a rejected manager swap is non-destructive.
@@ -668,8 +709,46 @@ public class TabbedWindow : ChromelessWindow
 
     private async void OnClosing(object? sender, CancelEventArgs e)
     {
-        if (!_isPrimaryHost || _allowClose)
+        if (_allowClose)
             return;
+
+        if (!_workspaceManager.Windows.Contains(_workspaceWindow))
+        {
+            _allowClose = true;
+            return;
+        }
+
+        if (!_isPrimaryHost)
+        {
+            // Chrome-like: closing a floating window closes its tabs (with
+            // the unsaved-changes guard) instead of returning them to the
+            // primary window. Merging back happens only by manual drag.
+            e.Cancel = true;
+            if (_closeInProgress)
+                return;
+            _closeInProgress = true;
+            try
+            {
+                using var closeDeferral = _floatingWindowManager.DeferEmptyFloatingWindowClosure();
+                var closed = await _workspaceManager.CloseWindowAsync(
+                    _workspaceWindow.Id, ConfirmUnsavedChangesAsync);
+                if (closed)
+                    ScheduleClose();
+                else
+                    _floatingWindowManager.ClearClosingMarker(_workspaceWindow.Id);
+            }
+            catch (Exception exception)
+            {
+                if (WindowCloseFailed is null)
+                    throw;
+                WindowCloseFailed.Invoke(this, exception);
+            }
+            finally
+            {
+                _closeInProgress = false;
+            }
+            return;
+        }
 
         e.Cancel = true;
         if (_closeInProgress)
@@ -679,9 +758,25 @@ public class TabbedWindow : ChromelessWindow
         try
         {
             using var closeDeferral = _floatingWindowManager.DeferEmptyFloatingWindowClosure();
+            // Owned floating windows would be force-closed by WPF together
+            // with this primary before the unsaved guard can refuse, so
+            // detach them during the attempt and restore ownership if the
+            // guard keeps the workspace open.
+            var detachedOwners = _floatingWindowManager.Windows.Values
+                .Where(host => !ReferenceEquals(host, this) && ReferenceEquals(host.Owner, this))
+                .ToArray();
+            foreach (var host in detachedOwners)
+                host.Owner = null;
             var closed = await _workspaceManager.CloseAllWindowsAsync(ConfirmUnsavedChangesAsync);
             if (!closed)
+            {
+                foreach (var host in detachedOwners)
+                {
+                    if (host.IsVisible)
+                        host.Owner = this;
+                }
                 return;
+            }
 
             _floatingWindowManager.Shutdown();
             ScheduleClose();
@@ -703,6 +798,8 @@ public class TabbedWindow : ChromelessWindow
             _closeInProgress = false;
         }
     }
+
+    internal void AllowClose() => _allowClose = true;
 
     private void ScheduleClose()
     {

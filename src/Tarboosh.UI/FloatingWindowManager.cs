@@ -24,6 +24,7 @@ public sealed class FloatingWindowManager
     private readonly Dictionary<string, Window> _windows = new(StringComparer.Ordinal);
     private readonly HashSet<string> _floatingWindowIds = new(StringComparer.Ordinal);
     private readonly HashSet<string> _windowsClosing = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, WorkspaceWindow> _closingLogicalWindows = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> _dragHoldCounts = new(StringComparer.Ordinal);
     private readonly Dictionary<string, WorkspaceWindowPlacementTracker> _placementTrackers = new(StringComparer.Ordinal);
     private bool _isShuttingDown;
@@ -140,7 +141,8 @@ public sealed class FloatingWindowManager
         return new DragHoldLease(this, workspaceWindowId);
     }
 
-    internal IDisposable DeferEmptyFloatingWindowClosure()
+    /// <summary>Temporarily prevents floating hosts from closing automatically when their final tab is removed.</summary>
+    public IDisposable DeferEmptyFloatingWindowClosure()
     {
         _emptyFloatingWindowClosureDeferrals++;
         return new EmptyFloatingWindowClosureDeferral(this);
@@ -232,7 +234,7 @@ public sealed class FloatingWindowManager
     /// The new logical window is removed again if host creation or transfer fails, so the source tab
     /// remains owned by its source.
     /// </summary>
-    public Window TearOffTab(string sourceWindowId, string tabId, Point? screenPosition = null, bool activate = true, bool ownedBySource = true)
+    public Window TearOffTab(string sourceWindowId, string tabId, Point? screenPosition = null, bool activate = true, bool ownedBySource = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceWindowId);
         ArgumentException.ThrowIfNullOrWhiteSpace(tabId);
@@ -336,6 +338,8 @@ public sealed class FloatingWindowManager
 
                 ReattachAllTabs(id);
                 DetachFloatingWindowHandlers(window);
+                if (window is TabbedWindow tabbedWindow)
+                    tabbedWindow.AllowClose();
                 _windows.Remove(id);
                 _floatingWindowIds.Remove(id);
                 window.Close();
@@ -509,12 +513,14 @@ public sealed class FloatingWindowManager
             return;
         }
 
+        // Closing a floating window closes its tabs (the host's own closing
+        // handler runs the unsaved-changes guard); tabs are no longer
+        // returned to the primary window automatically.
         _windowsClosing.Add(id);
-        if (!ReattachAllTabs(id))
-        {
-            _windowsClosing.Remove(id);
-            e.Cancel = true;
-        }
+        var logical = _workspace.Windows.FirstOrDefault(item =>
+            string.Equals(item.Id, id, StringComparison.Ordinal));
+        if (logical is not null)
+            _closingLogicalWindows[id] = logical;
     }
 
     private void OnFloatingWindowClosed(object? sender, EventArgs e)
@@ -530,13 +536,26 @@ public sealed class FloatingWindowManager
         _windowsClosing.Remove(id);
         _windows.Remove(id);
         _floatingWindowIds.Remove(id);
+        _closingLogicalWindows.TryGetValue(id, out var closingLogical);
+        _closingLogicalWindows.Remove(id);
 
         var logicalWindow = _workspace.Windows.FirstOrDefault(item =>
             string.Equals(item.Id, id, StringComparison.Ordinal));
-        if (logicalWindow is not null && logicalWindow.TabManager.Tabs.Count == 0)
+        if (logicalWindow is not null)
         {
-            _workspace.RemoveWindow(id);
+            // A custom host factory may not close tabs itself; close them
+            // here so they are never orphaned without a window.
+            if (logicalWindow.TabManager.Tabs.Count > 0)
+                _ = _workspace.CloseWindowAsync(id);
+            else
+                _workspace.RemoveWindow(id);
             FloatingWindowClosed?.Invoke(this, logicalWindow);
+        }
+        else if (closingLogical is not null)
+        {
+            // TabbedWindow already closed the logical window during its
+            // closing handler; still raise the closed notification.
+            FloatingWindowClosed?.Invoke(this, closingLogical);
         }
     }
 
@@ -554,6 +573,14 @@ public sealed class FloatingWindowManager
 
         if (_windows.TryGetValue(logicalWindow.Id, out var window))
             window.Close();
+    }
+
+    /// <summary>Clears the pending-close state when a host cancels its asynchronous window-close workflow.</summary>
+    public void ClearClosingMarker(string windowId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(windowId);
+        _windowsClosing.Remove(windowId);
+        _closingLogicalWindows.Remove(windowId);
     }
 
     private bool ReattachAllTabs(string floatingWindowId)

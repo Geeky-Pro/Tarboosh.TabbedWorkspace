@@ -17,8 +17,9 @@ dotnet run --project samples/TabbedWorkspace.ConsumerSample/TabbedWorkspace.Cons
 - Adapter-driven title and dirty-state updates.
 - Consumer-triggered additions and asynchronous close confirmation for modified tabs.
 - A practical Arabic RTL menu action that opens `بيانات الشركة` once per `TabKey`, activates an existing tab on repeat selection, and presents editable company fields through a dedicated content template.
-- A screenshot-matched orange top menu bar with a working left-side hamburger toggle and a `ملف` submenu containing the company-information action and accounting navigation groups.
-- Application-owned company data state with save/cancel and close-tab behavior, dirty-state synchronization, and a screenshot-matched white page header/footer.
+- A reusable orange application header with a working hamburger toggle and a `ملف` submenu; each floating host gets its own header instance, and menu actions target the workspace where they were invoked.
+- Application-owned company data state with save/cancel and close-tab behavior; edited fields show an accent dot on the company tab, cleared by Save or Cancel, in both primary and floating hosts.
+- Closing a primary or floating host runs the workspace's unsaved-change guard before removing logical windows; declining leaves the hosts and edits intact, while confirming discards company edits and allows the page to be opened again from the primary menu.
 
 ## Placeholder scope
 
@@ -29,4 +30,4 @@ The menu and company screen are a visual integration demonstration; they are not
 
 The sample uses project references because NuGet packages are not published yet. The primary host consumes the public `TabbedWorkspace` control and does not use `TabStrip` internals. Floating hosts are also composed with `TabbedWorkspace`, sharing the same logical `WorkspaceManager` and `FloatingWindowManager`. The application owns `OpenTabs`; its primary-host bridge mirrors tab removals/additions caused by cross-window transfers. Active content templates receive the object stored in `WorkspaceTab.State`.
 
-The floating host intentionally uses the logical tab state retained in `WorkspaceTab.State` and does not bind a second consumer collection. This avoids creating competing collection ownership for the same logical tab while it is hosted in another window.
+The floating host intentionally uses the logical tab state retained in `WorkspaceTab.State` and does not bind a second consumer collection. This avoids creating competing collection ownership for the same logical tab while it is hosted in another window. Its application header is a fresh `ConsumerApplicationHeader` instance rather than a reparented WPF visual, so the menu and theme toggle remain available in every host.
