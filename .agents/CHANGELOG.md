@@ -1,3 +1,15 @@
+## 2026-12-16 — Modernized Complete Light and Dark Palettes
+
+### Implemented
+- Updated Light and Dark semantic colors to coordinated neutral surfaces, foregrounds, blue accents, and matching semantic status colors.
+- Added accent foreground/hover/pressed and input-surface resources, with Windows system brush equivalents in High Contrast.
+- Replaced hard-coded colors in the ConsumerSample company form and applied theme-aware interaction/focus states to its form and header buttons.
+- Reused the danger token for tab-close and caption-close interactions, and documented the new semantic resources in ADR 0006.
+- Expanded theme-token regression coverage for the new palettes.
+
+### Validation
+- ConsumerSample Debug build succeeded; all 5 `ThemeManagerTests` passed; `git diff --check` reported no whitespace errors.
+
 ## 2026-12-16 — Coordinated Caption-Button Hover Colors
 
 ### Implemented

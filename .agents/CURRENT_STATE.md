@@ -1,9 +1,11 @@
-## Latest implementation — Caption-button hover colors (2026-12-16)
+## Latest implementation — Updated complete Light and Dark palettes (2026-12-16)
 
-- Window caption controls now use theme resource tokens for hover and pressed states instead of a mouse-enter handler overriding the close-button template.
-- Light-theme minimize/maximize hover is more visible; the close button uses a pale danger hover with a dark red glyph and a red pressed state. Existing dark close colors are preserved; high contrast uses system brushes.
-- Added regression coverage for caption color tokens in Light, Dark, and High Contrast themes.
-- Validation: `Tarboosh.UI` builds successfully and the new theme-token regression passes.
+- Replaced the built-in Light and Dark color sets with coordinated cool-neutral surfaces, readable foregrounds, blue accents, and matching success/warning/danger colors.
+- Added semantic accent foreground/hover/pressed and input-surface tokens; High Contrast maps them to Windows system brushes.
+- ConsumerSample's company form, text boxes, save/cancel/close actions, and application-header buttons now use dynamic theme tokens, including focus and hover states.
+- Tab close glyphs and window caption controls use the shared semantic danger/hover palette rather than fixed colors.
+- Updated palette-token regressions and ADR 0006.
+- Validation: ConsumerSample Debug build succeeded; all 5 `ThemeManagerTests` passed; `git diff --check` reported no whitespace errors.
 
 ## Latest implementation — Guarded primary and floating host closure (2026-12-16)
 

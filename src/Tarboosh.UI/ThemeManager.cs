@@ -97,25 +97,29 @@ public static class ThemeManager
         switch (theme)
         {
             case WorkspaceTheme.Light:
-                // Chrome-like light strip: mid-grey surface, transparent inactive
-                // tabs, soft hover, white active tab merging into the content.
                 AddPalette(dictionary,
-                    "#FFDEE1E6", "#00000000", "#FFE8EAED", "#FFFFFFFF",
-                    "#FFBDC1C6", "#FF202124", "#FF5F6368", "#FF1A73E8", "#FFFCE8E6",
-                    "#FF1A73E8", "#FFBDC1C6", "#FF16834A", "#FFB76A00", "#FFC62828");
+                    "#FFF3F5F8", "#FFE9EDF3", "#FFDDE4EE", "#FFFFFFFF",
+                    "#FFD6DCE5", "#FF202938", "#FF667085", "#FF2563EB", "#FFFEE4E2",
+                    "#FF2563EB", "#FF98A2B3", "#FF16834A", "#FFA85D00", "#FFC62828");
+                dictionary["Workspace.AccentForeground"] = Brush("#FFFFFFFF");
+                dictionary["Workspace.InputSurface"] = Brush("#FFFFFFFF");
+                dictionary["Workspace.AccentHover"] = Brush("#FF1D4ED8");
+                dictionary["Workspace.AccentPressed"] = Brush("#FF1E40AF");
                 AddWindowChromeTokens(dictionary,
-                    "#FFD2D5DA", "#FFC4C8CE", "#FFFCE8E6", "#FFC62828", "#FFC62828", "#FFFFFFFF");
+                    "#FFDDE4EE", "#FFC9D3E1", "#FFFEE4E2", "#FFC62828", "#FFC62828", "#FFFFFFFF");
                 AddGeometry(dictionary, 8);
                 break;
             case WorkspaceTheme.Dark:
-                // Chrome dark: #202124 frame/strip, transparent inactive tabs,
-                // #35363A toolbar/active tab, #E8EAED text.
                 AddPalette(dictionary,
-                    "#FF202124", "#00000000", "#FF3C4043", "#FF35363A",
-                    "#FF5F6368", "#FFE8EAED", "#FF9AA0A6", "#FF8AB4F8", "#FF5F2120",
-                    "#FF8AB4F8", "#FF5F6368", "#FF81C995", "#FFFDD663", "#FFF28B82");
+                    "#FF181B22", "#FF20252E", "#FF2D3542", "#FF292F3A",
+                    "#FF3B4350", "#FFE7EAF0", "#FFA3ADBA", "#FF8AB4F8", "#FF4A2429",
+                    "#FF8AB4F8", "#FF6B7280", "#FF81C995", "#FFFDD663", "#FFF28B82");
+                dictionary["Workspace.AccentForeground"] = Brush("#FF181B22");
+                dictionary["Workspace.InputSurface"] = Brush("#FF20252E");
+                dictionary["Workspace.AccentHover"] = Brush("#FFA7C7FF");
+                dictionary["Workspace.AccentPressed"] = Brush("#FF6F9FE6");
                 AddWindowChromeTokens(dictionary,
-                    "#FF3C4043", "#FF5F6368", "#FF5F2120", "#FFFFFFFF", "#FFF1707A", "#FFFFFFFF");
+                    "#FF2D3542", "#FF3B4350", "#FF4A2429", "#FFF28B82", "#FFB94B55", "#FFFFFFFF");
                 AddGeometry(dictionary, 8);
                 break;
             case WorkspaceTheme.HighContrast:
@@ -134,6 +138,10 @@ public static class ThemeManager
                 dictionary["Workspace.Success"] = SystemColors.HighlightBrush;
                 dictionary["Workspace.Warning"] = SystemColors.HighlightBrush;
                 dictionary["Workspace.Danger"] = SystemColors.HighlightBrush;
+                dictionary["Workspace.AccentForeground"] = SystemColors.HighlightTextBrush;
+                dictionary["Workspace.InputSurface"] = SystemColors.WindowBrush;
+                dictionary["Workspace.AccentHover"] = SystemColors.HighlightBrush;
+                dictionary["Workspace.AccentPressed"] = SystemColors.HighlightBrush;
                 AddWindowChromeTokens(dictionary,
                     SystemColors.HighlightBrush, SystemColors.ControlDarkBrush,
                     SystemColors.HighlightBrush, SystemColors.HighlightTextBrush,

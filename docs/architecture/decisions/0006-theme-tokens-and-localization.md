@@ -10,7 +10,7 @@ The WPF controls currently consume a small set of DynamicResource brushes, but t
 ## Decision
 
 - Keep all presentation resources in the WPF UI assembly; Core remains framework-independent.
-- Publish stable `Workspace.*` DynamicResource keys for semantic colors and tab geometry. Controls consume tokens rather than hard-coded visual values where customization is expected.
+- Publish stable `Workspace.*` DynamicResource keys for semantic colors and tab geometry. Controls consume tokens rather than hard-coded visual values where customization is expected. The built-in Light and Dark palettes use coordinated neutral surfaces with a blue accent; application controls may use `Workspace.AccentForeground`, `Workspace.AccentHover`, `Workspace.AccentPressed`, and `Workspace.InputSurface` for readable, theme-aware input and action states.
 - Support `WorkspaceTheme.Light`, `Dark`, `System`, and `HighContrast` through `ThemeManager.ApplyTheme`.
 - System mode honors Windows High Contrast first; otherwise it selects Light/Dark from the operating-system window color.
 - Support consumer-defined token overrides through `ThemeManager.ApplyCustomTheme`, which merges a selected built-in base theme followed by the consumer dictionary.
