@@ -63,11 +63,26 @@ public static class ThemeManager
             // No WPF Application exists yet (e.g. unit tests), so the pack
             // scheme is unregistered; load the compiled BAML directly.
             var assembly = typeof(ThemeManager).Assembly;
-            using var stream = assembly.GetManifestResourceStream(
-                    "Tarboosh.UI.Themes.ChromeMenus.baml")
-                ?? throw new InvalidOperationException("ChromeMenus.xaml resource not found.");
-            using var reader = new System.Windows.Baml2006.Baml2006Reader(stream);
-            return (ResourceDictionary)XamlReader.Load(reader);
+            foreach (var resourceName in assembly.GetManifestResourceNames())
+            {
+                if (!resourceName.EndsWith(".g.resources", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                using var resourcesStream = assembly.GetManifestResourceStream(resourceName);
+                if (resourcesStream is null)
+                    continue;
+                using var resourceReader = new System.Resources.ResourceReader(resourcesStream);
+                foreach (System.Collections.DictionaryEntry entry in resourceReader)
+                {
+                    if (entry.Key is string key &&
+                        key.EndsWith("themes/chromemenus.baml", StringComparison.OrdinalIgnoreCase) &&
+                        entry.Value is System.IO.Stream bamlStream)
+                    {
+                        using var reader = new System.Windows.Baml2006.Baml2006Reader(bamlStream);
+                        return (ResourceDictionary)XamlReader.Load(reader);
+                    }
+                }
+            }
+            throw new InvalidOperationException("ChromeMenus.xaml resource not found.");
         }
     }
 
