@@ -840,18 +840,6 @@ public partial class TabStrip : UserControl
         }
     }
 
-    private static IEnumerable<T> FindVisualChildren<T>(DependencyObject root) where T : DependencyObject
-    {
-        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-        {
-            var child = VisualTreeHelper.GetChild(root, i);
-            if (child is T match)
-                yield return match;
-            foreach (var descendant in FindVisualChildren<T>(child))
-                yield return descendant;
-        }
-    }
-
     internal void ClearDragPreview()
     {
         _dragPreviewHeader?.SetDragPreview(false, false);
