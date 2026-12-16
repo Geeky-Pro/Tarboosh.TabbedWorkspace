@@ -220,7 +220,7 @@ public sealed class TabbedWindowTests
 
             Assert.True(tab.HasUnsavedChanges);
             Assert.Equal(1, guardCalls);
-            Assert.True(!wasClosed, string.Join(">", trace));
+            if (wasClosed) Assert.Fail("close trace: " + string.Join(">", trace));
             Assert.Equal(2, workspaceManager.Windows.Count);
             Assert.Same(tab, Assert.Single(floatingLogicalWindow.TabManager.Tabs));
             Assert.True(floatingWindow.IsVisible);
