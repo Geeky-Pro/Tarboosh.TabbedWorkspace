@@ -51,14 +51,14 @@ public static class ThemeManager
 
     private static ResourceDictionary LoadChromeMenus()
     {
-        var uri = new Uri(
-            "pack://application:,,,/Tarboosh.UI;component/Themes/ChromeMenus.xaml",
-            UriKind.Absolute);
         try
         {
+            var uri = new Uri(
+                "pack://application:,,,/Tarboosh.UI;component/Themes/ChromeMenus.xaml",
+                UriKind.Absolute);
             return new ResourceDictionary { Source = uri };
         }
-        catch (NotSupportedException)
+        catch (Exception exception) when (exception is NotSupportedException or UriFormatException)
         {
             // No WPF Application exists yet (e.g. unit tests), so the pack
             // scheme is unregistered; load the compiled BAML directly.
