@@ -758,9 +758,25 @@ public class TabbedWindow : ChromelessWindow
         try
         {
             using var closeDeferral = _floatingWindowManager.DeferEmptyFloatingWindowClosure();
+            // Owned floating windows would be force-closed by WPF together
+            // with this primary before the unsaved guard can refuse, so
+            // detach them during the attempt and restore ownership if the
+            // guard keeps the workspace open.
+            var detachedOwners = _floatingWindowManager.Windows.Values
+                .Where(host => !ReferenceEquals(host, this) && ReferenceEquals(host.Owner, this))
+                .ToArray();
+            foreach (var host in detachedOwners)
+                host.Owner = null;
             var closed = await _workspaceManager.CloseAllWindowsAsync(ConfirmUnsavedChangesAsync);
             if (!closed)
+            {
+                foreach (var host in detachedOwners)
+                {
+                    if (host.IsVisible)
+                        host.Owner = this;
+                }
                 return;
+            }
 
             _floatingWindowManager.Shutdown();
             ScheduleClose();
@@ -782,6 +798,8 @@ public class TabbedWindow : ChromelessWindow
             _closeInProgress = false;
         }
     }
+
+    internal void AllowClose() => _allowClose = true;
 
     private void ScheduleClose()
     {

@@ -234,7 +234,7 @@ public sealed class FloatingWindowManager
     /// The new logical window is removed again if host creation or transfer fails, so the source tab
     /// remains owned by its source.
     /// </summary>
-    public Window TearOffTab(string sourceWindowId, string tabId, Point? screenPosition = null, bool activate = true, bool ownedBySource = true)
+    public Window TearOffTab(string sourceWindowId, string tabId, Point? screenPosition = null, bool activate = true, bool ownedBySource = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceWindowId);
         ArgumentException.ThrowIfNullOrWhiteSpace(tabId);
@@ -338,6 +338,8 @@ public sealed class FloatingWindowManager
 
                 ReattachAllTabs(id);
                 DetachFloatingWindowHandlers(window);
+                if (window is TabbedWindow tabbedWindow)
+                    tabbedWindow.AllowClose();
                 _windows.Remove(id);
                 _floatingWindowIds.Remove(id);
                 window.Close();
