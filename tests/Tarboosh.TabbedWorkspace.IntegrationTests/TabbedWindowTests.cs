@@ -164,13 +164,17 @@ public sealed class TabbedWindowTests
             window.TabManager.Add(pinned);
             window.ConfirmUnsavedChangesAsync = (_, _) => ValueTask.FromResult(false);
             var wasClosed = false;
-            window.Closed += (_, _) => wasClosed = true;
+            var trace = new System.Collections.Generic.List<string>();
+            window.Closing += (_, _) => trace.Add("primary-closing");
+            window.Closed += (_, _) => { wasClosed = true; trace.Add("primary-closed"); };
+            floatingWindow.Closing += (_, _) => trace.Add("floating-closing");
+            floatingWindow.Closed += (_, _) => trace.Add("floating-closed");
             window.Show();
 
             window.Close();
             PumpDispatcher();
 
-            Assert.False(wasClosed);
+            Assert.False(wasClosed, string.Join(">", trace));
             Assert.Same(pinned, Assert.Single(window.TabManager.Tabs));
             Assert.True(pinned.HasUnsavedChanges);
 
@@ -206,7 +210,11 @@ public sealed class TabbedWindowTests
             var floatingLogicalWindow = workspaceManager.Windows.Single(
                 item => item.Id != window.WorkspaceWindow.Id);
             var wasClosed = false;
-            window.Closed += (_, _) => wasClosed = true;
+            var trace = new System.Collections.Generic.List<string>();
+            window.Closing += (_, _) => trace.Add("primary-closing");
+            window.Closed += (_, _) => { wasClosed = true; trace.Add("primary-closed"); };
+            floatingWindow.Closing += (_, _) => trace.Add("floating-closing");
+            floatingWindow.Closed += (_, _) => trace.Add("floating-closed");
             window.Show();
 
             window.Close();
