@@ -167,8 +167,6 @@ public sealed class TabbedWindowTests
             var trace = new System.Collections.Generic.List<string>();
             window.Closing += (_, _) => trace.Add("primary-closing");
             window.Closed += (_, _) => { wasClosed = true; trace.Add("primary-closed"); };
-            floatingWindow.Closing += (_, _) => trace.Add("floating-closing");
-            floatingWindow.Closed += (_, _) => trace.Add("floating-closed");
             window.Show();
 
             window.Close();
@@ -222,7 +220,7 @@ public sealed class TabbedWindowTests
 
             Assert.True(tab.HasUnsavedChanges);
             Assert.Equal(1, guardCalls);
-            Assert.False(wasClosed);
+            Assert.False(wasClosed, string.Join(">", trace));
             Assert.Equal(2, workspaceManager.Windows.Count);
             Assert.Same(tab, Assert.Single(floatingLogicalWindow.TabManager.Tabs));
             Assert.True(floatingWindow.IsVisible);
