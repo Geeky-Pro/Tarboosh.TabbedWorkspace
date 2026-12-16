@@ -195,6 +195,9 @@ internal sealed class TabDragSession : IDisposable
             _previewStrip = strip;
             _previewIndex = insertionIndex;
             strip.ShowDragPreview(targetHeader, dropAfter, emptyStrip);
+            if (!_isDetached && ReferenceEquals(strip, _originStrip))
+                strip.UpdateDragMotion(_tabId, insertionIndex,
+                    strip.PointFromScreen(deviceScreenPosition), _pointerOffsetInHeader.X);
             if (strip.IsNearHorizontalScrollEdge(deviceScreenPosition))
                 _autoScrollTimer.Start();
             else
@@ -209,6 +212,7 @@ internal sealed class TabDragSession : IDisposable
 
     private void ClearPreview()
     {
+        _originStrip.ClearDragMotion();
         _previewStrip?.ClearDragPreview();
         if (_floatingHost is { IsVisible: true })
             _floatingHost.Opacity = 1;

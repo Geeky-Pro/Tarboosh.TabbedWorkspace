@@ -11,6 +11,7 @@ using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Tarboosh.TabbedWorkspace;
 using Tarboosh.TabbedWorkspace.Models;
@@ -773,6 +774,81 @@ public partial class TabStrip : UserControl
         else if (emptyStrip)
         {
             DropPreviewOverlay.Visibility = Visibility.Visible;
+        }
+    }
+
+
+    // Chrome-like drag motion: the dragged header follows the cursor and
+    // siblings slide aside to open the insertion gap.
+    internal void UpdateDragMotion(string draggedTabId, int insertionIndex, Point pointerInStrip, double grabOffsetX)
+    {
+        if (Manager is null)
+            return;
+        var headers = FindVisualChildren<TabHeader>(TabItems)
+            .Where(h => h.Tab is not null)
+            .OrderBy(h => Manager.Tabs.ToList().FindIndex(t => t.Id == h.Tab!.Id))
+            .ToList();
+        var draggedIndex = headers.FindIndex(h => h.Tab!.Id == draggedTabId);
+        if (draggedIndex < 0)
+            return;
+        var dragged = headers[draggedIndex];
+        var draggedWidth = dragged.ActualWidth;
+        var rtl = FlowDirection == FlowDirection.RightToLeft;
+        for (var i = 0; i < headers.Count; i++)
+        {
+            var header = headers[i];
+            if (header.RenderTransform is not TranslateTransform transform)
+            {
+                transform = new TranslateTransform();
+                header.RenderTransform = transform;
+            }
+            double target;
+            if (i == draggedIndex)
+            {
+                var layoutLeft = header.TransformToAncestor(this).Transform(new Point(0, 0)).X;
+                target = pointerInStrip.X - grabOffsetX - layoutLeft;
+                transform.BeginAnimation(TranslateTransform.XProperty, null);
+                transform.X = target;
+                Panel.SetZIndex(header, 10);
+                continue;
+            }
+            Panel.SetZIndex(header, 0);
+            var shift = 0d;
+            if (draggedIndex < insertionIndex && i > draggedIndex && i < insertionIndex)
+                shift = -draggedWidth;
+            else if (draggedIndex > insertionIndex && i >= insertionIndex && i < draggedIndex)
+                shift = draggedWidth;
+            target = rtl ? -shift : shift;
+            var animation = new DoubleAnimation(target, TimeSpan.FromMilliseconds(180))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            };
+            transform.BeginAnimation(TranslateTransform.XProperty, animation);
+        }
+    }
+
+    internal void ClearDragMotion()
+    {
+        foreach (var header in FindVisualChildren<TabHeader>(TabItems))
+        {
+            if (header.RenderTransform is TranslateTransform transform)
+            {
+                transform.BeginAnimation(TranslateTransform.XProperty, null);
+                transform.X = 0;
+            }
+            Panel.SetZIndex(header, 0);
+        }
+    }
+
+    private static IEnumerable<T> FindVisualChildren<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T match)
+                yield return match;
+            foreach (var descendant in FindVisualChildren<T>(child))
+                yield return descendant;
         }
     }
 
