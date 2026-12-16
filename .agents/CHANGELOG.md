@@ -1,3 +1,25 @@
+## 2026-12-16 — Modernized Complete Light and Dark Palettes
+
+### Implemented
+- Updated Light and Dark semantic colors to coordinated neutral surfaces, foregrounds, blue accents, and matching semantic status colors.
+- Added accent foreground/hover/pressed and input-surface resources, with Windows system brush equivalents in High Contrast.
+- Replaced hard-coded colors in the ConsumerSample company form and applied theme-aware interaction/focus states to its form and header buttons.
+- Reused the danger token for tab-close and caption-close interactions, and documented the new semantic resources in ADR 0006.
+- Expanded theme-token regression coverage for the new palettes.
+
+### Validation
+- ConsumerSample Debug build succeeded; all 5 `ThemeManagerTests` passed; `git diff --check` reported no whitespace errors.
+
+## 2026-12-16 — Coordinated Caption-Button Hover Colors
+
+### Implemented
+- Replaced hard-coded and mouse-event-driven caption-button hover colors with theme tokens for normal-button hover/pressed states and close-button hover/pressed background/foreground.
+- Increased the light-theme minimize/maximize hover contrast and gave the close button a light red surface with a readable dark-red glyph; preserved the existing dark close hover/pressed appearance and used system brushes for High Contrast.
+- Added regression coverage for the new resource tokens across all built-in themes.
+
+### Validation
+- `Tarboosh.UI` build succeeded, and the focused caption color-token test passed.
+
 ## 2026-12-16 — Guarded ConsumerSample Window Closure
 
 ### Implemented

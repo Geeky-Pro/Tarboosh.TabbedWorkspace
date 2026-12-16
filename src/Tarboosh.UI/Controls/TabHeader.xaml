@@ -70,11 +70,11 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="CloseChrome" Property="Background" Value="{DynamicResource Workspace.TabActionHover}"/>
-                                <Setter Property="Foreground" Value="#FFE81123"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Workspace.Danger}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="CloseChrome" Property="Background" Value="{DynamicResource Workspace.TabActionPressed}"/>
-                                <Setter Property="Foreground" Value="#FFE81123"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Workspace.Danger}"/>
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
                                 <Setter TargetName="CloseChrome" Property="BorderBrush" Value="{DynamicResource Workspace.Focus}"/>

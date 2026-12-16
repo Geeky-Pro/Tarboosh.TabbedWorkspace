@@ -1,6 +1,15 @@
+## Latest implementation — Updated complete Light and Dark palettes (2026-12-16)
+
+- Replaced the built-in Light and Dark color sets with coordinated cool-neutral surfaces, readable foregrounds, blue accents, and matching success/warning/danger colors.
+- Added semantic accent foreground/hover/pressed and input-surface tokens; High Contrast maps them to Windows system brushes.
+- ConsumerSample's company form, text boxes, save/cancel/close actions, and application-header buttons now use dynamic theme tokens, including focus and hover states.
+- Tab close glyphs and window caption controls use the shared semantic danger/hover palette rather than fixed colors.
+- Updated palette-token regressions and ADR 0006.
+- Validation: ConsumerSample Debug build succeeded; all 5 `ThemeManagerTests` passed; `git diff --check` reported no whitespace errors.
+
 ## Latest implementation — Guarded primary and floating host closure (2026-12-16)
 
-- ConsumerSample now runs workspace close guards before closing floating hosts or the primary window. Declining confirmation leaves the affected host and its tabs open; confirmation removes the logical workspace window before the WPF host closes.
+- ConsumerSample now runs workspace close guards before closing floating hosts or the primary window.
 - Floating-host close handling defers automatic empty-host closure during async tab removal and clears pending-close markers when the user declines or an error occurs.
 - Company edits are discarded only after the tab is actually removed, so a later declined guard cannot discard edits prematurely. Reopening the company page recreates its logical tab when the consumer item remains but its workspace tab is gone.
 - Parent-driven shutdown now lets a floating WPF host close if its logical window has already been removed, avoiding a second close-guard attempt after `CloseAllWindowsAsync` succeeds.

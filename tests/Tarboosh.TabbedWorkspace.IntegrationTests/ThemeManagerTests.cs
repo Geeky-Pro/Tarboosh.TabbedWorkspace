@@ -83,6 +83,70 @@ public sealed class ThemeManagerTests
     }
 
     [Fact]
+    public void CreateThemeDictionary_ProvidesModernCoordinatedLightAndDarkPalettes()
+    {
+        RunOnStaThread(() =>
+        {
+            var light = ThemeManager.CreateThemeDictionary(WorkspaceTheme.Light);
+            Assert.Equal(Color.FromRgb(0xF3, 0xF5, 0xF8),
+                Assert.IsType<SolidColorBrush>(light["Workspace.Surface"]).Color);
+            Assert.Equal(Color.FromRgb(0xE9, 0xED, 0xF3),
+                Assert.IsType<SolidColorBrush>(light["Workspace.TabSurface"]).Color);
+            Assert.Equal(Color.FromRgb(0xDD, 0xE4, 0xEE),
+                Assert.IsType<SolidColorBrush>(light["Workspace.TabHover"]).Color);
+            Assert.Equal(Color.FromRgb(0xD6, 0xDC, 0xE5),
+                Assert.IsType<SolidColorBrush>(light["Workspace.Border"]).Color);
+            Assert.Equal(Color.FromRgb(0x20, 0x29, 0x38),
+                Assert.IsType<SolidColorBrush>(light["Workspace.Foreground"]).Color);
+            Assert.Equal(Color.FromRgb(0x66, 0x70, 0x85),
+                Assert.IsType<SolidColorBrush>(light["Workspace.Muted"]).Color);
+            Assert.Equal(Color.FromRgb(0x25, 0x63, 0xEB),
+                Assert.IsType<SolidColorBrush>(light["Workspace.Accent"]).Color);
+            Assert.Equal(Colors.White,
+                Assert.IsType<SolidColorBrush>(light["Workspace.AccentForeground"]).Color);
+            Assert.Equal(Colors.White,
+                Assert.IsType<SolidColorBrush>(light["Workspace.InputSurface"]).Color);
+            Assert.Equal(Color.FromRgb(0x1D, 0x4E, 0xD8),
+                Assert.IsType<SolidColorBrush>(light["Workspace.AccentHover"]).Color);
+            Assert.Equal(Color.FromRgb(0xDD, 0xE4, 0xEE),
+                Assert.IsType<SolidColorBrush>(light["Workspace.WindowButtonHover"]).Color);
+            Assert.Equal(Color.FromRgb(0xFE, 0xE4, 0xE2),
+                Assert.IsType<SolidColorBrush>(light["Workspace.WindowCloseHover"]).Color);
+            Assert.Equal(Color.FromRgb(0xC6, 0x28, 0x28),
+                Assert.IsType<SolidColorBrush>(light["Workspace.WindowCloseHoverForeground"]).Color);
+
+            var dark = ThemeManager.CreateThemeDictionary(WorkspaceTheme.Dark);
+            Assert.Equal(Color.FromRgb(0x18, 0x1B, 0x22),
+                Assert.IsType<SolidColorBrush>(dark["Workspace.Surface"]).Color);
+            Assert.Equal(Color.FromRgb(0x20, 0x25, 0x2E),
+                Assert.IsType<SolidColorBrush>(dark["Workspace.TabSurface"]).Color);
+            Assert.Equal(Color.FromRgb(0x2D, 0x35, 0x42),
+                Assert.IsType<SolidColorBrush>(dark["Workspace.TabHover"]).Color);
+            Assert.Equal(Color.FromRgb(0x29, 0x2F, 0x3A),
+                Assert.IsType<SolidColorBrush>(dark["Workspace.TabActive"]).Color);
+            Assert.Equal(Color.FromRgb(0xE7, 0xEA, 0xF0),
+                Assert.IsType<SolidColorBrush>(dark["Workspace.Foreground"]).Color);
+            Assert.Equal(Color.FromRgb(0x8A, 0xB4, 0xF8),
+                Assert.IsType<SolidColorBrush>(dark["Workspace.Accent"]).Color);
+            Assert.Equal(Color.FromRgb(0x18, 0x1B, 0x22),
+                Assert.IsType<SolidColorBrush>(dark["Workspace.AccentForeground"]).Color);
+            Assert.Equal(Color.FromRgb(0x20, 0x25, 0x2E),
+                Assert.IsType<SolidColorBrush>(dark["Workspace.InputSurface"]).Color);
+            Assert.Equal(Color.FromRgb(0xA7, 0xC7, 0xFF),
+                Assert.IsType<SolidColorBrush>(dark["Workspace.AccentHover"]).Color);
+            Assert.Equal(Color.FromRgb(0xF2, 0x8B, 0x82),
+                Assert.IsType<SolidColorBrush>(dark["Workspace.Danger"]).Color);
+            Assert.Equal(Color.FromRgb(0x4A, 0x24, 0x29),
+                Assert.IsType<SolidColorBrush>(dark["Workspace.WindowCloseHover"]).Color);
+
+            var highContrast = ThemeManager.CreateThemeDictionary(WorkspaceTheme.HighContrast);
+            Assert.Same(SystemColors.HighlightBrush, highContrast["Workspace.WindowButtonHover"]);
+            Assert.Same(SystemColors.HighlightTextBrush, highContrast["Workspace.WindowCloseHoverForeground"]);
+            Assert.Same(SystemColors.WindowBrush, highContrast["Workspace.InputSurface"]);
+        });
+    }
+
+    [Fact]
     public void ApplyLanguage_ReplacesEnglishResourcesWithArabicResources()
     {
         RunOnStaThread(() =>

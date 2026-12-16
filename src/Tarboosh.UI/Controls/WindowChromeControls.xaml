@@ -18,10 +18,10 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Background" Value="{DynamicResource Workspace.TabHover}"/>
+                                <Setter Property="Background" Value="{DynamicResource Workspace.WindowButtonHover}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter Property="Background" Value="{DynamicResource Workspace.Border}"/>
+                                <Setter Property="Background" Value="{DynamicResource Workspace.WindowButtonPressed}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -37,12 +37,12 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Background" Value="#FFE81123"/>
-                                <Setter Property="Foreground" Value="White"/>
+                                <Setter Property="Background" Value="{DynamicResource Workspace.WindowCloseHover}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Workspace.WindowCloseHoverForeground}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter Property="Background" Value="#FFF1707A"/>
-                                <Setter Property="Foreground" Value="White"/>
+                                <Setter Property="Background" Value="{DynamicResource Workspace.WindowClosePressed}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Workspace.WindowClosePressedForeground}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -51,14 +51,13 @@
         </Style>
     </UserControl.Resources>
     <StackPanel Orientation="Horizontal" VerticalAlignment="Stretch">
-        <Button x:Name="CloseWindowButton" Style="{StaticResource WindowCloseButtonStyle}" VerticalAlignment="Stretch" Width="{DynamicResource Workspace.WindowButtonWidth}" Content="×" FontSize="19" Click="Close_Click"
-                AutomationProperties.Name="Close window" ToolTip="Close"
-                MouseEnter="Close_MouseEnter" MouseLeave="Close_MouseLeave"/>
+        <Button x:Name="CloseWindowButton" Style="{StaticResource WindowCloseButtonStyle}" VerticalAlignment="Stretch" Width="{DynamicResource Workspace.WindowButtonWidth}" Content="×" FontSize="20" Click="Close_Click"
+                AutomationProperties.Name="Close window" ToolTip="Close"/>
         
-        <Button x:Name="MaximizeButton" Style="{StaticResource WindowButtonStyle}" VerticalAlignment="Stretch" Width="{DynamicResource Workspace.WindowButtonWidth}" Content="□" FontSize="14"
+        <Button x:Name="MaximizeButton" Style="{StaticResource WindowButtonStyle}" VerticalAlignment="Stretch" Width="{DynamicResource Workspace.WindowButtonWidth}" Content="□" FontSize="20"
                 Click="Maximize_Click"
                 AutomationProperties.Name="Maximize or restore window" ToolTip="Maximize"/>
-        <Button x:Name="MinimizeWindowButton" Style="{StaticResource WindowButtonStyle}" VerticalAlignment="Stretch" Width="{DynamicResource Workspace.WindowButtonWidth}" Content="—" FontSize="15" Click="Minimize_Click"
+        <Button x:Name="MinimizeWindowButton" Style="{StaticResource WindowButtonStyle}" VerticalAlignment="Stretch" Width="{DynamicResource Workspace.WindowButtonWidth}" Content="-" FontSize="22" Click="Minimize_Click"
                 AutomationProperties.Name="Minimize window" ToolTip="Minimize"/>
         
     </StackPanel>

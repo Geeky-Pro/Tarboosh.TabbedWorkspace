@@ -6,6 +6,107 @@
     <Application.Resources>
         <ResourceDictionary>
             <BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
+            <Style TargetType="TextBox">
+                <Setter Property="Background" Value="{DynamicResource Workspace.InputSurface}"/>
+                <Setter Property="Foreground" Value="{DynamicResource Workspace.Foreground}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource Workspace.Border}"/>
+                <Setter Property="CaretBrush" Value="{DynamicResource Workspace.Foreground}"/>
+                <Setter Property="SelectionBrush" Value="{DynamicResource Workspace.Accent}"/>
+                <Setter Property="Padding" Value="8,7"/>
+                <Style.Triggers>
+                    <Trigger Property="IsKeyboardFocused" Value="True">
+                        <Setter Property="BorderBrush" Value="{DynamicResource Workspace.Focus}"/>
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="CompanySaveButtonStyle" TargetType="Button">
+                <Setter Property="Background" Value="{DynamicResource Workspace.Accent}"/>
+                <Setter Property="Foreground" Value="{DynamicResource Workspace.AccentForeground}"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="BorderBrush" Value="Transparent"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="ButtonSurface" Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="ButtonSurface" Property="Background" Value="{DynamicResource Workspace.AccentHover}"/>
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="ButtonSurface" Property="Background" Value="{DynamicResource Workspace.AccentPressed}"/>
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="ButtonSurface" Property="BorderBrush" Value="{DynamicResource Workspace.Focus}"/>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Opacity" Value="0.55"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style x:Key="CompanyCloseButtonStyle" TargetType="Button">
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="Foreground" Value="{DynamicResource Workspace.Muted}"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="ButtonSurface" Background="{TemplateBinding Background}"
+                                    BorderBrush="Transparent" CornerRadius="16">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="ButtonSurface" Property="Background" Value="{DynamicResource Workspace.TabHover}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource Workspace.Danger}"/>
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="ButtonSurface" Property="Background" Value="{DynamicResource Workspace.Border}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource Workspace.Danger}"/>
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="ButtonSurface" Property="BorderBrush" Value="{DynamicResource Workspace.Focus}"/>
+                                    <Setter TargetName="ButtonSurface" Property="BorderThickness" Value="1"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style x:Key="CompanyCancelButtonStyle" TargetType="Button">
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="Foreground" Value="{DynamicResource Workspace.Foreground}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource Workspace.Border}"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="ButtonSurface" Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="ButtonSurface" Property="Background" Value="{DynamicResource Workspace.TabHover}"/>
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="ButtonSurface" Property="Background" Value="{DynamicResource Workspace.Border}"/>
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="ButtonSurface" Property="BorderBrush" Value="{DynamicResource Workspace.Focus}"/>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Opacity" Value="0.55"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
             <DataTemplate x:Key="DocumentHeaderTemplate">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Workspace.Foreground}" />
@@ -34,14 +135,14 @@
             </DataTemplate>
 
             <DataTemplate x:Key="CompanyInfoContentTemplate" DataType="{x:Type local:DocumentTabViewModel}">
-                <Grid Background="#FF35363A" FlowDirection="RightToLeft">
+                <Grid Background="{DynamicResource Workspace.TabActive}" FlowDirection="RightToLeft">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="58"/>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="72"/>
                     </Grid.RowDefinitions>
 
-                    <Border Grid.Row="0" BorderBrush="#E1E6EB" BorderThickness="0,0,0,1" Background="#FF35363A">
+                    <Border Grid.Row="0" BorderBrush="{DynamicResource Workspace.Border}" BorderThickness="0,0,0,1" Background="{DynamicResource Workspace.TabSurface}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="44"/>
@@ -50,14 +151,12 @@
                             </Grid.ColumnDefinitions>
 
                             <Button Grid.Column="0"
+                                    Style="{StaticResource CompanyCloseButtonStyle}"
                                     Command="{Binding CloseCompanyCommand}"
                                     Width="32" Height="32"
                                     Margin="6,0,0,0"
                                     HorizontalAlignment="Left"
                                     VerticalAlignment="Center"
-                                    BorderThickness="0"
-                                    Background="Transparent"
-                                    Foreground="#777777"
                                     FontFamily="Segoe UI Symbol"
                                     FontSize="16"
                                     Content="×"/>
@@ -66,16 +165,16 @@
                                        Text="Hey Arvin, you are in dashboard"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center"
-                                       Foreground="#374655"
+                                       Foreground="{DynamicResource Workspace.Foreground}"
                                        FontSize="14"/>
 
                             <StackPanel Grid.Column="2" Orientation="Horizontal"
                                         HorizontalAlignment="Right" VerticalAlignment="Center"
                                         Margin="0,0,24,0">
                                 <TextBlock Text="📄" FontSize="14" Margin="0,0,8,0"
-                                           Foreground="#D9A31A" VerticalAlignment="Center"/>
+                                           Foreground="{DynamicResource Workspace.Accent}" VerticalAlignment="Center"/>
                                 <TextBlock Text="بيانات المؤسسة"
-                                           Foreground="#4880FF"
+                                           Foreground="{DynamicResource Workspace.Accent}"
                                            FontSize="16" FontWeight="Bold"
                                            VerticalAlignment="Center"/>
                             </StackPanel>
@@ -87,10 +186,10 @@
                                   VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="20,18,20,14">
                             <TextBlock Text="البيانات الاساسية"
-                                       FontSize="15" FontWeight="Bold"
-                                       Foreground="#0F1F34"
-                                       HorizontalAlignment="Right"/>
-                            <Separator Margin="0,8,0,12" Background="#FF3C4043"/>
+                                        FontSize="15" FontWeight="Bold"
+                                        Foreground="{DynamicResource Workspace.Foreground}"
+                                        HorizontalAlignment="Right"/>
+                            <Separator Margin="0,8,0,12" Background="{DynamicResource Workspace.Border}"/>
 
                             <Grid HorizontalAlignment="Center" MaxWidth="760">
                                 <Grid.ColumnDefinitions>
@@ -105,36 +204,36 @@
                                 </Grid.RowDefinitions>
 
                                 <StackPanel Grid.Row="0" Grid.Column="2">
-                                    <TextBlock Text="اسم المؤسسة" Margin="0,0,0,5" Foreground="#374655"/>
+                                    <TextBlock Text="اسم المؤسسة" Margin="0,0,0,5" Foreground="{DynamicResource Workspace.Muted}"/>
                                     <TextBox Text="{Binding CompanyName, UpdateSourceTrigger=PropertyChanged}"
                                              Height="38" Padding="8,7"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Row="0" Grid.Column="0">
-                                    <TextBlock Text="مجال العمل" Margin="0,0,0,5" Foreground="#374655"/>
+                                    <TextBlock Text="مجال العمل" Margin="0,0,0,5" Foreground="{DynamicResource Workspace.Muted}"/>
                                     <TextBox Text="{Binding CompanyActivity, UpdateSourceTrigger=PropertyChanged}"
                                              Height="38" Padding="8,7"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Row="2" Grid.Column="2">
-                                    <TextBlock Text="السجل التجاري" Margin="0,0,0,5" Foreground="#374655"/>
+                                    <TextBlock Text="السجل التجاري" Margin="0,0,0,5" Foreground="{DynamicResource Workspace.Muted}"/>
                                     <TextBox Text="{Binding CommercialRegistration, UpdateSourceTrigger=PropertyChanged}"
                                              Height="38" Padding="8,7"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Row="2" Grid.Column="0">
-                                    <TextBlock Text="الرقم الضريبي" Margin="0,0,0,5" Foreground="#374655"/>
+                                    <TextBlock Text="الرقم الضريبي" Margin="0,0,0,5" Foreground="{DynamicResource Workspace.Muted}"/>
                                     <TextBox Text="{Binding TaxNumber, UpdateSourceTrigger=PropertyChanged}"
                                              Height="38" Padding="8,7"/>
                                 </StackPanel>
                             </Grid>
 
                             <TextBlock Text="بيانات الاتصال"
-                                       FontSize="15" FontWeight="Bold"
-                                       Foreground="#0F1F34"
-                                       HorizontalAlignment="Right"
-                                       Margin="0,24,0,0"/>
-                            <Separator Margin="0,8,0,12" Background="#FF3C4043"/>
+                                        FontSize="15" FontWeight="Bold"
+                                        Foreground="{DynamicResource Workspace.Foreground}"
+                                        HorizontalAlignment="Right"
+                                        Margin="0,24,0,0"/>
+                            <Separator Margin="0,8,0,12" Background="{DynamicResource Workspace.Border}"/>
 
                             <Grid HorizontalAlignment="Center" MaxWidth="760">
                                 <Grid.ColumnDefinitions>
@@ -149,25 +248,25 @@
                                 </Grid.RowDefinitions>
 
                                 <StackPanel Grid.Row="0" Grid.Column="2">
-                                    <TextBlock Text="رقم الهاتف" Margin="0,0,0,5" Foreground="#374655"/>
+                                    <TextBlock Text="رقم الهاتف" Margin="0,0,0,5" Foreground="{DynamicResource Workspace.Muted}"/>
                                     <TextBox Text="{Binding Phone, UpdateSourceTrigger=PropertyChanged}"
                                              Height="38" Padding="8,7"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Row="0" Grid.Column="0">
-                                    <TextBlock Text="الموبايل" Margin="0,0,0,5" Foreground="#374655"/>
+                                    <TextBlock Text="الموبايل" Margin="0,0,0,5" Foreground="{DynamicResource Workspace.Muted}"/>
                                     <TextBox Text="{Binding Mobile, UpdateSourceTrigger=PropertyChanged}"
                                              Height="38" Padding="8,7"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Row="2" Grid.Column="2">
-                                    <TextBlock Text="الفاكس" Margin="0,0,0,5" Foreground="#374655"/>
+                                    <TextBlock Text="الفاكس" Margin="0,0,0,5" Foreground="{DynamicResource Workspace.Muted}"/>
                                     <TextBox Text="{Binding Fax, UpdateSourceTrigger=PropertyChanged}"
                                              Height="38" Padding="8,7"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Row="2" Grid.Column="0">
-                                    <TextBlock Text="الايميل" Margin="0,0,0,5" Foreground="#374655"/>
+                                    <TextBlock Text="الايميل" Margin="0,0,0,5" Foreground="{DynamicResource Workspace.Muted}"/>
                                     <TextBox Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}"
                                              Height="38" Padding="8,7"/>
                                 </StackPanel>
@@ -175,28 +274,23 @@
                         </StackPanel>
                     </ScrollViewer>
 
-                    <Border Grid.Row="2" BorderBrush="#E1E6EB" BorderThickness="0,1,0,0" Background="#FF202124">
+                    <Border Grid.Row="2" BorderBrush="{DynamicResource Workspace.Border}" BorderThickness="0,1,0,0" Background="{DynamicResource Workspace.TabSurface}">
                         <DockPanel LastChildFill="False" VerticalAlignment="Center">
                             <Button DockPanel.Dock="Left"
+                                    Style="{StaticResource CompanySaveButtonStyle}"
                                     Command="{Binding SaveCompanyCommand}"
                                     Content="حفظ"
                                     Width="130" Height="44"
                                     Margin="28,0,0,0"
                                     FontSize="16"
-                                    FontWeight="SemiBold"
-                                    Foreground="White"
-                                    BorderThickness="0"
-                                    Background="#4880FF"/>
+                                    FontWeight="SemiBold"/>
                             <Button DockPanel.Dock="Right"
+                                    Style="{StaticResource CompanyCancelButtonStyle}"
                                     Command="{Binding CancelCompanyCommand}"
                                     Content="إلغاء"
                                     Width="130" Height="44"
                                     Margin="0,0,28,0"
-                                    FontSize="16"
-                                    Foreground="#777777"
-                                    BorderBrush="#B9B9B9"
-                                    BorderThickness="1"
-                                    Background="Transparent"/>
+                                    FontSize="16"/>
                         </DockPanel>
                     </Border>
                 </Grid>
