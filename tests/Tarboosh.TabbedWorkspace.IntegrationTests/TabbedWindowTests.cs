@@ -195,7 +195,12 @@ public sealed class TabbedWindowTests
                 HasUnsavedChanges = true
             };
             window.TabManager.Add(tab);
-            window.ConfirmUnsavedChangesAsync = (_, _) => ValueTask.FromResult(false);
+            var guardCalls = 0;
+            window.ConfirmUnsavedChangesAsync = (_, _) =>
+            {
+                guardCalls++;
+                return ValueTask.FromResult(false);
+            };
             var floatingWindow = window.FloatingWindowManager.TearOffTab(
                 window.WorkspaceWindow.Id, tab.Id);
             var floatingLogicalWindow = workspaceManager.Windows.Single(
@@ -207,6 +212,8 @@ public sealed class TabbedWindowTests
             window.Close();
             PumpDispatcher();
 
+            Assert.True(tab.HasUnsavedChanges);
+            Assert.Equal(1, guardCalls);
             Assert.False(wasClosed);
             Assert.Equal(2, workspaceManager.Windows.Count);
             Assert.Same(tab, Assert.Single(floatingLogicalWindow.TabManager.Tabs));
