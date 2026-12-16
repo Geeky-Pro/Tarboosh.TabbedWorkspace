@@ -241,6 +241,12 @@ internal sealed class CatalogContentResolver : IAsyncDisposable
             _ = DisposeUntrackedStateAsync(registration, tabKey, state, source.Value);
     }
 
+    internal static ScreenCatalog? TryGetExistingCatalog(WorkspaceManager workspace)
+    {
+        lock (InstancesSync)
+            return Instances.TryGetValue(workspace, out var integration) ? integration._catalog : null;
+    }
+
     internal static void EnsureCatalogIfExists(WorkspaceManager workspace, ScreenCatalog? catalog)
     {
         lock (InstancesSync)

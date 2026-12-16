@@ -22,6 +22,7 @@ public partial class TabbedWorkspace : UserControl
 {
     private bool _updatingSelection;
     private bool _restoringScreenCatalog;
+    private bool _ownsDefaultScreenCatalog;
     private WorkspaceItemsSourceBridge? _itemsSourceBridge;
     private readonly Dictionary<WorkspaceTab, WorkspaceContentResolution> _contentCache =
         new(ReferenceEqualityComparer.Instance);
@@ -37,6 +38,7 @@ public partial class TabbedWorkspace : UserControl
     public TabbedWorkspace()
     {
         InitializeComponent();
+        _ownsDefaultScreenCatalog = true;
         SetCurrentValue(ScreenCatalogProperty, new ScreenCatalog());
         SetResourceReference(EmptyContentProperty, "Workspace.String.ContentEmpty");
         SetResourceReference(LoadingContentProperty, "Workspace.String.ContentLoading");
@@ -818,7 +820,24 @@ public partial class TabbedWorkspace : UserControl
     {
         var workspace = WorkspaceManager ?? FloatingWindowManager?.Workspace;
         if (workspace is not null)
-            CatalogContentResolver.EnsureCatalogIfExists(workspace, ScreenCatalog);
+        {
+            // A host created for a floating window starts with its own empty
+            // default catalog; adopt the workspace catalog instead of failing
+            // the tear-off. An explicitly configured catalog still must match.
+            if (_ownsDefaultScreenCatalog &&
+                CatalogContentResolver.TryGetExistingCatalog(workspace) is { } existing &&
+                !ReferenceEquals(existing, ScreenCatalog))
+            {
+                _ownsDefaultScreenCatalog = false;
+                _restoringScreenCatalog = true;
+                try { SetCurrentValue(ScreenCatalogProperty, existing); }
+                finally { _restoringScreenCatalog = false; }
+            }
+            else
+            {
+                CatalogContentResolver.EnsureCatalogIfExists(workspace, ScreenCatalog);
+            }
+        }
 
         PART_TabStrip.ScreenCatalog = ScreenCatalog;
 
