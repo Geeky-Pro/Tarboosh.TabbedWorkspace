@@ -485,7 +485,6 @@ public partial class TabStrip : UserControl
             return;
         tab = resolvedTab;
 
-        System.Diagnostics.Debug.WriteLine($"[drag] strip requested tab={tab.Id} tearOff={EnableTearOff} manager={FloatingWindowManager is not null} windowId={WorkspaceWindowId}");
         if (EnableTearOff && FloatingWindowManager is not null &&
             !string.IsNullOrWhiteSpace(WorkspaceWindowId))
         {
@@ -518,7 +517,6 @@ public partial class TabStrip : UserControl
                     return;
                 }
 
-                System.Diagnostics.Debug.WriteLine("[drag] mouse capture failed, legacy fallback");
                 _dragSession = null;
                 session.Cancel();
             }

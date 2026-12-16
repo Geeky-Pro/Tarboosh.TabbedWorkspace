@@ -165,6 +165,7 @@ public sealed class TabbedWindowTests
             window.ConfirmUnsavedChangesAsync = (_, _) => ValueTask.FromResult(false);
             var wasClosed = false;
             window.Closed += (_, _) => wasClosed = true;
+            window.Show();
 
             window.Close();
             PumpDispatcher();
@@ -201,6 +202,7 @@ public sealed class TabbedWindowTests
                 item => item.Id != window.WorkspaceWindow.Id);
             var wasClosed = false;
             window.Closed += (_, _) => wasClosed = true;
+            window.Show();
 
             window.Close();
             PumpDispatcher();

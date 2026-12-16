@@ -489,7 +489,6 @@ public partial class TabHeader : UserControl
         if (Mouse.Captured is not null)
             Mouse.Capture(null);
 
-        System.Diagnostics.Debug.WriteLine($"[drag] header threshold crossed tab={tab.Id}");
         DragRequested?.Invoke(this, tab);
     }
 
